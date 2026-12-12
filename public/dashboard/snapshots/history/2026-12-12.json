@@ -1,5 +1,5 @@
 {
-  "last_updated": "2026-12-12T11:30:53.354697+08:00",
+  "last_updated": "2026-12-12T23:45:32.081311+08:00",
   "cn": [
     {
       "ticker": "9988.HK",
@@ -9,14 +9,14 @@
       "thesis": "全栈 AI 重估 + 3800 亿承诺",
       "price": 84.4,
       "change_pct": -1.06,
-      "pe_ttm": 12.826748,
+      "pe_ttm": 12.634731,
       "pe_forward": 9.412031,
       "market_cap": 1680924082176,
       "week52_high": 174.2,
       "week52_low": 79.5,
       "from_high_pct": -51.55,
       "currency": "HKD",
-      "fetched_at": "2026-12-12T11:30:54.113042+08:00",
+      "fetched_at": "2026-12-12T23:45:33.274722+08:00",
       "status": "ok"
     },
     {
@@ -27,14 +27,14 @@
       "thesis": "产业链最核心环节",
       "price": 50.05,
       "change_pct": -2.63,
-      "pe_ttm": 50.555553,
+      "pe_ttm": 49.068626,
       "pe_forward": 26.372372,
       "market_cap": 428550062080,
       "week52_high": 93.0,
       "week52_low": 41.06,
       "from_high_pct": -46.18,
       "currency": "HKD",
-      "fetched_at": "2026-12-12T11:30:54.503901+08:00",
+      "fetched_at": "2026-12-12T23:45:33.861812+08:00",
       "status": "ok"
     },
     {
@@ -45,14 +45,14 @@
       "thesis": "折价持股海光",
       "price": 82.2,
       "change_pct": -3.88,
-      "pe_ttm": 40.89552,
+      "pe_ttm": 40.09756,
       "pe_forward": 32.619045,
       "market_cap": 120198619136,
       "week52_high": 113.0,
       "week52_low": 66.11,
       "from_high_pct": -27.26,
       "currency": "CNY",
-      "fetched_at": "2026-12-12T11:30:54.904386+08:00",
+      "fetched_at": "2026-12-12T23:45:34.411819+08:00",
       "status": "ok"
     },
     {
@@ -63,14 +63,14 @@
       "thesis": "设备平台龙头",
       "price": 521.99,
       "change_pct": -5.69,
-      "pe_ttm": 65.494354,
-      "pe_forward": 35.488037,
+      "pe_ttm": 63.65732,
+      "pe_forward": 36.45683,
       "market_cap": 379984576512,
       "week52_high": 968.0,
       "week52_low": 422.25,
       "from_high_pct": -46.08,
       "currency": "CNY",
-      "fetched_at": "2026-12-12T11:30:55.319350+08:00",
+      "fetched_at": "2026-12-12T23:45:34.967603+08:00",
       "status": "ok"
     },
     {
@@ -81,14 +81,14 @@
       "thesis": "毛利率 71%",
       "price": 143.69,
       "change_pct": -2.52,
-      "pe_ttm": 43.9419,
+      "pe_ttm": 43.02096,
       "pe_forward": 33.429108,
       "market_cap": 175379103744,
       "week52_high": 332.9,
       "week52_low": 112.62,
       "from_high_pct": -56.84,
       "currency": "CNY",
-      "fetched_at": "2026-12-12T11:30:55.715762+08:00",
+      "fetched_at": "2026-12-12T23:45:35.481039+08:00",
       "status": "ok"
     },
     {
@@ -99,14 +99,14 @@
       "thesis": "AMD 链高弹性",
       "price": 42.67,
       "change_pct": -4.88,
-      "pe_ttm": 20.032862,
+      "pe_ttm": 19.049107,
       "pe_forward": 54.012653,
       "market_cap": 68007346176,
       "week52_high": 84.7,
       "week52_low": 35.0,
       "from_high_pct": -49.62,
       "currency": "CNY",
-      "fetched_at": "2026-12-12T11:30:56.197433+08:00",
+      "fetched_at": "2026-12-12T23:45:36.027693+08:00",
       "status": "ok"
     },
     {
@@ -124,7 +124,7 @@
       "week52_low": 377.96,
       "from_high_pct": -70.59,
       "currency": "CNY",
-      "fetched_at": "2026-12-12T11:30:56.722479+08:00",
+      "fetched_at": "2026-12-12T23:45:36.600930+08:00",
       "status": "ok"
     },
     {
@@ -135,14 +135,14 @@
       "thesis": "封装多元",
       "price": 55.84,
       "change_pct": -4.3,
-      "pe_ttm": 46.924366,
+      "pe_ttm": 45.032257,
       "pe_forward": 29.759432,
       "market_cap": 99920904192,
       "week52_high": 113.87,
       "week52_low": 35.1,
       "from_high_pct": -50.96,
       "currency": "CNY",
-      "fetched_at": "2026-12-12T11:30:57.214284+08:00",
+      "fetched_at": "2026-12-12T23:45:37.134847+08:00",
       "status": "ok"
     },
     {
@@ -153,14 +153,14 @@
       "thesis": "防御性 + AI 期权",
       "price": 347.2,
       "change_pct": -0.63,
-      "pe_ttm": 11.866029,
+      "pe_ttm": 11.927173,
       "pe_forward": 10.40504,
       "market_cap": 3126399860736,
       "week52_high": 639.0,
       "week52_low": 333.0,
       "from_high_pct": -45.67,
       "currency": "HKD",
-      "fetched_at": "2026-12-12T11:30:57.641048+08:00",
+      "fetched_at": "2026-12-12T23:45:37.675579+08:00",
       "status": "ok"
     },
     {
@@ -171,14 +171,14 @@
       "thesis": "PE 260x 仅小仓位",
       "price": 201.57,
       "change_pct": -4.38,
-      "pe_ttm": 141.95071,
+      "pe_ttm": 136.19595,
       "pe_forward": 69.123146,
       "market_cap": 468412006400,
       "week52_high": 395.17,
       "week52_low": 153.33,
       "from_high_pct": -48.99,
       "currency": "CNY",
-      "fetched_at": "2026-12-12T11:30:58.029693+08:00",
+      "fetched_at": "2026-12-12T23:45:38.197007+08:00",
       "status": "ok"
     },
     {
@@ -196,7 +196,7 @@
       "week52_low": 649.66,
       "from_high_pct": -38.18,
       "currency": "CNY",
-      "fetched_at": "2026-12-12T11:30:58.439872+08:00",
+      "fetched_at": "2026-12-12T23:45:38.730836+08:00",
       "status": "ok"
     },
     {
@@ -214,7 +214,7 @@
       "week52_low": 18.54,
       "from_high_pct": -34.61,
       "currency": "CNY",
-      "fetched_at": "2026-12-12T11:30:58.838885+08:00",
+      "fetched_at": "2026-12-12T23:45:39.288704+08:00",
       "status": "ok"
     }
   ],
@@ -227,14 +227,14 @@
       "thesis": "AI 算力代名词，PEG < 1",
       "price": 127.53,
       "change_pct": 1.56,
-      "pe_ttm": 13.480972,
+      "pe_ttm": 13.6981735,
       "pe_forward": 7.658668,
       "market_cap": 3060719943680,
       "week52_high": 243.37,
       "week52_low": 123.88,
       "from_high_pct": -47.6,
       "currency": "USD",
-      "fetched_at": "2026-12-12T11:30:59.232572+08:00",
+      "fetched_at": "2026-12-12T23:45:39.871683+08:00",
       "status": "ok"
     },
     {
@@ -252,7 +252,7 @@
       "week52_low": 262.07,
       "from_high_pct": -34.2,
       "currency": "USD",
-      "fetched_at": "2026-12-12T11:30:59.753051+08:00",
+      "fetched_at": "2026-12-12T23:45:40.406624+08:00",
       "status": "ok"
     },
     {
@@ -264,13 +264,13 @@
       "price": 439.91,
       "change_pct": -0.38,
       "pe_ttm": 22.959812,
-      "pe_forward": 18.175276,
+      "pe_forward": 18.157234,
       "market_cap": 3266857140224,
       "week52_high": 559.15,
       "week52_low": 349.2,
       "from_high_pct": -21.33,
       "currency": "USD",
-      "fetched_at": "2026-12-12T11:31:00.171344+08:00",
+      "fetched_at": "2026-12-12T23:45:41.051101+08:00",
       "status": "ok"
     },
     {
@@ -288,7 +288,7 @@
       "week52_low": 275.08,
       "from_high_pct": -32.1,
       "currency": "USD",
-      "fetched_at": "2026-12-12T11:31:00.589766+08:00",
+      "fetched_at": "2026-12-12T23:45:41.637086+08:00",
       "status": "ok"
     },
     {
@@ -299,14 +299,14 @@
       "thesis": "广告 AI 化最早兑现",
       "price": 687.34,
       "change_pct": 5.85,
-      "pe_ttm": 23.096104,
+      "pe_ttm": 23.4507,
       "pe_forward": 19.33012,
       "market_cap": 1757006921728,
       "week52_high": 779.82,
       "week52_low": 520.26,
       "from_high_pct": -11.86,
       "currency": "USD",
-      "fetched_at": "2026-12-12T11:31:01.052594+08:00",
+      "fetched_at": "2026-12-12T23:45:42.172820+08:00",
       "status": "ok"
     },
     {
@@ -317,14 +317,14 @@
       "thesis": "ASIC 王者，$73B AI 订单",
       "price": 350.8,
       "change_pct": 8.72,
-      "pe_ttm": 44.517765,
-      "pe_forward": 18.190378,
+      "pe_ttm": 37.679913,
+      "pe_forward": 11.41652,
       "market_cap": 1674589372416,
       "week52_high": 495.0,
       "week52_low": 278.0,
       "from_high_pct": -29.13,
       "currency": "USD",
-      "fetched_at": "2026-12-12T11:31:01.481779+08:00",
+      "fetched_at": "2026-12-12T23:45:42.747764+08:00",
       "status": "ok"
     },
     {
@@ -342,7 +342,7 @@
       "week52_low": 188.22,
       "from_high_pct": -36.18,
       "currency": "USD",
-      "fetched_at": "2026-12-12T11:31:02.101430+08:00",
+      "fetched_at": "2026-12-12T23:45:43.278299+08:00",
       "status": "ok"
     }
   ]
