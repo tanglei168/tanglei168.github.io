@@ -1,5 +1,5 @@
 {
-  "last_updated": "2026-12-19T14:37:23.744023+08:00",
+  "last_updated": "2026-12-19T23:31:05.970864+08:00",
   "cn": [
     {
       "ticker": "9988.HK",
@@ -16,7 +16,7 @@
       "week52_low": 79.5,
       "from_high_pct": -53.24,
       "currency": "HKD",
-      "fetched_at": "2026-12-19T14:37:24.655862+08:00",
+      "fetched_at": "2026-12-19T23:31:06.425246+08:00",
       "status": "ok"
     },
     {
@@ -34,7 +34,7 @@
       "week52_low": 41.06,
       "from_high_pct": -46.13,
       "currency": "HKD",
-      "fetched_at": "2026-12-19T14:37:25.052323+08:00",
+      "fetched_at": "2026-12-19T23:31:06.722530+08:00",
       "status": "ok"
     },
     {
@@ -52,7 +52,7 @@
       "week52_low": 66.11,
       "from_high_pct": -28.91,
       "currency": "CNY",
-      "fetched_at": "2026-12-19T14:37:25.462771+08:00",
+      "fetched_at": "2026-12-19T23:31:07.019176+08:00",
       "status": "ok"
     },
     {
@@ -70,7 +70,7 @@
       "week52_low": 422.25,
       "from_high_pct": -42.5,
       "currency": "CNY",
-      "fetched_at": "2026-12-19T14:37:25.880769+08:00",
+      "fetched_at": "2026-12-19T23:31:07.350557+08:00",
       "status": "ok"
     },
     {
@@ -85,10 +85,10 @@
       "pe_forward": 34.7994,
       "market_cap": 182568075264,
       "week52_high": 332.9,
-      "week52_low": 116.87,
+      "week52_low": 117.72,
       "from_high_pct": -55.07,
       "currency": "CNY",
-      "fetched_at": "2026-12-19T14:37:26.297259+08:00",
+      "fetched_at": "2026-12-19T23:31:07.634519+08:00",
       "status": "ok"
     },
     {
@@ -103,10 +103,10 @@
       "pe_forward": 53.5443,
       "market_cap": 67417645056,
       "week52_high": 84.7,
-      "week52_low": 35.77,
+      "week52_low": 35.89,
       "from_high_pct": -50.06,
       "currency": "CNY",
-      "fetched_at": "2026-12-19T14:37:26.719168+08:00",
+      "fetched_at": "2026-12-19T23:31:07.941973+08:00",
       "status": "ok"
     },
     {
@@ -124,7 +124,7 @@
       "week52_low": 377.96,
       "from_high_pct": -68.1,
       "currency": "CNY",
-      "fetched_at": "2026-12-19T14:37:27.239298+08:00",
+      "fetched_at": "2026-12-19T23:31:08.308239+08:00",
       "status": "ok"
     },
     {
@@ -139,10 +139,10 @@
       "pe_forward": 29.189184,
       "market_cap": 98006237184,
       "week52_high": 113.87,
-      "week52_low": 35.74,
+      "week52_low": 36.03,
       "from_high_pct": -51.9,
       "currency": "CNY",
-      "fetched_at": "2026-12-19T14:37:27.661365+08:00",
+      "fetched_at": "2026-12-19T23:31:08.677959+08:00",
       "status": "ok"
     },
     {
@@ -160,7 +160,7 @@
       "week52_low": 333.0,
       "from_high_pct": -46.64,
       "currency": "HKD",
-      "fetched_at": "2026-12-19T14:37:28.138546+08:00",
+      "fetched_at": "2026-12-19T23:31:08.983942+08:00",
       "status": "ok"
     },
     {
@@ -178,7 +178,7 @@
       "week52_low": 153.33,
       "from_high_pct": -50.15,
       "currency": "CNY",
-      "fetched_at": "2026-12-19T14:37:28.674516+08:00",
+      "fetched_at": "2026-12-19T23:31:09.400454+08:00",
       "status": "ok"
     },
     {
@@ -196,7 +196,7 @@
       "week52_low": 649.66,
       "from_high_pct": -41.98,
       "currency": "CNY",
-      "fetched_at": "2026-12-19T14:37:29.079195+08:00",
+      "fetched_at": "2026-12-19T23:31:09.794607+08:00",
       "status": "ok"
     },
     {
@@ -214,7 +214,7 @@
       "week52_low": 18.54,
       "from_high_pct": -41.83,
       "currency": "CNY",
-      "fetched_at": "2026-12-19T14:37:29.536575+08:00",
+      "fetched_at": "2026-12-19T23:31:10.107429+08:00",
       "status": "ok"
     }
   ],
@@ -234,7 +234,7 @@
       "week52_low": 118.25,
       "from_high_pct": -41.97,
       "currency": "USD",
-      "fetched_at": "2026-12-19T14:37:29.945619+08:00",
+      "fetched_at": "2026-12-19T23:31:10.602861+08:00",
       "status": "ok"
     },
     {
@@ -252,7 +252,7 @@
       "week52_low": 259.0,
       "from_high_pct": -30.87,
       "currency": "USD",
-      "fetched_at": "2026-12-19T14:37:30.343879+08:00",
+      "fetched_at": "2026-12-19T23:31:10.875464+08:00",
       "status": "ok"
     },
     {
@@ -270,7 +270,7 @@
       "week52_low": 349.2,
       "from_high_pct": -19.14,
       "currency": "USD",
-      "fetched_at": "2026-12-19T14:37:30.764732+08:00",
+      "fetched_at": "2026-12-19T23:31:11.184108+08:00",
       "status": "ok"
     },
     {
@@ -285,10 +285,10 @@
       "pe_forward": 15.157615,
       "market_cap": 1841509040128,
       "week52_high": 487.47,
-      "week52_low": 286.38,
+      "week52_low": 291.21,
       "from_high_pct": -27.16,
       "currency": "USD",
-      "fetched_at": "2026-12-19T14:37:31.223218+08:00",
+      "fetched_at": "2026-12-19T23:31:11.500063+08:00",
       "status": "ok"
     },
     {
@@ -306,7 +306,7 @@
       "week52_low": 520.26,
       "from_high_pct": -8.64,
       "currency": "USD",
-      "fetched_at": "2026-12-19T14:37:31.623525+08:00",
+      "fetched_at": "2026-12-19T23:31:11.781009+08:00",
       "status": "ok"
     },
     {
@@ -324,7 +324,7 @@
       "week52_low": 278.0,
       "from_high_pct": -21.0,
       "currency": "USD",
-      "fetched_at": "2026-12-19T14:37:32.040364+08:00",
+      "fetched_at": "2026-12-19T23:31:12.085992+08:00",
       "status": "ok"
     },
     {
@@ -342,7 +342,7 @@
       "week52_low": 188.22,
       "from_high_pct": -22.12,
       "currency": "USD",
-      "fetched_at": "2026-12-19T14:37:32.439317+08:00",
+      "fetched_at": "2026-12-19T23:31:12.365010+08:00",
       "status": "ok"
     }
   ]
