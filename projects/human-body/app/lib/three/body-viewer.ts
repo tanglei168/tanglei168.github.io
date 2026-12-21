@@ -8,7 +8,7 @@ import { disposeObject } from "./dispose";
 import type { OrganId } from "../anatomy-data";
 
 type Callbacks = {
-  onSelect: (id: OrganId | "bones") => void;
+  onSelect: (id: OrganId) => void;
   onProgress: (loaded: number, total: number) => void;
   onError: (ids: string[]) => void;
 };
@@ -24,6 +24,10 @@ export class BodyViewer {
   private skeleton = new THREE.Group();
   private skeletonMeshes: THREE.Mesh[] = [];
   private showSkeleton = true;
+  private muscles = new THREE.Group();
+  private muscleMeshes: THREE.Mesh[] = [];
+  private showMuscles = false;
+  private muscleOpacity = 0.65;
   private stage = new THREE.Group();
   private raycaster = new THREE.Raycaster();
   private pointer = new THREE.Vector2();
@@ -97,12 +101,16 @@ export class BodyViewer {
     this.scene.environment = this.environment.texture;
     pmrem.dispose();
     disposeObject(envScene);
-    this.scene.add(this.body, this.skeleton, this.stage);
+    this.scene.add(this.body, this.muscles, this.skeleton, this.stage);
     void this.loadBody();
+    void this.loadMuscles();
     void this.loadSkeleton();
     this.buildStage();
-    // The organ explorer keeps 3 assets; a whole-body assembly needs all 8 together.
-    this.assets = new AnatomyAssetManager(this.renderer, 12);
+    // The organ explorer keeps 3 assets; a whole-body assembly needs all 15 together.
+    this.assets = new AnatomyAssetManager(
+      this.renderer,
+      Math.max(24, bodyPlacements.length + 4),
+    );
     this.observer = new ResizeObserver(this.resize);
     this.observer.observe(container);
     this.resize();
@@ -177,6 +185,40 @@ export class BodyViewer {
     ring.rotation.x = Math.PI / 2;
     ring.position.y = -5.55;
     this.stage.add(ring);
+  }
+  private async loadMuscles() {
+    try {
+      const gltf = await new GLTFLoader().loadAsync(
+        publicPath("/models/muscles.glb?v=1"),
+      );
+      if (this.disposed) {
+        disposeObject(gltf.scene);
+        return;
+      }
+      gltf.scene.traverse((child) => {
+        if (!(child instanceof THREE.Mesh)) return;
+        const old = Array.isArray(child.material)
+          ? child.material
+          : [child.material];
+        old.forEach((material) => material.dispose());
+        child.material = new THREE.MeshStandardMaterial({
+          color: 0xb65649,
+          roughness: 0.68,
+          metalness: 0,
+          transparent: this.muscleOpacity < 1,
+          opacity: this.muscleOpacity,
+          depthWrite: this.muscleOpacity === 1,
+        });
+        child.userData.organId = "muscles";
+        child.renderOrder = 2;
+        this.muscleMeshes.push(child);
+      });
+      this.muscles.add(gltf.scene);
+      this.updateMaterials();
+      this.dirty = true;
+    } catch {
+      if (!this.disposed) this.callbacks.onError(["muscles"]);
+    }
   }
   private async loadSkeleton() {
     try {
@@ -273,16 +315,45 @@ export class BodyViewer {
   }
   private updateMaterials() {
     const bonesActive = this.selected === "bones";
+    const musclesActive = this.selected === "muscles";
+    const musclesMatch = !this.filter || this.filter.includes("muscles");
     // Separately authored meshes can intersect the surface. Fully opaque skin
     // covers the internal layer; retain its settings for transparent/hidden skin.
-    const interiorVisible = !(this.body.visible && this.body.children.length && this.skinOpacity === 1);
-    this.skeleton.visible = interiorVisible && this.showSkeleton && (!this.isolated || bonesActive);
+    const skinOccludes = Boolean(
+      this.body.visible && this.body.children.length > 0 && this.skinOpacity === 1,
+    );
+    this.muscles.visible =
+      !skinOccludes && this.showMuscles && (!this.isolated || musclesActive);
+    const musclesFaded = !musclesMatch && !musclesActive;
+    const musclesEffectiveOpacity = musclesFaded ? 0.14 : this.muscleOpacity;
+    const musclesOcclude = Boolean(
+      !skinOccludes &&
+        this.muscles.visible &&
+        this.muscleMeshes.length > 0 &&
+        musclesEffectiveOpacity === 1 &&
+        !this.isolated,
+    );
+    const interiorVisible = !skinOccludes && !musclesOcclude;
+    this.skeleton.visible =
+      interiorVisible && this.showSkeleton && (!this.isolated || bonesActive);
     for (const mesh of this.skeletonMeshes) {
       const mat = mesh.material as THREE.MeshStandardMaterial;
       const match = !this.filter || this.filter.includes("bones");
       mat.opacity = bonesActive ? .9 : !match ? .12 : mesh.userData.skull ? .2 : .55;
       mat.emissive.set(bonesActive ? 0x735332 : 0);
       mat.emissiveIntensity = bonesActive ? .2 : 0;
+    }
+    for (const mesh of this.muscleMeshes) {
+      const mat = mesh.material as THREE.MeshStandardMaterial;
+      const nextTransparent = musclesEffectiveOpacity < 1;
+      if (mat.transparent !== nextTransparent) {
+        mat.transparent = nextTransparent;
+        mat.needsUpdate = true;
+      }
+      mat.opacity = musclesEffectiveOpacity;
+      mat.depthWrite = !musclesFaded && musclesEffectiveOpacity === 1;
+      mat.emissive.set(musclesActive ? 0x7b3324 : 0);
+      mat.emissiveIntensity = musclesActive ? 0.25 : 0;
     }
     this.models.forEach((organ, id) => {
       const match = !this.filter || this.filter.includes(id);
@@ -330,6 +401,16 @@ export class BodyViewer {
     this.updateMaterials();
     this.dirty = true;
   }
+  setMuscles(show: boolean) {
+    this.showMuscles = show;
+    this.updateMaterials();
+    this.dirty = true;
+  }
+  setMuscleOpacity(opacity: number) {
+    this.muscleOpacity = THREE.MathUtils.clamp(opacity, 0.1, 1);
+    this.updateMaterials();
+    this.dirty = true;
+  }
   setRotate(rotate: boolean) {
     this.rotating = rotate;
     this.controls.autoRotate = rotate;
@@ -341,16 +422,32 @@ export class BodyViewer {
     this.dirty = true;
   }
   setSpread(spread: boolean) {
+    const offsets: Partial<Record<OrganId, [number, number, number]>> = {
+      brain: [0, 0.55, -0.3],
+      eyeball: [0, 0, 0.8],
+      thyroid: [0, 0, 0.9],
+      lungs: [-1.0, 0, -0.2],
+      heart: [0.9, 0.1, 1.15],
+      diaphragm: [0, 0.05, 0.9],
+      liver: [-1.0, 0, 0.4],
+      stomach: [0.9, 0, 0.85],
+      spleen: [1.3, 0.2, -0.4],
+      kidneys: [0, 0, -1.2],
+      pancreas: [0, -0.1, 1.2],
+      intestine: [-0.95, 0, 0.6],
+      colon: [1.05, 0, 0.6],
+      bladder: [0, -0.3, 0.9],
+      "lymph-nodes": [0, 0, -1.9],
+    };
     for (const spec of bodyPlacements) {
       const organ = this.models.get(spec.id);
       if (!organ) continue;
       organ.pivot.position.set(...spec.position);
       if (spread) {
-        organ.pivot.position.x +=
-          (spec.position[0] < 0 ? -1 : 1) *
-          (spec.id === "brain" ? 0 : spec.id === "lungs" ? -0.75 : 0.65);
-        organ.pivot.position.z +=
-          spec.id === "heart" ? 1.2 : spec.id === "pancreas" ? 1 : 0;
+        const [dx, dy, dz] = offsets[spec.id] ?? [0, 0, 0];
+        organ.pivot.position.x += dx;
+        organ.pivot.position.y += dy;
+        organ.pivot.position.z += dz;
       }
     }
     this.dirty = true;
@@ -390,6 +487,14 @@ export class BodyViewer {
     // Opaque skin occludes interior structures for picking as well as rendering.
     if (this.body.visible && this.skinOpacity === 1 &&
       this.raycaster.intersectObject(this.body, true).length) return;
+    const canPickMuscles =
+      this.muscles.visible &&
+      (!this.filter || this.filter.includes("muscles") || this.selected === "muscles");
+    if (canPickMuscles && this.muscleOpacity === 1 &&
+      this.raycaster.intersectObjects(this.muscleMeshes, false).length) {
+      this.callbacks.onSelect("muscles");
+      return;
+    }
     const meshes = [...this.models.values()]
       .filter((o) => o.pivot.visible)
       .flatMap((o) => o.meshes);
@@ -398,7 +503,10 @@ export class BodyViewer {
       return !this.filter || this.filter.includes(id) || id === this.selected;
     });
     if (hit) this.callbacks.onSelect(hit.object.userData.organId as OrganId);
-    else if (this.skeleton.visible && (!this.filter || this.filter.includes("bones")) &&
+    else if (canPickMuscles &&
+      this.raycaster.intersectObjects(this.muscleMeshes, false).length) {
+      this.callbacks.onSelect("muscles");
+    } else if (this.skeleton.visible && (!this.filter || this.filter.includes("bones") || this.selected === "bones") &&
       this.raycaster.intersectObjects(this.skeletonMeshes, false).length) {
       this.callbacks.onSelect("bones");
     }
@@ -456,6 +564,7 @@ export class BodyViewer {
     canvas.removeEventListener("keydown", this.keyDown);
     this.assets.dispose();
     disposeObject(this.body);
+    disposeObject(this.muscles);
     disposeObject(this.skeleton);
     disposeObject(this.stage);
     this.environment.dispose();

@@ -135,6 +135,27 @@ describe("learning journeys", () => {
     );
     expect(location.hash).toBe("#explore/brain");
   });
+  it("shows 3D explore button for stomach and muscles, and hides it for ovaries", async () => {
+    const user = userEvent.setup();
+    for (const id of ["stomach", "muscles"] as const) {
+      history.replaceState(null, "", `/zh#overview/${id}`);
+      const view = mount();
+      await user.click(
+        await screen.findByRole("button", { name: /探索 3D 器官/ }),
+      );
+      expect((await screen.findByLabelText("当前详情器官")).textContent).toBe(
+        id,
+      );
+      expect(location.hash).toBe(`#explore/${id}`);
+      view.unmount();
+    }
+    history.replaceState(null, "", "/zh#overview/ovaries");
+    mount();
+    expect(
+      await screen.findByRole("heading", { name: /卵巢/ }),
+    ).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /探索 3D 器官/ })).toBeNull();
+  });
   it("persists a resource bookmark and shows it after remount", async () => {
     const user = userEvent.setup();
     const view = mount();

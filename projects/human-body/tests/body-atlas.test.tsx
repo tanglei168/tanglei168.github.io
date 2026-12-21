@@ -4,7 +4,7 @@ import { BodyAtlas } from "../app/components/BodyAtlas";
 
 const methods = vi.hoisted(() => ({
   select: vi.fn(), setEnvelope: vi.fn(), setSkinOpacity: vi.fn(),
-  setSkeleton: vi.fn(), setRotate: vi.fn(), setIsolate: vi.fn(),
+  setSkeleton: vi.fn(), setMuscles: vi.fn(), setMuscleOpacity: vi.fn(), setRotate: vi.fn(), setIsolate: vi.fn(),
   setSpread: vi.fn(), reset: vi.fn(), zoom: vi.fn(), dispose: vi.fn(),
 }));
 vi.mock("../app/lib/three/body-viewer", () => ({ BodyViewer: class {
@@ -27,4 +27,33 @@ it("offers opaque skin, remembers translucency when hidden, and uncovers an isol
   expect(methods.setIsolate).toHaveBeenLastCalledWith(true);
   expect(methods.setEnvelope).toHaveBeenLastCalledWith(false);
   await act(async () => {});
+});
+
+it("toggles the muscle layer, auto-shows muscles when selected, and isolates muscles or stomach cleanly", async () => {
+  const onExplore = vi.fn();
+  const { rerender } = render(
+    <BodyAtlas selectedId="stomach" selectedName="胃" visibleIds={["stomach", "muscles", "bones"]} onSelect={() => {}} onExplore={onExplore} />,
+  );
+  await waitFor(() => expect(methods.setMuscles).toHaveBeenCalledWith(false));
+  expect(methods.setMuscleOpacity).toHaveBeenCalledWith(0.65);
+  expect(screen.getByRole("button", { name: "显示肌肉" }).getAttribute("aria-pressed")).toBe("false");
+  fireEvent.click(screen.getByRole("button", { name: /进入器官 3D/ }));
+  expect(onExplore).toHaveBeenCalledWith("stomach");
+
+  // Selecting muscles auto-enables the muscle layer and exposes its opacity slider
+  rerender(
+    <BodyAtlas selectedId="muscles" selectedName="骨骼肌" visibleIds={["stomach", "muscles", "bones"]} onSelect={() => {}} onExplore={onExplore} />,
+  );
+  await waitFor(() => expect(methods.setMuscles).toHaveBeenLastCalledWith(true));
+  const muscleSlider = screen.getByRole("slider", { name: "肌肉不透明度" }) as HTMLInputElement;
+  expect(muscleSlider.value).toBe("65");
+  fireEvent.change(muscleSlider, { target: { value: "80" } });
+  expect(methods.setMuscleOpacity).toHaveBeenLastCalledWith(0.8);
+
+  // Isolating muscles hides skin and keeps muscles on
+  fireEvent.click(screen.getByRole("button", { name: "单独查看所选" }));
+  expect(methods.setIsolate).toHaveBeenLastCalledWith(true);
+  expect(methods.setEnvelope).toHaveBeenLastCalledWith(false);
+  fireEvent.click(screen.getByRole("button", { name: /进入器官 3D/ }));
+  expect(onExplore).toHaveBeenCalledWith("muscles");
 });

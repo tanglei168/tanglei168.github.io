@@ -6,12 +6,14 @@ import {
   Bone,
   Eye,
   Expand,
+  Layers,
   RotateCcw,
   RotateCw,
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
 import { bodyModelIds } from "../lib/three/body-layout";
+import { atlas } from "../lib/learning-data";
 import type { BodyViewer } from "../lib/three/body-viewer";
 import type { OrganId } from "../lib/anatomy-data";
 
@@ -42,25 +44,48 @@ export function BodyAtlas({
   const [envelope, setEnvelope] = useState(true);
   const [skinOpacity, setSkinOpacity] = useState(100);
   const [skeleton, setSkeleton] = useState(true);
+  const [muscles, setMuscles] = useState(false);
+  const [muscleOpacity, setMuscleOpacity] = useState(65);
   const [rotating, setRotating] = useState(false);
   const [isolate, setIsolate] = useState(false);
   const [spread, setSpread] = useState(false);
   const [retry, setRetry] = useState(0);
   const hasModel = bodyModelIds.includes(selectedId as OrganId);
-  const canIsolate = hasModel || selectedId === "bones";
-  const layers = useRef({ envelope, skinOpacity, skeleton });
+  const hasExplore =
+    hasModel || selectedId === "bones" || selectedId === "muscles";
+  const canIsolate = hasExplore;
+  const layers = useRef({
+    envelope,
+    skinOpacity,
+    skeleton,
+    muscles,
+    muscleOpacity,
+  });
   useEffect(() => {
-    layers.current = { envelope, skinOpacity, skeleton };
+    layers.current = {
+      envelope,
+      skinOpacity,
+      skeleton,
+      muscles,
+      muscleOpacity,
+    };
     viewer.current?.setEnvelope(envelope);
     viewer.current?.setSkinOpacity(skinOpacity / 100);
     viewer.current?.setSkeleton(skeleton);
-  }, [envelope, skinOpacity, skeleton]);
+    viewer.current?.setMuscles(muscles);
+    viewer.current?.setMuscleOpacity(muscleOpacity / 100);
+  }, [envelope, skinOpacity, skeleton, muscles, muscleOpacity]);
+  /* eslint-disable react-hooks/set-state-in-effect */
+  useEffect(() => {
+    if (selectedId === "muscles") setMuscles(true);
+  }, [selectedId]);
+  /* eslint-enable react-hooks/set-state-in-effect */
   useEffect(() => {
     callback.current = onSelect;
     selection.current = { selectedId, visibleIds };
     viewer.current?.select(
       selectedId,
-      visibleIds.length === 20 ? null : visibleIds,
+      visibleIds.length === atlas.length ? null : visibleIds,
     );
   }, [onSelect, selectedId, visibleIds]);
   useEffect(() => {
@@ -80,9 +105,11 @@ export function BodyAtlas({
           instance.setEnvelope(layers.current.envelope);
           instance.setSkinOpacity(layers.current.skinOpacity / 100);
           instance.setSkeleton(layers.current.skeleton);
+          instance.setMuscles(layers.current.muscles);
+          instance.setMuscleOpacity(layers.current.muscleOpacity / 100);
           instance.select(
             selection.current.selectedId,
-            selection.current.visibleIds.length === 20
+            selection.current.visibleIds.length === atlas.length
               ? null
               : selection.current.visibleIds,
           );
@@ -117,6 +144,8 @@ export function BodyAtlas({
     setEnvelope(true);
     setSkinOpacity(100);
     setSkeleton(true);
+    setMuscles(false);
+    setMuscleOpacity(65);
     setRotating(false);
     setIsolate(false);
     setSpread(false);
@@ -160,16 +189,25 @@ export function BodyAtlas({
           onClick={() => setSkeleton(!skeleton)}>
           <Bone size={15} />{skeleton ? "隐藏骨骼" : "显示骨骼"}
         </button>
+        <button aria-label="显示肌肉" aria-pressed={muscles}
+          onClick={() => setMuscles(!muscles)}>
+          <Layers size={15} />{muscles ? "隐藏肌肉" : "显示肌肉"}
+        </button>
         {envelope && <label className="aa-skin-opacity">
           <span>皮肤不透明度 <output>{skinOpacity}%</output></span>
           <input aria-label="皮肤不透明度" type="range" min="10" max="100" step="5"
             value={skinOpacity} onChange={(event) => setSkinOpacity(Number(event.target.value))} />
         </label>}
+        {muscles && <label className="aa-skin-opacity">
+          <span>肌肉不透明度 <output>{muscleOpacity}%</output></span>
+          <input aria-label="肌肉不透明度" type="range" min="10" max="100" step="5"
+            value={muscleOpacity} onChange={(event) => setMuscleOpacity(Number(event.target.value))} />
+        </label>}
       </div>
       <div className="aa-body-reading">
         <span>正在观察</span>
         <strong>{selectedName}</strong>
-        {hasModel && (
+        {hasExplore && (
           <button
             className="aa-body-open"
             onClick={() => onExplore(selectedId)}
@@ -178,9 +216,13 @@ export function BodyAtlas({
           </button>
         )}
         <small>
-          {selectedId === "bones" ? "完整骨骼层 · 可旋转与单独查看" : hasModel
-            ? "与 Explore 共享原始器官模型"
-            : "此结构暂无整体视图模型，可阅读右侧知识卡"}
+          {selectedId === "bones"
+            ? "完整骨骼层 · 可旋转与单独查看"
+            : selectedId === "muscles"
+              ? "全身骨骼肌层 · 可调透明度与单独查看"
+              : hasModel
+                ? "与 Explore 共享原始器官模型"
+                : "此结构暂无整体视图模型，可阅读右侧知识卡"}
         </small>
       </div>
       {!error && progress.loaded < progress.total && (
@@ -254,7 +296,11 @@ export function BodyAtlas({
             disabled={!canIsolate}
             onClick={() => {
               setIsolate(!isolate);
-              if (!isolate) { setEnvelope(false); if (selectedId === "bones") setSkeleton(true); }
+              if (!isolate) {
+                setEnvelope(false);
+                if (selectedId === "bones") setSkeleton(true);
+                if (selectedId === "muscles") setMuscles(true);
+              }
             }}
           >
             <Box size={14} />
@@ -268,12 +314,15 @@ export function BodyAtlas({
         <p>
           {spread
             ? "当前为展开视图：器官已移开以便观察，非真实解剖位置。"
-            : envelope && skinOpacity === 100 ? "隐藏皮肤可查看内部器官，或调低不透明度进行透视。" : "拖动旋转 · 滚轮缩放 · 点击器官选择"}
+            : envelope && skinOpacity === 100 ? "隐藏皮肤可查看内部器官，或调低不透明度进行透视。" : muscles && muscleOpacity === 100 ? "隐藏肌肉或调低不透明度可查看内部器官与骨骼。" : "拖动旋转 · 滚轮缩放 · 点击器官选择"}
         </p>
       </div>
       <div className="aa-body-caption">
-        器官与 Explore 共享模型；骨骼、器官和真人比例轮廓可分层观察。
+        器官与 Explore 共享模型；骨骼、肌肉、器官和真人比例轮廓可分层观察。
+        {" "}
         <a href={publicPath("/licenses/skeleton.md")} target="_blank" rel="noreferrer">骨骼：Open3Dmodel · CC BY-SA 4.0</a>
+        {" · "}
+        <a href={publicPath("/licenses/organs-and-muscles.md")} target="_blank" rel="noreferrer">新增器官与肌肉：BodyParts3D · CC BY-SA 2.1 JP 等</a>
       </div>
     </section>
   );
