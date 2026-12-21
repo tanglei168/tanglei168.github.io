@@ -12,7 +12,16 @@ export type OrganId =
   | "eyeball"
   | "intestine"
   | "pancreas"
-  | "skin";
+  | "skin"
+  | "stomach"
+  | "muscles"
+  | "bones"
+  | "thyroid"
+  | "diaphragm"
+  | "spleen"
+  | "colon"
+  | "bladder"
+  | "lymph-nodes";
 
 export type HotspotStructure = {
   id: string;
@@ -158,6 +167,134 @@ export const organStructures: OrganStructure[] = [
       { id: "dermis", ta: "Dermis", position: [0.29, 0.05, 1.4], color: "#f2a33b" },
       { id: "hypodermis", ta: "Tela subcutanea", position: [-0.39, -1.15, 1.4], color: "#6393d8" },
       { id: "follicle", ta: "Folliculus pili", position: [0.89, -0.44, 1.4], color: "#d89bc4" },
+    ],
+  },
+  {
+    id: "stomach",
+    model: "/models/stomach.glb",
+    icon: "◔",
+    accent: "#d98160",
+    illustrated: false,
+    scientificName: "Gaster",
+    hotspots: [
+      { id: "cardia", ta: "Cardia", position: [-0.97, 1.22, -0.81], color: "#6393d8" },
+      { id: "fundus", ta: "Fundus gastricus", position: [1.26, 1.25, 0.05], color: "#f2a33b" },
+      { id: "body", ta: "Corpus gastricum", position: [0.81, -0.21, 1.14], color: "#ee7c6a" },
+      { id: "pylorus", ta: "Pylorus", position: [-1.44, -1.46, 1.06], color: "#d89bc4" },
+    ],
+  },
+  {
+    id: "muscles",
+    model: "/models/muscles.glb",
+    icon: "✦",
+    accent: "#b85d56",
+    illustrated: false,
+    scientificName: "Systema musculare",
+    hotspots: [
+      { id: "pectoralis-major", ta: "Musculus pectoralis major", position: [0.17, 0.76, 0.05], color: "#ee7c6a" },
+      { id: "deltoid", ta: "Musculus deltoideus", position: [-0.58, 1.05, -0.26], color: "#f2a33b" },
+      { id: "biceps-brachii", ta: "Musculus biceps brachii", position: [0.76, 0.75, -0.16], color: "#6393d8" },
+      { id: "rectus-abdominis", ta: "Musculus rectus abdominis", position: [0.02, 0.65, 0.05], color: "#7fa88a" },
+      { id: "quadriceps", ta: "Musculus quadriceps femoris", position: [0.37, -0.34, -0.09], color: "#d89bc4" },
+      { id: "gastrocnemius", ta: "Musculus gastrocnemius", position: [0.47, -1.18, -0.36], color: "#c69a5e" },
+    ],
+  },
+  {
+    id: "bones",
+    model: "/models/skeleton.glb",
+    icon: "◇",
+    accent: "#b5a387",
+    illustrated: false,
+    scientificName: "Systema skeletale",
+    hotspots: [
+      { id: "cranium", ta: "Cranium", position: [0, 1.74, 0.05], color: "#6393d8" },
+      { id: "thoracic-cage", ta: "Cavea thoracis", position: [0.03, 0.9, 0.05], color: "#ee7c6a" },
+      { id: "vertebral-column", ta: "Columna vertebralis", position: [0, 0.52, -0.17], color: "#f2a33b" },
+      { id: "pelvis", ta: "Pelvis", position: [0.31, 0.26, -0.08], color: "#d89bc4" },
+      { id: "femur", ta: "Femur", position: [0.41, -0.84, -0.15], color: "#7fa88a" },
+    ],
+  },
+  {
+    id: "thyroid",
+    model: "/models/thyroid.glb",
+    icon: "⋈",
+    accent: "#b28baa",
+    illustrated: false,
+    scientificName: "Glandula thyroidea",
+    hotspots: [
+      { id: "right-lobe", ta: "Lobus dexter glandulae thyroideae", position: [-0.33, -0.79, 0.71], color: "#ee7c6a" },
+      { id: "left-lobe", ta: "Lobus sinister glandulae thyroideae", position: [0.59, -0.55, 0.61], color: "#f2a33b" },
+      { id: "isthmus", ta: "Isthmus glandulae thyroideae", position: [-0.02, -1.2, 0.8], color: "#6393d8" },
+    ],
+  },
+  {
+    id: "diaphragm",
+    model: "/models/diaphragm.glb",
+    icon: "⌒",
+    accent: "#c97e74",
+    illustrated: false,
+    scientificName: "Diaphragma",
+    hotspots: [
+      { id: "central-tendon", ta: "Centrum tendineum", position: [-0.03, 1.4, 1.04], color: "#f2a33b" },
+      { id: "right-dome", ta: "Cupula dextra diaphragmatis", position: [-1.22, 1.58, 0.69], color: "#ee7c6a" },
+      { id: "left-dome", ta: "Cupula sinistra diaphragmatis", position: [1.43, 1.21, 0.73], color: "#6393d8" },
+      { id: "hiatus", ta: "Hiatus oesophageus", position: [-0.17, 0.48, -0.41], color: "#d89bc4" },
+    ],
+  },
+  {
+    id: "spleen",
+    model: "/models/spleen.glb",
+    icon: "◐",
+    accent: "#9e5e6c",
+    illustrated: false,
+    scientificName: "Splen",
+    hotspots: [
+      { id: "diaphragmatic-surface", ta: "Facies diaphragmatica", position: [1.41, 0.14, 0.43], color: "#ee7c6a" },
+      { id: "hilum", ta: "Hilum splenicum", position: [-1.4, 0.18, -0.64], color: "#6393d8" },
+      { id: "anterior-extremity", ta: "Extremitas anterior", position: [0.96, -1.51, 0.77], color: "#f2a33b" },
+    ],
+  },
+  {
+    id: "colon",
+    model: "/models/colon.glb",
+    icon: "◎",
+    accent: "#be8363",
+    illustrated: false,
+    scientificName: "Intestinum crassum",
+    hotspots: [
+      { id: "cecum", ta: "Caecum", position: [-0.91, -0.47, 0.19], color: "#f2a33b" },
+      { id: "ascending-colon", ta: "Colon ascendens", position: [-1.42, 0.49, 0.28], color: "#ee7c6a" },
+      { id: "transverse-colon", ta: "Colon transversum", position: [0.15, 1.32, 1.14], color: "#6393d8" },
+      { id: "descending-colon", ta: "Colon descendens", position: [1.4, 0.5, 0.26], color: "#7fa88a" },
+      { id: "sigmoid-colon", ta: "Colon sigmoideum", position: [0.33, -1.1, -0.23], color: "#d89bc4" },
+    ],
+  },
+  {
+    id: "bladder",
+    model: "/models/bladder.glb",
+    icon: "▽",
+    accent: "#7f9c88",
+    illustrated: false,
+    scientificName: "Vesica urinaria",
+    hotspots: [
+      { id: "apex", ta: "Apex vesicae", position: [0, 0.01, 1.26], color: "#f2a33b" },
+      { id: "body", ta: "Corpus vesicae", position: [0.03, 0.25, 0.34], color: "#ee7c6a" },
+      { id: "fundus", ta: "Fundus vesicae", position: [0.01, -0.22, -1.14], color: "#6393d8" },
+      { id: "neck", ta: "Cervix vesicae", position: [0, -1, -0.02], color: "#d89bc4" },
+    ],
+  },
+  {
+    id: "lymph-nodes",
+    model: "/models/lymph-nodes.glb",
+    icon: "❖",
+    accent: "#6e9478",
+    illustrated: false,
+    scientificName: "Nodi lymphoidei",
+    hotspots: [
+      { id: "cervical-nodes", ta: "Nodi cervicales", position: [0.31, 1.67, 0.06], color: "#6393d8" },
+      { id: "axillary-nodes", ta: "Nodi axillares", position: [0.88, 0.8, -0.03], color: "#f2a33b" },
+      { id: "thoracic-duct", ta: "Ductus thoracicus", position: [0.04, 0.34, -0.06], color: "#ee7c6a" },
+      { id: "inguinal-nodes", ta: "Nodi inguinales", position: [0.55, -1.52, 0.13], color: "#d89bc4" },
     ],
   },
 ];

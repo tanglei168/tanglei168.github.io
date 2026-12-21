@@ -230,6 +230,7 @@ export const atlas: AtlasOrgan[] = [
     systems: ["endocrine"],
     location: "颈前部，喉下方、气管两侧。",
     role: "分泌参与代谢调节的激素。",
+    modelId: "thyroid",
     point: [50, 24],
   },
   {
@@ -262,6 +263,7 @@ export const atlas: AtlasOrgan[] = [
     systems: ["muscular", "respiratory"],
     location: "胸腔与腹腔之间的穹顶状肌肉。",
     role: "收缩时帮助胸腔扩大，促进吸气。",
+    modelId: "diaphragm",
     point: [50, 44],
   },
   {
@@ -283,6 +285,7 @@ export const atlas: AtlasOrgan[] = [
     systems: ["digestive"],
     location: "左上腹，食管与小肠之间。",
     role: "暂存、搅拌食物，参与消化。",
+    modelId: "stomach",
     point: [57, 50],
   },
   {
@@ -304,6 +307,7 @@ export const atlas: AtlasOrgan[] = [
     systems: ["lymphatic"],
     location: "左上腹、胃的外侧。",
     role: "过滤血液并参与免疫反应。",
+    modelId: "spleen",
     point: [63, 49],
   },
   {
@@ -336,6 +340,7 @@ export const atlas: AtlasOrgan[] = [
     systems: ["digestive"],
     location: "围绕小肠，末端经直肠延伸入盆腔。",
     role: "吸收水分并形成粪便。",
+    modelId: "colon",
     point: [61, 61],
   },
   {
@@ -346,6 +351,7 @@ export const atlas: AtlasOrgan[] = [
     systems: ["urinary"],
     location: "盆腔前部、耻骨联合后方。",
     role: "暂时储存由输尿管送来的尿液。",
+    modelId: "bladder",
     point: [50, 70],
   },
   {
@@ -387,6 +393,7 @@ export const atlas: AtlasOrgan[] = [
     systems: ["skeletal"],
     location: "从颅骨、脊柱、胸廓到四肢。",
     role: "支撑和保护，作为运动的杠杆。",
+    modelId: "bones",
     point: [42, 87],
   },
   {
@@ -397,6 +404,7 @@ export const atlas: AtlasOrgan[] = [
     systems: ["muscular"],
     location: "广泛分布，多经肌腱附着于骨。",
     role: "在神经控制下收缩，产生运动。",
+    modelId: "muscles",
     point: [60, 86],
   },
   {
@@ -407,6 +415,7 @@ export const atlas: AtlasOrgan[] = [
     systems: ["lymphatic"],
     location: "沿淋巴管分布，颈部、腋窝和腹股沟等处成群。",
     role: "过滤淋巴，参与免疫防御。",
+    modelId: "lymph-nodes",
     point: [69, 32],
   },
 ];

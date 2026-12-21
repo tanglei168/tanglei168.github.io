@@ -82,6 +82,27 @@ describe("content integrity", () => {
       parseLearningState(JSON.stringify({ ...emptyLearningState, version: 2 })),
     ).toThrow();
   });
+  it("binds 3D models and valid FIT_SIZE hotspots for all 18 non-reproductive structures", async () => {
+    const { organStructures } = await import("../app/lib/anatomy-data");
+    const { bodyModelIds } = await import("../app/lib/three/body-layout");
+    expect(organStructures).toHaveLength(18);
+    const modeledAtlas = atlas.filter((o) => o.modelId);
+    expect(modeledAtlas.map((o) => o.id).sort()).toEqual(
+      atlas.filter((o) => !["ovaries", "testes"].includes(o.id)).map((o) => o.id).sort(),
+    );
+    expect(bodyModelIds).toHaveLength(15);
+    for (const id of ["stomach", "thyroid", "diaphragm", "spleen", "colon", "bladder", "lymph-nodes"] as const) {
+      expect(bodyModelIds).toContain(id);
+    }
+    for (const structure of organStructures) {
+      expect(structure.hotspots.length).toBeGreaterThanOrEqual(3);
+      for (const h of structure.hotspots) {
+        for (const coord of h.position) {
+          expect(Math.abs(coord), `${structure.id}.${h.id}`).toBeLessThanOrEqual(1.95);
+        }
+      }
+    }
+  });
 });
 describe("learning journeys", () => {
   it("opens all six modules and supports deep links", async () => {
