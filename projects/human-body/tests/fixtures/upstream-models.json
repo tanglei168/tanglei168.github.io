@@ -1,0 +1,58 @@
+{
+  "models": [
+    {
+      "id": "brain",
+      "path": "public/models/brain.glb",
+      "gitBlobSha": "d551379e516afb2e4b2d78c6364de7ef03378824",
+      "bytes": 2570592
+    },
+    {
+      "id": "eyeball",
+      "path": "public/models/eyeball.glb",
+      "gitBlobSha": "110d6bf28928d4665fdb55ae7ce4e2d7f4dc1649",
+      "bytes": 2203616
+    },
+    {
+      "id": "heart",
+      "path": "public/models/heart.glb",
+      "gitBlobSha": "613df32ebb5e2b73c59312b3b2c81fc63ece4884",
+      "bytes": 3321148
+    },
+    {
+      "id": "intestine",
+      "path": "public/models/intestine.glb",
+      "gitBlobSha": "d5e06c9253401f77ac5d41c6ab6a03cefa456f33",
+      "bytes": 1980780
+    },
+    {
+      "id": "kidneys",
+      "path": "public/models/kidneys.glb",
+      "gitBlobSha": "50c54b9081ff372d3ae7f33a5c283b1ae8d63974",
+      "bytes": 2190764
+    },
+    {
+      "id": "liver",
+      "path": "public/models/liver.glb",
+      "gitBlobSha": "ddeaac74267b485d10f3e0d99f5c2b6d7895abba",
+      "bytes": 2660384
+    },
+    {
+      "id": "lungs",
+      "path": "public/models/lungs.glb",
+      "gitBlobSha": "6ff0e23b33ab5d7a3c68eebe5ae26ce72550c8c6",
+      "bytes": 4455976
+    },
+    {
+      "id": "pancreas",
+      "path": "public/models/pancreas.glb",
+      "gitBlobSha": "0359caeaca6d3359a51aecfda04d45cf46c17351",
+      "bytes": 4848556
+    },
+    {
+      "id": "skin",
+      "path": "public/models/skin.glb",
+      "gitBlobSha": "0ee35f355c3d46ea6e95f22ca2597d754e8aea9f",
+      "bytes": 5789160
+    }
+  ]
+}
