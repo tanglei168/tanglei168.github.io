@@ -38,6 +38,7 @@ export class BodyViewer {
   private disposed = false;
   private rotating = false;
   private isolated = false;
+  private spread = false;
   private dirty = true;
   private down = { x: 0, y: 0 };
   private environment: THREE.WebGLRenderTarget;
@@ -328,6 +329,7 @@ export class BodyViewer {
     const musclesEffectiveOpacity = musclesFaded ? 0.14 : this.muscleOpacity;
     const musclesOcclude = Boolean(
       !skinOccludes &&
+        !this.spread &&
         this.muscles.visible &&
         this.muscleMeshes.length > 0 &&
         musclesEffectiveOpacity === 1 &&
@@ -422,6 +424,7 @@ export class BodyViewer {
     this.dirty = true;
   }
   setSpread(spread: boolean) {
+    this.spread = spread;
     const offsets: Partial<Record<OrganId, [number, number, number]>> = {
       brain: [0, 0.55, -0.3],
       eyeball: [0, 0, 0.8],
@@ -450,6 +453,7 @@ export class BodyViewer {
         organ.pivot.position.z += dz;
       }
     }
+    this.updateMaterials();
     this.dirty = true;
   }
   reset(view: "front" | "back" | "side" = "front") {
@@ -490,7 +494,7 @@ export class BodyViewer {
     const canPickMuscles =
       this.muscles.visible &&
       (!this.filter || this.filter.includes("muscles") || this.selected === "muscles");
-    if (canPickMuscles && this.muscleOpacity === 1 &&
+    if (canPickMuscles && !this.spread && this.muscleOpacity === 1 &&
       this.raycaster.intersectObjects(this.muscleMeshes, false).length) {
       this.callbacks.onSelect("muscles");
       return;

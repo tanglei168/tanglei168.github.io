@@ -306,7 +306,17 @@ export function BodyAtlas({
             <Box size={14} />
             {isolate ? "显示全部器官" : "单独查看所选"}
           </button>
-          <button aria-pressed={spread} onClick={() => { setSpread(!spread); if (!spread) setEnvelope(false); }}>
+          <button
+            aria-pressed={spread}
+            onClick={() => {
+              const next = !spread;
+              setSpread(next);
+              if (next) {
+                setEnvelope(false);
+                setMuscles(false);
+              }
+            }}
+          >
             <Expand size={14} />
             {spread ? "回到解剖位置" : "展开器官关系"}
           </button>

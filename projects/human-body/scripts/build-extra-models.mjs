@@ -1002,7 +1002,81 @@ function rayTri(ox, oy, oz, dx, dy, dz, ax, ay, az, bx, by, bz, cx, cy, cz) {
   return t > 1e-5 ? t : Infinity;
 }
 
-function buildPolarLUT(skin, origin, end, upRef, nT, nTheta, maxDist, xFilter = null, tPad = 0.0) {
+function fillPolarGrid(grid, nT, nTheta, { conservativeWideGap = 0 } = {}) {
+  // First fill missing angular cells within every populated slice.
+  for (let ti = 0; ti < nT; ti++) {
+    const rowOff = ti * nTheta;
+    let hasFinite = false;
+    for (let ai = 0; ai < nTheta; ai++) {
+      if (Number.isFinite(grid[rowOff + ai])) {
+        hasFinite = true;
+        break;
+      }
+    }
+    if (!hasFinite) continue;
+    const orig = grid.subarray(rowOff, rowOff + nTheta).slice();
+    for (let ai = 0; ai < nTheta; ai++) {
+      if (Number.isFinite(orig[ai])) continue;
+      let dL = 1;
+      while (dL < nTheta && !Number.isFinite(orig[(ai - dL + nTheta) % nTheta])) dL++;
+      let dR = 1;
+      while (dR < nTheta && !Number.isFinite(orig[(ai + dR) % nTheta])) dR++;
+      const vL = orig[(ai - dL + nTheta) % nTheta];
+      const vR = orig[(ai + dR) % nTheta];
+      const gap = dL + dR - 1;
+      grid[rowOff + ai] =
+        conservativeWideGap > 0 && gap >= conservativeWideGap
+          ? Math.min(vL, vR)
+          : lerp(vL, vR, dL / (dL + dR));
+    }
+  }
+  // Then fill any completely empty slices from the nearest populated axial slice.
+  const populated = [];
+  for (let ti = 0; ti < nT; ti++) {
+    if (Number.isFinite(grid[ti * nTheta])) populated.push(ti);
+  }
+  if (!populated.length) {
+    throw new Error("Polar LUT has zero finite skin intersections");
+  }
+  for (let ti = 0; ti < nT; ti++) {
+    const rowOff = ti * nTheta;
+    if (Number.isFinite(grid[rowOff])) continue;
+    let best = populated[0];
+    let bestDist = Math.abs(ti - best);
+    for (let k = 1; k < populated.length; k++) {
+      const d = Math.abs(ti - populated[k]);
+      if (d < bestDist) {
+        best = populated[k];
+        bestDist = d;
+      }
+    }
+    const srcOff = best * nTheta;
+    for (let ai = 0; ai < nTheta; ai++) {
+      grid[rowOff + ai] = grid[srcOff + ai];
+    }
+  }
+}
+
+function projectS(q, lut) {
+  const vx = q[0] - lut.frame.origin[0];
+  const vy = q[1] - lut.frame.origin[1];
+  const vz = q[2] - lut.frame.origin[2];
+  return vx * lut.frame.e1[0] + vy * lut.frame.e1[1] + vz * lut.frame.e1[2];
+}
+
+function buildPolarLUT(
+  skin,
+  origin,
+  end,
+  upRef,
+  nT,
+  nTheta,
+  maxDist,
+  xFilter = null,
+  tPad = 0.0,
+  options = {},
+) {
+  const { conservativeWideGap = 0, useSliceCentroid = false } = options;
   const frame = makeFrame(origin, end, upRef);
   const L = frame.length;
   // Filter candidate triangles within a generous bounding tube around the segment
@@ -1031,12 +1105,71 @@ function buildPolarLUT(skin, origin, end, upRef, nT, nTheta, maxDist, xFilter = 
     tris.push(ax, ay, az, bx, by, bz, cx, cy, cz, proj);
   }
 
+  const centers = new Float32Array(nT * 2);
+  if (useSliceCentroid) {
+    const candVerts = [];
+    for (let i = 0; i < p.length; i += 3) {
+      const vx0 = p[i], vy0 = p[i + 1], vz0 = p[i + 2];
+      if (xFilter && !xFilter(vx0, vy0)) continue;
+      const vx = vx0 - origin[0];
+      const vy = vy0 - origin[1];
+      const vz = vz0 - origin[2];
+      const proj = vx * frame.e1[0] + vy * frame.e1[1] + vz * frame.e1[2];
+      if (proj < -tPad - 0.25 || proj > L + tPad + 0.25) continue;
+      const c2 = vx * frame.e2[0] + vy * frame.e2[1] + vz * frame.e2[2];
+      const c3 = vx * frame.e3[0] + vy * frame.e3[1] + vz * frame.e3[2];
+      if (c2 * c2 + c3 * c3 > pad * pad) continue;
+      candVerts.push(proj, c2, c3);
+    }
+    const valid = [];
+    for (let ti = 0; ti < nT; ti++) {
+      const s = -tPad + ((ti + 0.5) / nT) * (L + 2 * tPad);
+      let s2 = 0, s3 = 0, cnt = 0;
+      for (let k = 0; k < candVerts.length; k += 3) {
+        if (Math.abs(candVerts[k] - s) <= 0.12) {
+          s2 += candVerts[k + 1];
+          s3 += candVerts[k + 2];
+          cnt++;
+        }
+      }
+      if (cnt >= 8) {
+        centers[ti * 2] = s2 / cnt;
+        centers[ti * 2 + 1] = s3 / cnt;
+        valid.push(ti);
+      } else {
+        centers[ti * 2] = NaN;
+        centers[ti * 2 + 1] = NaN;
+      }
+    }
+    for (let ti = 0; ti < nT; ti++) {
+      if (Number.isFinite(centers[ti * 2])) continue;
+      if (!valid.length) {
+        centers[ti * 2] = 0;
+        centers[ti * 2 + 1] = 0;
+        continue;
+      }
+      let best = valid[0];
+      let bestDist = Math.abs(ti - best);
+      for (let k = 1; k < valid.length; k++) {
+        const d = Math.abs(ti - valid[k]);
+        if (d < bestDist) {
+          best = valid[k];
+          bestDist = d;
+        }
+      }
+      centers[ti * 2] = centers[best * 2];
+      centers[ti * 2 + 1] = centers[best * 2 + 1];
+    }
+  }
+
   const grid = new Float32Array(nT * nTheta).fill(Infinity);
   for (let ti = 0; ti < nT; ti++) {
     const s = -tPad + ((ti + 0.5) / nT) * (L + 2 * tPad);
-    const ox = origin[0] + s * frame.e1[0];
-    const oy = origin[1] + s * frame.e1[1];
-    const oz = origin[2] + s * frame.e1[2];
+    const oc2 = centers[ti * 2];
+    const oc3 = centers[ti * 2 + 1];
+    const ox = origin[0] + s * frame.e1[0] + oc2 * frame.e2[0] + oc3 * frame.e3[0];
+    const oy = origin[1] + s * frame.e1[1] + oc2 * frame.e2[1] + oc3 * frame.e3[1];
+    const oz = origin[2] + s * frame.e1[2] + oc2 * frame.e2[2] + oc3 * frame.e3[2];
     // Local slice triangles
     const sliceTris = [];
     for (let k = 0; k < tris.length; k += 10) {
@@ -1062,20 +1195,8 @@ function buildPolarLUT(skin, origin, end, upRef, nT, nTheta, maxDist, xFilter = 
       grid[ti * nTheta + ai] = best;
     }
   }
-  // Fill isolated misses from angular neighbors so rays never leak between thin seams
-  for (let pass = 0; pass < 3; pass++) {
-    for (let ti = 0; ti < nT; ti++) {
-      for (let ai = 0; ai < nTheta; ai++) {
-        const idx = ti * nTheta + ai;
-        if (Number.isFinite(grid[idx])) continue;
-        const prev = grid[ti * nTheta + ((ai - 1 + nTheta) % nTheta)];
-        const next = grid[ti * nTheta + ((ai + 1) % nTheta)];
-        const vals = [prev, next].filter(Number.isFinite);
-        if (vals.length) grid[idx] = vals.reduce((a, b) => a + b, 0) / vals.length;
-      }
-    }
-  }
-  return { frame, nT, nTheta, tPad, L, grid };
+  fillPolarGrid(grid, nT, nTheta, { conservativeWideGap });
+  return { frame, nT, nTheta, tPad, L, grid, centers };
 }
 
 function clampAgainstLUT(q, lut, shrinkFactor = 0.945, minAllowedT = -Infinity, maxAllowedT = Infinity) {
@@ -1084,31 +1205,30 @@ function clampAgainstLUT(q, lut, shrinkFactor = 0.945, minAllowedT = -Infinity, 
   const vz = q[2] - lut.frame.origin[2];
   const s = vx * lut.frame.e1[0] + vy * lut.frame.e1[1] + vz * lut.frame.e1[2];
   if (s < minAllowedT || s > maxAllowedT) return { q, clamped: false, outside: false };
-  const c2 = vx * lut.frame.e2[0] + vy * lut.frame.e2[1] + vz * lut.frame.e2[2];
-  const c3 = vx * lut.frame.e3[0] + vy * lut.frame.e3[1] + vz * lut.frame.e3[2];
+  const tf = clamp(((s + lut.tPad) / (lut.L + 2 * lut.tPad)) * lut.nT - 0.5, 0, lut.nT - 1.001);
+  const ti0 = Math.floor(tf);
+  const ti1 = Math.min(lut.nT - 1, ti0 + 1);
+  const wT = tf - ti0;
+  const oc2 = lut.centers ? lerp(lut.centers[ti0 * 2], lut.centers[ti1 * 2], wT) : 0;
+  const oc3 = lut.centers ? lerp(lut.centers[ti0 * 2 + 1], lut.centers[ti1 * 2 + 1], wT) : 0;
+  const c2 = vx * lut.frame.e2[0] + vy * lut.frame.e2[1] + vz * lut.frame.e2[2] - oc2;
+  const c3 = vx * lut.frame.e3[0] + vy * lut.frame.e3[1] + vz * lut.frame.e3[2] - oc3;
   const r = Math.hypot(c2, c3);
   if (r < 1e-5) return { q, clamped: false, outside: false };
   let ang = Math.atan2(c3, c2);
   if (ang < 0) ang += Math.PI * 2;
-  const tf = clamp(((s + lut.tPad) / (lut.L + 2 * lut.tPad)) * lut.nT - 0.5, 0, lut.nT - 1.001);
-  const ti = Math.floor(tf);
   const af = (ang / (Math.PI * 2)) * lut.nTheta;
   const ai0 = Math.floor(af) % lut.nTheta;
   const ai1 = (ai0 + 1) % lut.nTheta;
   const wA = af - Math.floor(af);
-  const r0 = lut.grid[ti * lut.nTheta + ai0];
-  const r1 = lut.grid[ti * lut.nTheta + ai1];
-  const skinR = Number.isFinite(r0) && Number.isFinite(r1)
-    ? lerp(r0, r1, wA)
-    : Number.isFinite(r0)
-      ? r0
-      : r1;
-  if (!Number.isFinite(skinR)) return { q, clamped: false, outside: false };
+  const skinR0 = lerp(lut.grid[ti0 * lut.nTheta + ai0], lut.grid[ti0 * lut.nTheta + ai1], wA);
+  const skinR1 = lerp(lut.grid[ti1 * lut.nTheta + ai0], lut.grid[ti1 * lut.nTheta + ai1], wA);
+  const skinR = lerp(skinR0, skinR1, wT);
   const targetR = skinR * shrinkFactor;
   if (r > targetR) {
     const scale = targetR / r;
-    const nc2 = c2 * scale;
-    const nc3 = c3 * scale;
+    const nc2 = oc2 + c2 * scale;
+    const nc3 = oc3 + c3 * scale;
     return {
       q: [
         lut.frame.origin[0] + s * lut.frame.e1[0] + nc2 * lut.frame.e2[0] + nc3 * lut.frame.e3[0],
@@ -1169,19 +1289,7 @@ function buildTorsoLUT(skin, nY = 64, nTheta = 72) {
       grid[yi * nTheta + ai] = best;
     }
   }
-  for (let pass = 0; pass < 3; pass++) {
-    for (let yi = 0; yi < nY; yi++) {
-      for (let ai = 0; ai < nTheta; ai++) {
-        const idx = yi * nTheta + ai;
-        if (Number.isFinite(grid[idx])) continue;
-        const vals = [
-          grid[yi * nTheta + ((ai - 1 + nTheta) % nTheta)],
-          grid[yi * nTheta + ((ai + 1) % nTheta)],
-        ].filter(Number.isFinite);
-        if (vals.length) grid[idx] = vals.reduce((a, b) => a + b, 0) / vals.length;
-      }
-    }
-  }
+  fillPolarGrid(grid, nY, nTheta);
   return { yMin, yMax, nY, nTheta, midZAt, grid };
 }
 
@@ -1195,18 +1303,16 @@ function clampAgainstTorso(q, lut, shrinkFactor = 0.945) {
   let ang = Math.atan2(vz, vx);
   if (ang < 0) ang += Math.PI * 2;
   const yf = clamp(((q[1] - lut.yMin) / (lut.yMax - lut.yMin)) * lut.nY - 0.5, 0, lut.nY - 1.001);
-  const yi = Math.floor(yf);
+  const yi0 = Math.floor(yf);
+  const yi1 = Math.min(lut.nY - 1, yi0 + 1);
+  const wY = yf - yi0;
   const af = (ang / (Math.PI * 2)) * lut.nTheta;
   const ai0 = Math.floor(af) % lut.nTheta;
   const ai1 = (ai0 + 1) % lut.nTheta;
   const wA = af - Math.floor(af);
-  const r0 = lut.grid[yi * lut.nTheta + ai0];
-  const r1 = lut.grid[yi * lut.nTheta + ai1];
-  const skinR = Number.isFinite(r0) && Number.isFinite(r1)
-    ? lerp(r0, r1, wA)
-    : Number.isFinite(r0)
-      ? r0
-      : r1;
+  const skinR0 = lerp(lut.grid[yi0 * lut.nTheta + ai0], lut.grid[yi0 * lut.nTheta + ai1], wA);
+  const skinR1 = lerp(lut.grid[yi1 * lut.nTheta + ai0], lut.grid[yi1 * lut.nTheta + ai1], wA);
+  const skinR = lerp(skinR0, skinR1, wY);
   if (!Number.isFinite(skinR)) return { q, clamped: false, outside: false };
   const targetR = skinR * shrinkFactor;
   if (r > targetR) {
@@ -1349,10 +1455,110 @@ function buildMuscles() {
   const legL_thigh = buildPolarLUT(skin, land["l-upper-leg"], land["l-knee"], [0, 0, 1], 32, 40, 0.90, (x, y) => x > -0.05 && y < 0.65 && y > -3.0, 0.35);
   const legR_calf = buildPolarLUT(skin, dstKnee, dstAnkle, [0, 0, 1], 28, 36, 0.65, (x, y) => x < -0.4 && y < -2.1, 0.25);
   const legL_calf = buildPolarLUT(skin, land["l-knee"], land["l-ankle"], [0, 0, 1], 28, 36, 0.65, (x, y) => x > 0.4 && y < -2.1, 0.25);
-  const armR_hand = buildPolarLUT(skin, dstWrist, dstHandEnd, dstThumbDir, 18, 28, 0.45, (x) => x < -2.45, 0.14);
-  const armL_hand = buildPolarLUT(skin, land["l-hand"], land["l-finger-3-4"], [-dstThumbDir[0], dstThumbDir[1], dstThumbDir[2]], 18, 28, 0.45, (x) => x > 2.45, 0.14);
-  const footR_lut = buildPolarLUT(skin, dstFootHeel, dstFootTip, [0, 1, 0], 20, 28, 0.45, (x, y) => x < -0.9 && y < -4.9, 0.10);
-  const footL_lut = buildPolarLUT(skin, [1.452, -5.420, -0.270], [1.452, -5.420, 1.180], [0, 1, 0], 20, 28, 0.45, (x, y) => x > 0.9 && y < -4.9, 0.10);
+  const armR_hand = buildPolarLUT(skin, dstWrist, dstHandEnd, dstThumbDir, 18, 28, 0.45, (x) => x < -2.45, 0.14, { useSliceCentroid: true, conservativeWideGap: 3 });
+  const armL_hand = buildPolarLUT(skin, land["l-hand"], land["l-finger-3-4"], [-dstThumbDir[0], dstThumbDir[1], dstThumbDir[2]], 18, 28, 0.45, (x) => x > 2.45, 0.14, { useSliceCentroid: true, conservativeWideGap: 3 });
+  const footR_lut = buildPolarLUT(skin, dstFootHeel, dstFootTip, [0, 1, 0], 20, 28, 0.45, (x, y) => x < -0.9 && y < -4.9, 0.10, { conservativeWideGap: 4 });
+  const footL_lut = buildPolarLUT(skin, [1.452, -5.420, -0.270], [1.452, -5.420, 1.180], [0, 1, 0], 20, 28, 0.45, (x, y) => x > 0.9 && y < -4.9, 0.10, { conservativeWideGap: 4 });
+
+  const clampRegion = (q, region, isLeft, verify = false) => {
+    const sTorso = verify ? 1.0 : 0.94;
+    const sUpper = verify ? 1.0 : 0.92;
+    const sFore = verify ? 1.0 : 0.92;
+    const sHand = verify ? 1.0 : 0.91;
+    const sThigh = verify ? 1.0 : 0.93;
+    const sCalf = verify ? 1.0 : 0.93;
+    const sFoot = verify ? 1.0 : 0.92;
+    const clampOnce = (pt) => {
+      if (region === "torso") return clampAgainstTorso(pt, torsoLUT, sTorso);
+      if (region === "upper-arm") {
+        const uLut = isLeft ? armL_upper : armR_upper;
+        const fLut = isLeft ? armL_fore : armR_fore;
+        const us = projectS(pt, uLut);
+        if (us < 0) return clampAgainstTorso(pt, torsoLUT, sTorso);
+        if (us > uLut.L) return clampAgainstLUT(pt, fLut, sFore);
+        return clampAgainstLUT(pt, uLut, sUpper);
+      }
+      if (region === "forearm") {
+        const uLut = isLeft ? armL_upper : armR_upper;
+        const fLut = isLeft ? armL_fore : armR_fore;
+        const hLut = isLeft ? armL_hand : armR_hand;
+        const fs = projectS(pt, fLut);
+        if (fs < 0) return clampAgainstLUT(pt, uLut, sUpper);
+        if (fs > fLut.L) return clampAgainstLUT(pt, hLut, sHand);
+        return clampAgainstLUT(pt, fLut, sFore);
+      }
+      if (region === "hand") {
+        const uLut = isLeft ? armL_upper : armR_upper;
+        const fLut = isLeft ? armL_fore : armR_fore;
+        const hLut = isLeft ? armL_hand : armR_hand;
+        const hs = projectS(pt, hLut);
+        if (hs < 0) {
+          const fs = projectS(pt, fLut);
+          return fs < 0 ? clampAgainstLUT(pt, uLut, sUpper) : clampAgainstLUT(pt, fLut, sFore);
+        }
+        let hq = pt;
+        if (!verify && hs > hLut.L * 0.93) {
+          const pull = hLut.L * 0.93 - hs;
+          hq = [
+            pt[0] + hLut.frame.e1[0] * pull,
+            pt[1] + hLut.frame.e1[1] * pull,
+            pt[2] + hLut.frame.e1[2] * pull,
+          ];
+        }
+        return clampAgainstLUT(hq, hLut, sHand);
+      }
+      if (region === "thigh") {
+        const thLut = isLeft ? legL_thigh : legR_thigh;
+        const cLut = isLeft ? legL_calf : legR_calf;
+        const ts = projectS(pt, thLut);
+        if (ts < 0) return clampAgainstTorso(pt, torsoLUT, sTorso);
+        if (ts > thLut.L) return clampAgainstLUT(pt, cLut, sCalf);
+        return clampAgainstLUT(pt, thLut, sThigh);
+      }
+      if (region === "calf") {
+        const thLut = isLeft ? legL_thigh : legR_thigh;
+        const cLut = isLeft ? legL_calf : legR_calf;
+        const fLut = isLeft ? footL_lut : footR_lut;
+        if (pt[1] < -5.00) {
+          const fq = verify ? pt : [pt[0], clamp(pt[1], -5.46, -5.00), clamp(pt[2], -0.29, 1.18)];
+          return clampAgainstLUT(fq, fLut, sFoot);
+        }
+        const cs = projectS(pt, cLut);
+        if (cs < 0) return clampAgainstLUT(pt, thLut, sThigh);
+        if (cs > cLut.L) return clampAgainstLUT(pt, fLut, sFoot);
+        return clampAgainstLUT(pt, cLut, sCalf);
+      }
+      if (region === "foot") {
+        const fLut = isLeft ? footL_lut : footR_lut;
+        if (verify) return clampAgainstLUT(pt, fLut, sFoot);
+        let fq = [pt[0], clamp(pt[1], -5.46, -5.00), clamp(pt[2], -0.29, 1.18)];
+        const fs = projectS(fq, fLut);
+        const clampedS = clamp(fs, 0, fLut.L * 0.96);
+        if (clampedS !== fs) {
+          const pull = clampedS - fs;
+          fq = [
+            fq[0] + fLut.frame.e1[0] * pull,
+            fq[1] + fLut.frame.e1[1] * pull,
+            fq[2] + fLut.frame.e1[2] * pull,
+          ];
+        }
+        return clampAgainstLUT(fq, fLut, sFoot);
+      }
+      return { q: pt, clamped: false, outside: false };
+    };
+    if (verify) return clampOnce(q);
+    let cur = q;
+    let clamped = false;
+    let outside = false;
+    for (let pass = 0; pass < 3; pass++) {
+      const step = clampOnce(cur);
+      if (pass === 0) outside = step.outside;
+      cur = step.q;
+      if (step.clamped) clamped = true;
+      else break;
+    }
+    return { q: cur, clamped, outside };
+  };
 
   let totalVerts = 0;
   let clampedVerts = 0;
@@ -1424,54 +1630,7 @@ function buildMuscles() {
     }
 
     // Clamp strictly inside human-body.glb skin & Privacy shorts shell
-    let res = { q, clamped: false, outside: false };
-    if (region === "torso") {
-      res = clampAgainstTorso(q, torsoLUT, 0.94);
-    } else if (region === "upper-arm") {
-      res = clampAgainstLUT(q, isLeft ? armL_upper : armR_upper, 0.92, -0.1, 1.65);
-    } else if (region === "forearm") {
-      const fLut = isLeft ? armL_fore : armR_fore;
-      const uLut = isLeft ? armL_upper : armR_upper;
-      const vx = q[0] - fLut.frame.origin[0];
-      const vy = q[1] - fLut.frame.origin[1];
-      const vz = q[2] - fLut.frame.origin[2];
-      const fs = vx * fLut.frame.e1[0] + vy * fLut.frame.e1[1] + vz * fLut.frame.e1[2];
-      res = fs < 0
-        ? clampAgainstLUT(q, uLut, 0.92, -0.1, uLut.L + 0.25)
-        : clampAgainstLUT(q, fLut, 0.92, -0.05, fLut.L + 0.12);
-    } else if (region === "hand") {
-      // Also clamp distal tendon overshoot along the hand axis
-      const hLut = isLeft ? armL_hand : armR_hand;
-      const hx = q[0] - hLut.frame.origin[0];
-      const hy = q[1] - hLut.frame.origin[1];
-      const hz = q[2] - hLut.frame.origin[2];
-      const hs = hx * hLut.frame.e1[0] + hy * hLut.frame.e1[1] + hz * hLut.frame.e1[2];
-      let hq = q;
-      if (hs > hLut.L * 0.93) {
-        const pull = hLut.L * 0.93 - hs;
-        hq = [
-          q[0] + hLut.frame.e1[0] * pull,
-          q[1] + hLut.frame.e1[1] * pull,
-          q[2] + hLut.frame.e1[2] * pull,
-        ];
-      }
-      res = clampAgainstLUT(hq, hLut, 0.91, -0.05, hLut.L * 0.96);
-    } else if (region === "thigh") {
-      res = clampAgainstLUT(q, isLeft ? legL_thigh : legR_thigh, 0.93, -0.25, 2.95);
-    } else if (region === "calf") {
-      if (q[1] < -5.00) {
-        const fLut = isLeft ? footL_lut : footR_lut;
-        const fq = [q[0], clamp(q[1], -5.46, -5.00), clamp(q[2], -0.29, 1.18)];
-        res = clampAgainstLUT(fq, fLut, 0.92, -0.05, fLut.L * 1.02);
-      } else {
-        res = clampAgainstLUT(q, isLeft ? legL_calf : legR_calf, 0.93, -0.1, 2.65);
-      }
-    } else if (region === "foot") {
-      const fLut = isLeft ? footL_lut : footR_lut;
-      const fz = clamp(q[2], -0.29, 1.18);
-      const fq = [q[0], clamp(q[1], -5.46, -5.00), fz];
-      res = clampAgainstLUT(fq, fLut, 0.92, -0.05, fLut.L * 1.02);
-    }
+    const res = clampRegion(q, region, isLeft, false);
     // Global hard bounds matching human-body.glb envelope (safety net)
     q = [
       clamp(res.q[0], -3.22, 3.22),
@@ -1481,10 +1640,11 @@ function buildMuscles() {
     totalVerts++;
     if (res.clamped) clampedVerts++;
     if (res.outside) outsideBefore++;
-    return q;
+    return { q, region, isLeft };
   };
 
   const items = [];
+  const itemMeta = [];
   for (const node of glb.doc.nodes) {
     if (!node.name || EXCLUDED_MUSCLES.has(node.name)) continue;
     const raw = extractNode(glb, node.name);
@@ -1501,11 +1661,16 @@ function buildMuscles() {
       LOWER_LEG_MUSCLES.has(node.name) ||
       FOOT_MUSCLES.has(node.name);
 
+    const vertCount = pos.length / 3;
     const outPos = new Float32Array(pos.length);
+    const regions = new Array(vertCount);
+    const sides = new Uint8Array(vertCount);
     if (!isLimb) {
-      for (let i = 0; i < pos.length; i += 3) {
-        const q = mapVertex(node.name, [pos[i], pos[i + 1], pos[i + 2]], false);
-        outPos[i] = q[0]; outPos[i + 1] = q[1]; outPos[i + 2] = q[2];
+      for (let i = 0; i < vertCount; i++) {
+        const mapped = mapVertex(node.name, [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]], false);
+        outPos[i * 3] = mapped.q[0]; outPos[i * 3 + 1] = mapped.q[1]; outPos[i * 3 + 2] = mapped.q[2];
+        regions[i] = mapped.region;
+        sides[i] = mapped.isLeft ? 1 : 0;
       }
       items.push({
         name: node.name,
@@ -1516,17 +1681,19 @@ function buildMuscles() {
       });
     } else {
       // Assign each vertex a side based on connected triangles' centroid x sign
-      const vSide = new Int8Array(pos.length / 3);
+      const vSide = new Int8Array(vertCount);
       for (let i = 0; i < ix.length; i += 3) {
         const a = ix[i], b = ix[i + 1], c = ix[i + 2];
         const cx = (pos[a * 3] + pos[b * 3] + pos[c * 3]) / 3;
         const side = cx >= 0 ? 1 : -1;
         vSide[a] = side; vSide[b] = side; vSide[c] = side;
       }
-      for (let i = 0; i < pos.length / 3; i++) {
+      for (let i = 0; i < vertCount; i++) {
         const isLeft = vSide[i] === 0 ? pos[i * 3] >= 0 : vSide[i] > 0;
-        const q = mapVertex(node.name, [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]], isLeft);
-        outPos[i * 3] = q[0]; outPos[i * 3 + 1] = q[1]; outPos[i * 3 + 2] = q[2];
+        const mapped = mapVertex(node.name, [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]], isLeft);
+        outPos[i * 3] = mapped.q[0]; outPos[i * 3 + 1] = mapped.q[1]; outPos[i * 3 + 2] = mapped.q[2];
+        regions[i] = mapped.region;
+        sides[i] = mapped.isLeft ? 1 : 0;
       }
       items.push({
         name: node.name,
@@ -1536,6 +1703,7 @@ function buildMuscles() {
         roughness: 0.56,
       });
     }
+    itemMeta.push({ regions, sides });
   }
 
   const out = writeGlb(path.join(OUT_DIR, "muscles.glb"), { copyright: BP3D_CREDIT, items });
@@ -1544,33 +1712,37 @@ function buildMuscles() {
     `  containment: totalVerts=${totalVerts}, clampedInsideSkin=${clampedVerts} (${((clampedVerts / totalVerts) * 100).toFixed(2)}%), exceededRawSkinBeforeClamp=${outsideBefore} (${((outsideBefore / totalVerts) * 100).toFixed(2)}%)`,
   );
 
-  // Post-clamp verification pass against human-body.glb torso + limb LUTs
-  let verifyOutside = 0;
+  // Post-clamp verification pass across torso, limb, and bridge muscles
+  let torsoOutside = 0;
+  let limbOutside = 0;
   let maxExcess = 0;
-  for (const it of items) {
+  let worstSample = "";
+  for (let m = 0; m < items.length; m++) {
+    const it = items[m];
+    const meta = itemMeta[m];
     const p = it.positions;
-    const isTorsoOnly =
-      !HAND_MUSCLES.has(it.name) &&
-      !FOREARM_MUSCLES.has(it.name) &&
-      !UPPER_ARM_MUSCLES.has(it.name) &&
-      !FOOT_MUSCLES.has(it.name) &&
-      !LOWER_LEG_MUSCLES.has(it.name) &&
-      !THIGH_MUSCLES.has(it.name) &&
-      !SHOULDER_BRIDGE_MUSCLES.has(it.name) &&
-      !PECTORAL_LAT_BRIDGE.has(it.name) &&
-      !HIP_BRIDGE_MUSCLES.has(it.name);
-    if (!isTorsoOnly) continue;
-    for (let i = 0; i < p.length; i += 3) {
-      const q = [p[i], p[i + 1], p[i + 2]];
-      const check = clampAgainstTorso(q, torsoLUT, 1.0);
+    for (let i = 0; i < p.length / 3; i++) {
+      const q = [p[i * 3], p[i * 3 + 1], p[i * 3 + 2]];
+      const region = meta.regions[i];
+      const isLeft = meta.sides[i] === 1;
+      const check = clampRegion(q, region, isLeft, true);
       if (check.outside) {
-        verifyOutside++;
-        const ex = Math.hypot(q[0] - check.q[0], q[2] - check.q[2]);
-        if (ex > maxExcess) maxExcess = ex;
+        if (region === "torso") torsoOutside++;
+        else limbOutside++;
+        const ex = Math.hypot(q[0] - check.q[0], q[1] - check.q[1], q[2] - check.q[2]);
+        if (ex > maxExcess) {
+          maxExcess = ex;
+          worstSample = `${it.name}(${region}) [${q.map((v) => v.toFixed(2)).join(", ")}] +${ex.toFixed(4)}`;
+        }
       }
     }
   }
-  console.log(`  post-clamp torso verification: outside=${verifyOutside}, maxExcess=${maxExcess.toFixed(4)}`);
+  console.log(
+    `  post-clamp full verification: torsoOutside=${torsoOutside}, limbOutside=${limbOutside}, maxExcess=${maxExcess.toFixed(4)}${worstSample ? ` worst=${worstSample}` : ""}`,
+  );
+  if (torsoOutside > 0 || limbOutside > 0) {
+    throw new Error(`muscles.glb still has ${torsoOutside + limbOutside} vertices outside skin LUTs (${worstSample})`);
+  }
 
   // Compare key muscle landmarks vs skeleton.glb bounds
   const skel = readGlb(path.join(PROJECT_ROOT, "public", "models", "skeleton.glb"));

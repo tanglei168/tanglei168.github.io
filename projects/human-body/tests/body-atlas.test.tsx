@@ -57,3 +57,18 @@ it("toggles the muscle layer, auto-shows muscles when selected, and isolates mus
   fireEvent.click(screen.getByRole("button", { name: /进入器官 3D/ }));
   expect(onExplore).toHaveBeenCalledWith("muscles");
 });
+
+it("hides skin and opaque muscles when entering spread mode", async () => {
+  render(
+    <BodyAtlas selectedId="heart" selectedName="心脏" visibleIds={["heart", "muscles", "bones"]} onSelect={() => {}} onExplore={() => {}} />,
+  );
+  await waitFor(() => expect(methods.setMuscles).toHaveBeenCalledWith(false));
+  fireEvent.click(screen.getByRole("button", { name: "显示肌肉" }));
+  expect(methods.setMuscles).toHaveBeenLastCalledWith(true);
+  fireEvent.change(screen.getByRole("slider", { name: "肌肉不透明度" }), { target: { value: "100" } });
+  expect(methods.setMuscleOpacity).toHaveBeenLastCalledWith(1);
+  fireEvent.click(screen.getByRole("button", { name: "展开器官关系" }));
+  expect(methods.setEnvelope).toHaveBeenLastCalledWith(false);
+  expect(methods.setMuscles).toHaveBeenLastCalledWith(false);
+  expect(methods.setSpread).toHaveBeenLastCalledWith(true);
+});
