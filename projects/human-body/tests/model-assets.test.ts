@@ -30,7 +30,7 @@ describe("shared 3D assets", () => {
       expect(
         manifest.models.some(
           (m) => m.path === `public/models/${placement.id}.glb`,
-        ) || extraOrgans.some((id) => id === placement.id),
+        ) || extraOrgans.some((id) => id === (placement.id as string)),
       ).toBe(true);
     const body = readFileSync("public/models/human-body.glb");
     expect(body.toString("ascii", 0, 4)).toBe("glTF");
@@ -99,5 +99,82 @@ describe("shared 3D assets", () => {
     const license = readFileSync("public/licenses/organs-and-muscles.md", "utf8");
     expect(license).toMatch(/CC BY-SA/);
     expect(license).toMatch(/BodyParts3D|Z-Anatomy|Open3Dmodel/);
+  });
+  it("ships unit-length normals across all extra models and outward winding on lymph-nodes thoracic-duct", () => {
+    type GlbDoc = {
+      nodes: { name: string; mesh: number }[];
+      meshes: { primitives: { attributes: { POSITION: number; NORMAL: number }; indices: number }[] }[];
+      accessors: { bufferView: number; byteOffset?: number; componentType: number; count: number }[];
+      bufferViews: { byteOffset?: number; byteStride?: number }[];
+    };
+    const readGlb = (filePath: string) => {
+      const bytes = readFileSync(filePath);
+      const jsonSize = bytes.readUInt32LE(12);
+      const doc = JSON.parse(bytes.toString("utf8", 20, 20 + jsonSize)) as GlbDoc;
+      const binSize = bytes.readUInt32LE(20 + jsonSize);
+      const bin = bytes.subarray(20 + jsonSize + 8, 20 + jsonSize + 8 + binSize);
+      return { doc, bin };
+    };
+    const readFloatVec3 = (doc: GlbDoc, bin: Buffer, accIdx: number) => {
+      const acc = doc.accessors[accIdx];
+      const bv = doc.bufferViews[acc.bufferView];
+      const stride = bv.byteStride || 12;
+      const base = bin.byteOffset + (bv.byteOffset || 0) + (acc.byteOffset || 0);
+      const dv = new DataView(bin.buffer);
+      const out = new Float32Array(acc.count * 3);
+      for (let i = 0; i < acc.count; i++) {
+        const o = base + i * stride;
+        out[i * 3] = dv.getFloat32(o, true);
+        out[i * 3 + 1] = dv.getFloat32(o + 4, true);
+        out[i * 3 + 2] = dv.getFloat32(o + 8, true);
+      }
+      return out;
+    };
+    const readIndices = (doc: GlbDoc, bin: Buffer, accIdx: number) => {
+      const acc = doc.accessors[accIdx];
+      const bv = doc.bufferViews[acc.bufferView];
+      const base = bin.byteOffset + (bv.byteOffset || 0) + (acc.byteOffset || 0);
+      const dv = new DataView(bin.buffer);
+      const out = new Uint32Array(acc.count);
+      for (let i = 0; i < acc.count; i++) {
+        if (acc.componentType === 5125) out[i] = dv.getUint32(base + i * 4, true);
+        else if (acc.componentType === 5123) out[i] = dv.getUint16(base + i * 2, true);
+        else out[i] = dv.getUint8(base + i);
+      }
+      return out;
+    };
+
+    for (const id of [...extraOrgans, "muscles"]) {
+      const { doc, bin } = readGlb(`public/models/${id}.glb`);
+      let badNormals = 0;
+      for (const mesh of doc.meshes) {
+        const normals = readFloatVec3(doc, bin, mesh.primitives[0].attributes.NORMAL);
+        for (let i = 0; i < normals.length; i += 3) {
+          const len = Math.hypot(normals[i], normals[i + 1], normals[i + 2]);
+          if (!Number.isFinite(len) || Math.abs(len - 1) > 1e-3) badNormals++;
+        }
+      }
+      expect(badNormals, `${id}.glb non-unit NORMAL count`).toBe(0);
+    }
+
+    const lymph = readGlb("public/models/lymph-nodes.glb");
+    const ductNode = lymph.doc.nodes.find((n: { name: string }) => n.name === "thoracic-duct");
+    expect(ductNode).toBeTruthy();
+    if (!ductNode) throw new Error("Missing thoracic-duct node");
+    const prim = lymph.doc.meshes[ductNode.mesh].primitives[0];
+    const pos = readFloatVec3(lymph.doc, lymph.bin, prim.attributes.POSITION);
+    const ix = readIndices(lymph.doc, lymph.bin, prim.indices);
+    let signedVol = 0;
+    for (let i = 0; i < ix.length; i += 3) {
+      const a = ix[i] * 3;
+      const b = ix[i + 1] * 3;
+      const c = ix[i + 2] * 3;
+      signedVol +=
+        (pos[a] * (pos[b + 1] * pos[c + 2] - pos[b + 2] * pos[c + 1]) +
+          pos[a + 1] * (pos[b + 2] * pos[c] - pos[b] * pos[c + 2]) +
+          pos[a + 2] * (pos[b] * pos[c + 1] - pos[b + 1] * pos[c])) /
+        6;
+    }
+    expect(signedVol).toBeGreaterThan(0);
   });
 });

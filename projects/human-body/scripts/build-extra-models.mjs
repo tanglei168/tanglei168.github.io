@@ -195,11 +195,31 @@ function computeSmoothNormals(positions, indices) {
     normals[b] += nx; normals[b + 1] += ny; normals[b + 2] += nz;
     normals[c] += nx; normals[c + 1] += ny; normals[c + 2] += nz;
   }
+  const { min, max } = computeBounds(positions);
+  const cx = (min[0] + max[0]) / 2;
+  const cy = (min[1] + max[1]) / 2;
+  const cz = (min[2] + max[2]) / 2;
   for (let i = 0; i < normals.length; i += 3) {
-    const len = Math.hypot(normals[i], normals[i + 1], normals[i + 2]) || 1;
-    normals[i] /= len;
-    normals[i + 1] /= len;
-    normals[i + 2] /= len;
+    const len = Math.hypot(normals[i], normals[i + 1], normals[i + 2]);
+    if (len > 1e-12) {
+      normals[i] /= len;
+      normals[i + 1] /= len;
+      normals[i + 2] /= len;
+    } else {
+      const rx = positions[i] - cx;
+      const ry = positions[i + 1] - cy;
+      const rz = positions[i + 2] - cz;
+      const rlen = Math.hypot(rx, ry, rz);
+      if (rlen > 1e-12) {
+        normals[i] = rx / rlen;
+        normals[i + 1] = ry / rlen;
+        normals[i + 2] = rz / rlen;
+      } else {
+        normals[i] = 0;
+        normals[i + 1] = 1;
+        normals[i + 2] = 0;
+      }
+    }
   }
   return normals;
 }
@@ -228,10 +248,7 @@ function weldMesh(positions, indices, eps = 1e-5) {
     const c = remap[indices[i + 2]];
     if (a !== b && b !== c && c !== a) newIdx.push(a, b, c);
   }
-  return {
-    positions: new Float32Array(newPos),
-    indices: new Uint32Array(newIdx),
-  };
+  return compactMesh(new Float32Array(newPos), new Uint32Array(newIdx));
 }
 
 function compactMesh(positions, indices) {
@@ -607,7 +624,7 @@ function createTube(controlPts, radiusFn, radialSegs = 10, samplesPerSeg = 6) {
     const r1 = (i + 1) * radialSegs;
     for (let j = 0; j < radialSegs; j++) {
       const j1 = (j + 1) % radialSegs;
-      idx.push(r0 + j, r1 + j, r1 + j1, r0 + j, r1 + j1, r0 + j1);
+      idx.push(r0 + j, r1 + j1, r1 + j, r0 + j, r0 + j1, r1 + j1);
     }
   }
   // End caps
