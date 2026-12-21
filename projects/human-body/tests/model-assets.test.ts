@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import manifest from "./fixtures/upstream-models.json";
 import { bodyPlacements } from "../app/lib/three/body-layout";
+import { FIT_SIZE } from "../app/lib/three/loaders";
 
 const extraOrgans = [
   "stomach",
@@ -176,5 +177,153 @@ describe("shared 3D assets", () => {
         6;
     }
     expect(signedVol).toBeGreaterThan(0);
+  });
+  it("contains all seven newly placed internal organs strictly inside the human-body envelope", () => {
+    type GlbDoc = {
+      nodes: { name?: string; mesh?: number }[];
+      meshes: { primitives: { attributes: { POSITION: number }; indices: number }[] }[];
+      accessors: { bufferView: number; byteOffset?: number; componentType: number; count: number }[];
+      bufferViews: { byteOffset?: number; byteStride?: number }[];
+    };
+    const readGlbMeshes = (filePath: string) => {
+      const bytes = readFileSync(filePath);
+      const jsonSize = bytes.readUInt32LE(12);
+      const doc = JSON.parse(bytes.toString("utf8", 20, 20 + jsonSize)) as GlbDoc;
+      const binSize = bytes.readUInt32LE(20 + jsonSize);
+      const bin = bytes.subarray(20 + jsonSize + 8, 20 + jsonSize + 8 + binSize);
+      const dv = new DataView(bin.buffer);
+      return doc.nodes.flatMap((node) => {
+        if (node.mesh === undefined) return [];
+        return doc.meshes[node.mesh].primitives.map((prim) => {
+          const pAcc = doc.accessors[prim.attributes.POSITION];
+          const pBv = doc.bufferViews[pAcc.bufferView];
+          const stride = pBv.byteStride || 12;
+          const pBase = bin.byteOffset + (pBv.byteOffset || 0) + (pAcc.byteOffset || 0);
+          const verts = new Float32Array(pAcc.count * 3);
+          for (let i = 0; i < pAcc.count; i++) {
+            const o = pBase + i * stride;
+            verts[i * 3] = dv.getFloat32(o, true);
+            verts[i * 3 + 1] = dv.getFloat32(o + 4, true);
+            verts[i * 3 + 2] = dv.getFloat32(o + 8, true);
+          }
+          const iAcc = doc.accessors[prim.indices];
+          const iBv = doc.bufferViews[iAcc.bufferView];
+          const iBase = bin.byteOffset + (iBv.byteOffset || 0) + (iAcc.byteOffset || 0);
+          const indices = new Uint32Array(iAcc.count);
+          for (let i = 0; i < iAcc.count; i++) {
+            if (iAcc.componentType === 5125) indices[i] = dv.getUint32(iBase + i * 4, true);
+            else if (iAcc.componentType === 5123) indices[i] = dv.getUint16(iBase + i * 2, true);
+            else indices[i] = dv.getUint8(iBase + i);
+          }
+          return { name: node.name ?? "mesh", verts, indices };
+        });
+      });
+    };
+
+    const envelope = readGlbMeshes("public/models/human-body.glb");
+    type Tri = {
+      ax: number; ay: number; az: number;
+      bx: number; by: number; bz: number;
+      cx: number; cy: number; cz: number;
+      minX: number; maxX: number; minY: number; maxY: number;
+    };
+    const cell = 0.25;
+    const grid = new Map<string, Tri[]>();
+    for (const mesh of envelope) {
+      for (let i = 0; i < mesh.indices.length; i += 3) {
+        const a = mesh.indices[i] * 3;
+        const b = mesh.indices[i + 1] * 3;
+        const c = mesh.indices[i + 2] * 3;
+        const tri: Tri = {
+          ax: mesh.verts[a], ay: mesh.verts[a + 1], az: mesh.verts[a + 2],
+          bx: mesh.verts[b], by: mesh.verts[b + 1], bz: mesh.verts[b + 2],
+          cx: mesh.verts[c], cy: mesh.verts[c + 1], cz: mesh.verts[c + 2],
+          minX: Math.min(mesh.verts[a], mesh.verts[b], mesh.verts[c]),
+          maxX: Math.max(mesh.verts[a], mesh.verts[b], mesh.verts[c]),
+          minY: Math.min(mesh.verts[a + 1], mesh.verts[b + 1], mesh.verts[c + 1]),
+          maxY: Math.max(mesh.verts[a + 1], mesh.verts[b + 1], mesh.verts[c + 1]),
+        };
+        for (let gx = Math.floor(tri.minX / cell); gx <= Math.floor(tri.maxX / cell); gx++) {
+          for (let gy = Math.floor(tri.minY / cell); gy <= Math.floor(tri.maxY / cell); gy++) {
+            const key = `${gx},${gy}`;
+            const list = grid.get(key);
+            if (list) list.push(tri);
+            else grid.set(key, [tri]);
+          }
+        }
+      }
+    }
+    const zInterval = (x: number, y: number): [number, number] | null => {
+      const list = grid.get(`${Math.floor(x / cell)},${Math.floor(y / cell)}`);
+      if (!list) return null;
+      let minZ = Infinity;
+      let maxZ = -Infinity;
+      let hits = 0;
+      for (const t of list) {
+        if (x < t.minX || x > t.maxX || y < t.minY || y > t.maxY) continue;
+        const v0x = t.cx - t.ax, v0y = t.cy - t.ay;
+        const v1x = t.bx - t.ax, v1y = t.by - t.ay;
+        const v2x = x - t.ax, v2y = y - t.ay;
+        const denom = v0x * v1y - v1x * v0y;
+        if (Math.abs(denom) < 1e-12) continue;
+        const u = (v2x * v1y - v1x * v2y) / denom;
+        const v = (v0x * v2y - v2x * v0y) / denom;
+        if (u >= -1e-7 && v >= -1e-7 && u + v <= 1 + 1e-7) {
+          const z = t.az + u * (t.cz - t.az) + v * (t.bz - t.az);
+          if (z < minZ) minZ = z;
+          if (z > maxZ) maxZ = z;
+          hits++;
+        }
+      }
+      return hits >= 2 ? [minZ, maxZ] : null;
+    };
+
+    const failures: string[] = [];
+    for (const id of extraOrgans) {
+      const spec = bodyPlacements.find((p) => p.id === id);
+      expect(spec, `missing placement for ${id}`).toBeTruthy();
+      if (!spec) continue;
+      expect(spec.rotation ?? [0, 0, 0]).toEqual([0, 0, 0]);
+      const meshes = readGlbMeshes(`public/models/${id}.glb`);
+      const min = [Infinity, Infinity, Infinity];
+      const max = [-Infinity, -Infinity, -Infinity];
+      for (const m of meshes) {
+        for (let i = 0; i < m.verts.length; i += 3) {
+          for (let k = 0; k < 3; k++) {
+            const v = m.verts[i + k];
+            if (v < min[k]) min[k] = v;
+            if (v > max[k]) max[k] = v;
+          }
+        }
+      }
+      const center = max.map((v, k) => (v + min[k]) / 2);
+      const fitScale = FIT_SIZE / Math.max(max[0] - min[0], max[1] - min[1], max[2] - min[2], 0.001);
+      const scale = fitScale * (spec.size / FIT_SIZE);
+      let outside = 0;
+      let noHit = 0;
+      let maxProtrusion = 0;
+      for (const m of meshes) {
+        for (let i = 0; i < m.verts.length; i += 3) {
+          const x = (m.verts[i] - center[0]) * scale + spec.position[0];
+          const y = (m.verts[i + 1] - center[1]) * scale + spec.position[1];
+          const z = (m.verts[i + 2] - center[2]) * scale + spec.position[2];
+          const iv = zInterval(x, y);
+          if (!iv) {
+            outside++;
+            noHit++;
+          } else {
+            const prot = Math.max(iv[0] - z, z - iv[1]);
+            if (prot > 0) {
+              outside++;
+              if (prot > maxProtrusion) maxProtrusion = prot;
+            }
+          }
+        }
+      }
+      if (outside > 0) {
+        failures.push(`${id}: ${outside} outside (${noHit} no_hit, max +${maxProtrusion.toFixed(4)})`);
+      }
+    }
+    expect(failures).toEqual([]);
   });
 });
