@@ -1,0 +1,176 @@
+/* ==========================================================================
+   World Chronicle Sidebar, Meanwhile Drawer, and 10-Era Band Scrubber Dock
+   ========================================================================== */
+
+#w-compare-drawer {
+  position: absolute;
+  inset: 14px;
+  background: rgba(255, 255, 255, 0.97);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-lg);
+  padding: 18px;
+  overflow: auto;
+  z-index: 28;
+}
+
+#w-compare-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.w-cmp-card { padding: 12px; border-radius: var(--r); background: var(--bg-soft); border: 1px solid var(--line); }
+.w-cmp-head { display: flex; align-items: center; gap: 7px; margin-bottom: 8px; }
+.w-cmp-dot { width: 9px; height: 9px; border-radius: 50%; }
+.w-cmp-focus { margin-left: auto; border: 0; background: transparent; color: var(--brand); font-size: 12px; font-weight: 600; }
+.w-cmp-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.w-cmp-pill { padding: 4px 8px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); font-size: 11.5px; }
+.w-cmp-empty { font-size: 11.5px; color: var(--ink-3); }
+
+#w-chronicle-pane {
+  background: var(--bg);
+  border-left: 1px solid var(--line);
+  padding: 16px;
+  overflow-y: auto;
+}
+
+.w-era-banner h2 { font-size: 19px; margin: 0; }
+.w-era-span { display: inline-block; margin-top: 4px; font-size: 12px; color: var(--ink-2); }
+.w-seat-row { margin-top: 8px; font-size: 12px; color: var(--ink-2); }
+.w-seat-tag, .w-sync-tag {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: var(--bg-sunk);
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 600;
+  margin-right: 6px;
+}
+
+#w-china-sync-box {
+  margin: 12px 0;
+  padding: 10px 12px;
+  border-radius: var(--r);
+  background: var(--brand-tint);
+  border: 1px solid rgba(181, 56, 38, 0.24);
+}
+
+.w-sync-val { font-size: 13px; color: var(--brand-deep); }
+
+.w-drill-china-btn {
+  margin-top: 8px;
+  width: 100%;
+  height: 34px;
+  border-radius: var(--r-sm);
+  border: 0;
+  background: var(--brand-deep);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+#w-era-summary { font-size: 12.8px; line-height: 1.7; color: var(--ink-2); }
+
+#w-polity-dossier {
+  margin: 10px 0;
+  padding: 10px 12px;
+  border-radius: var(--r);
+  background: var(--bg-soft);
+  border: 1px solid var(--line-strong);
+}
+
+.w-dossier-head { display: flex; justify-content: space-between; align-items: center; }
+.w-dossier-meta { font-size: 12px; color: var(--ink-2); margin: 6px 0; }
+.w-dossier-close, .w-dossier-trace { border: 1px solid var(--line); background: var(--bg); border-radius: 6px; padding: 4px 8px; font-size: 11.5px; }
+
+.w-ms-heading { font-size: 13px; margin: 14px 0 6px; color: var(--ink); }
+#w-milestone-list { list-style: none; padding: 0; margin: 0; }
+#w-milestone-list li { display: flex; gap: 8px; padding: 8px; border-radius: var(--r-sm); cursor: pointer; font-size: 12.5px; line-height: 1.5; }
+#w-milestone-list li:hover, #w-milestone-list li.is-active { background: var(--brand-tint); }
+#w-milestone-list .ev-yr { flex: none; font-weight: 700; color: var(--brand-deep); font-size: 11.5px; }
+
+#w-scrubber-dock {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 16px 10px;
+  background: var(--bg);
+  border-top: 1px solid var(--line);
+  z-index: 30;
+}
+
+.w-transport { display: flex; align-items: center; gap: 6px; }
+.w-round-btn { width: 36px; height: 36px; border-radius: 50%; border: 0; background: var(--brand-deep); color: #ffffff; display: inline-flex; align-items: center; justify-content: center; }
+.w-round-btn.is-playing { background: var(--brand); }
+.w-rail-wrap { flex: 1; min-width: 0; }
+
+#w-bubble-text {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink);
+  margin-bottom: 5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#w-scrubber-track {
+  position: relative;
+  height: 26px;
+  border-radius: var(--r-sm);
+  background: var(--bg-soft);
+  border: 1px solid var(--line);
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+#w-era-bands {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  height: 100%;
+  overflow: hidden;
+  border-radius: 7px;
+}
+
+.w-era-band {
+  border: 0;
+  border-right: 1px solid rgba(255, 255, 255, 0.5);
+  background: color-mix(in srgb, var(--band-color) 18%, #f5f6f8);
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 0 2px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.w-era-band.is-active {
+  background: color-mix(in srgb, var(--band-color) 36%, #ffffff);
+  color: var(--brand-deep);
+}
+
+#w-scrubber-handle {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 10px;
+  margin-left: -5px;
+  border-radius: 5px;
+  background: var(--brand-deep);
+  border: 2px solid #ffffff;
+  box-shadow: var(--shadow-sm);
+  pointer-events: none;
+}
+
+.w-stepper { display: flex; align-items: center; gap: 5px; }
+#w-inp-year { width: 74px; height: 32px; border-radius: var(--r-sm); border: 1px solid var(--line); text-align: center; font-size: 12.5px; font-family: var(--mono); }
+
+@media (max-width: 960px) {
+  .w-main-body { grid-template-columns: minmax(0, 1fr); }
+  #w-chronicle-pane { display: none; }
+  .uc-brand-text small, .w-sub-title { display: none; }
+}

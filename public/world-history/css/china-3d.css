@@ -1,0 +1,186 @@
+/* ==========================================================================
+   China Workspace Bridge & 3D Topographic Relief Sandbox HUD
+   ========================================================================== */
+
+#china-workspace #atlas-shell {
+  height: 100% !important;
+  max-height: 100% !important;
+}
+
+#china-workspace #nav-bar {
+  background: rgba(255, 255, 255, 0.92);
+  border-bottom: 1px solid var(--line);
+  padding: 6px 14px;
+}
+
+.cn-back-world-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 11px;
+  margin-right: 8px;
+  border-radius: 999px;
+  border: 1px solid var(--brand);
+  background: var(--brand-tint);
+  color: var(--brand-deep);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.cn-back-world-btn:hover {
+  background: var(--brand-deep);
+  color: #ffffff;
+}
+
+#svg-stage-wrap.is-3d-hidden,
+#world-svg.is-3d-hidden {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.china-3d-stage,
+.world-3d-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  overflow: hidden;
+  background: #edf1f6;
+}
+
+#china-3d-canvas,
+#world-3d-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+}
+
+#china-3d-canvas:active,
+#world-3d-canvas:active {
+  cursor: grabbing;
+}
+
+.china-3d-labels {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 5;
+}
+
+.c3d-label {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  background: rgba(255, 255, 255, 0.88);
+  color: var(--ink);
+  border: 1px solid rgba(23, 24, 26, 0.12);
+  box-shadow: var(--shadow-sm);
+  will-change: transform;
+}
+
+.c3d-label-cap {
+  background: var(--brand-deep);
+  color: #ffffff;
+  border-color: var(--brand-deep);
+}
+
+.c3d-label-pass {
+  background: #fbf1e6;
+  color: #7c4312;
+  border-color: #d9a878;
+}
+
+.c3d-label-route,
+.c3d-label-route-active {
+  background: #ffffff;
+  color: var(--brand-deep);
+  border-color: var(--brand);
+}
+
+.c3d-label-route-active {
+  background: var(--brand);
+  color: #ffffff;
+}
+
+.c3d-label-quiz-confirm,
+.c3d-label-quiz-next {
+  pointer-events: auto;
+  cursor: pointer;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--brand-deep);
+  color: #ffffff;
+  font-size: 12.5px;
+  border: 2px solid #ffffff;
+  box-shadow: var(--shadow);
+}
+
+.china-3d-hud,
+.world-3d-hud {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+  z-index: 12;
+  max-width: calc(100% - 24px);
+}
+
+.c3d-hud-presets,
+.c3d-hud-exag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.c3d-hud-exag {
+  padding-left: 8px;
+  border-left: 1px solid var(--line);
+}
+
+.c3d-exag-title {
+  font-size: 11px;
+  color: var(--ink-2);
+  margin-right: 2px;
+}
+
+.c3d-chip {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: var(--bg-soft);
+  color: var(--ink-2);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.c3d-chip:hover {
+  color: var(--ink);
+  border-color: var(--line-strong);
+}
+
+.c3d-chip.is-active {
+  background: var(--brand-tint);
+  color: var(--brand-deep);
+  border-color: var(--brand);
+}

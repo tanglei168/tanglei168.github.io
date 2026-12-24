@@ -1,0 +1,319 @@
+// Three.js WebGL 3D Interactive Historical Globe with USGS/NOAA DEM displacement, OrbitControls,
+// spherical raycasting, smooth camera flyTo, and auto-spin.
+
+import * as THREE from '../vendor/three/three.module.min.js';
+import { OrbitControls } from '../vendor/three/orbit-controls.js';
+import {
+  GLOBE_R,
+  TEX_H,
+  TEX_W,
+  lngLatToVec3,
+  paintWorldGlobeTexture,
+  rebuildWorldGlobeOverlays,
+  vec3ToLngLat,
+} from './world-3d-painter.mjs?v=20261223';
+
+export class World3DGlobe {
+  constructor(d3, hostEl, callbacks) {
+    this.d3 = d3;
+    this.hostEl = hostEl;
+    this.cb = callbacks;
+    this.active = false;
+    this.autoSpin = false;
+    this.dem = null;
+    this.readyPromise = null;
+    this.reliefImg = null;
+    this.lastState = null;
+    this.tween = null;
+    this.pointerDown = null;
+    this.clockStart = performance.now();
+
+    this._buildDom();
+    this._initThree();
+    this._loadReliefImage();
+  }
+
+  _buildDom() {
+    this.wrapEl = document.createElement('div');
+    this.wrapEl.id = 'world-3d-stage';
+    this.wrapEl.className = 'world-3d-stage is-hidden';
+
+    this.canvasEl = document.createElement('canvas');
+    this.canvasEl.id = 'world-3d-canvas';
+    this.canvasEl.setAttribute('aria-label', '世界历史 3D 互动地球仪');
+
+    this.hudEl = document.createElement('div');
+    this.hudEl.className = 'world-3d-hud';
+    for (const [lbl, lng, lat, z] of [
+      ['亚欧大陆', 62, 34, 1.35],
+      ['东亚南海', 112, 26, 2.15],
+      ['地中海欧陆', 18, 41, 2.25],
+      ['美洲新陆', -78, 12, 1.65],
+    ]) {
+      const pBtn = document.createElement('button');
+      pBtn.type = 'button';
+      pBtn.className = 'c3d-chip';
+      pBtn.textContent = lbl;
+      pBtn.addEventListener('click', () => this.flyToGeo(lng, lat, z));
+      this.hudEl.appendChild(pBtn);
+    }
+    const spinBtn = document.createElement('button');
+    spinBtn.type = 'button';
+    spinBtn.className = 'c3d-chip';
+    spinBtn.textContent = '地球自转';
+    spinBtn.addEventListener('click', () => {
+      this.autoSpin = !this.autoSpin;
+      spinBtn.classList.toggle('is-active', this.autoSpin);
+      this.controls.autoRotate = this.autoSpin;
+    });
+    this.hudEl.appendChild(spinBtn);
+
+    this.wrapEl.append(this.canvasEl, this.hudEl);
+    this.hostEl.appendChild(this.wrapEl);
+  }
+
+  _initThree() {
+    this.renderer = new THREE.WebGLRenderer({
+      canvas: this.canvasEl,
+      antialias: true,
+      alpha: false,
+    });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+    this.scene = new THREE.Scene();
+    this.scene.background = new THREE.Color(0xedf1f6);
+
+    this.camera = new THREE.PerspectiveCamera(40, 1.5, 0.5, 160);
+    this.camera.position.set(-14, 11, 21);
+
+    this.controls = new OrbitControls(this.camera, this.canvasEl);
+    this.controls.enableDamping = true;
+    this.controls.dampingFactor = 0.06;
+    this.controls.enablePan = false;
+    this.controls.minDistance = 12.2;
+    this.controls.maxDistance = 42;
+    this.controls.autoRotateSpeed = 0.65;
+
+    this.scene.add(new THREE.AmbientLight(0xffffff, 0.95));
+    const sun = new THREE.DirectionalLight(0xfff9ee, 1.15);
+    sun.position.set(-28, 22, 26);
+    this.scene.add(sun);
+
+    const halo = new THREE.Mesh(
+      new THREE.SphereGeometry(GLOBE_R * 1.032, 64, 32),
+      new THREE.MeshBasicMaterial({
+        color: 0xc5daf0,
+        transparent: true,
+        opacity: 0.22,
+        side: THREE.BackSide,
+      })
+    );
+    this.scene.add(halo);
+
+    this.texCanvas = document.createElement('canvas');
+    this.texCanvas.width = TEX_W;
+    this.texCanvas.height = TEX_H;
+    this.texCtx = this.texCanvas.getContext('2d');
+    this.texProj = this.d3
+      .geoEquirectangular()
+      .scale(TEX_W / (2 * Math.PI))
+      .translate([TEX_W * 0.5, TEX_H * 0.5]);
+    this.texPath = this.d3.geoPath(this.texProj, this.texCtx);
+
+    this.globeTexture = new THREE.CanvasTexture(this.texCanvas);
+    this.globeTexture.colorSpace = THREE.SRGBColorSpace;
+    this.globeTexture.anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
+
+    this.overlayGroup = new THREE.Group();
+    this.scene.add(this.overlayGroup);
+    this.interactiveMeshes = [];
+    this.activeArcCurve = null;
+    this.travelSpark = null;
+    this.raycaster = new THREE.Raycaster();
+
+    this._bindPointer();
+  }
+
+  _loadReliefImage() {
+    const img = new Image();
+    img.onload = () => {
+      this.reliefImg = img;
+      if (this.active && this.lastState) this.render(this.lastState);
+    };
+    img.src = './assets/world-relief.webp';
+  }
+
+  async ensureGlobeMesh() {
+    if (this.globeMesh) return;
+    if (!this.readyPromise) {
+      this.readyPromise = Promise.all([
+        fetch('./data/world-dem-meta.json').then((r) => {
+          if (!r.ok) throw new Error('world-dem-meta');
+          return r.json();
+        }),
+        fetch('./data/world-dem.bin').then((r) => {
+          if (!r.ok) throw new Error('world-dem-bin');
+          return r.arrayBuffer();
+        }),
+      ])
+        .catch(() => [{ cols: 360, rows: 180 }, new ArrayBuffer(360 * 180 * 2)])
+        .then(([meta, buf]) => {
+          this.dem = { cols: meta.cols, rows: meta.rows, grid: new Int16Array(buf) };
+          const geom = new THREE.SphereGeometry(GLOBE_R, 180, 90);
+          const pos = geom.attributes.position;
+          const uv = geom.attributes.uv;
+          const v = new THREE.Vector3();
+          for (let i = 0; i < pos.count; i += 1) {
+            const u = uv.getX(i);
+            const w = 1 - uv.getY(i);
+            const cx = Math.min(this.dem.cols - 1, Math.max(0, Math.floor(u * this.dem.cols)));
+            const cy = Math.min(this.dem.rows - 1, Math.max(0, Math.floor(w * this.dem.rows)));
+            const meters = this.dem.grid[cy * this.dem.cols + cx];
+            const lift = meters > 0 ? Math.pow(meters / 6000, 0.85) * 0.36 : 0;
+            v.fromBufferAttribute(pos, i).normalize().multiplyScalar(GLOBE_R + lift);
+            pos.setXYZ(i, v.x, v.y, v.z);
+          }
+          pos.needsUpdate = true;
+          geom.computeVertexNormals();
+          this.globeMesh = new THREE.Mesh(
+            geom,
+            new THREE.MeshStandardMaterial({
+              map: this.globeTexture,
+              roughness: 0.82,
+              metalness: 0.03,
+            })
+          );
+          this.scene.add(this.globeMesh);
+        });
+    }
+    await this.readyPromise;
+  }
+
+  async setActive(enable, centerHint = null) {
+    if (this.active === enable) return;
+    this.active = enable;
+    if (enable) {
+      await this.ensureGlobeMesh();
+      this.wrapEl.classList.remove('is-hidden');
+      this.resize();
+      if (centerHint) this.flyToGeo(centerHint.lng, centerHint.lat, centerHint.zoom || 1.5, true);
+      if (this.lastState) this.render(this.lastState);
+      this._startLoop();
+    } else {
+      this.wrapEl.classList.add('is-hidden');
+    }
+  }
+
+  setStaticData(worldLand, modernCountries, nineDash) {
+    this.worldLand = worldLand;
+    this.modernCountries = modernCountries;
+    this.nineDash = nineDash;
+  }
+
+  render(state) {
+    this.lastState = state;
+    if (!this.active || !this.globeMesh) return;
+    paintWorldGlobeTexture(this, state);
+    rebuildWorldGlobeOverlays(this, state);
+  }
+
+  _bindPointer() {
+    this.canvasEl.addEventListener('pointerdown', (e) => {
+      this.pointerDown = { x: e.clientX, y: e.clientY };
+    });
+    this.canvasEl.addEventListener('click', (e) => {
+      if (!this.active || !this.pointerDown) return;
+      if (Math.hypot(e.clientX - this.pointerDown.x, e.clientY - this.pointerDown.y) > 6) return;
+      this._onClick(e, false);
+    });
+    this.canvasEl.addEventListener('dblclick', (e) => {
+      if (!this.active) return;
+      e.preventDefault();
+      this._onClick(e, true);
+    });
+  }
+
+  _onClick(e, isDouble) {
+    const rect = this.canvasEl.getBoundingClientRect();
+    const ndc = new THREE.Vector2(
+      ((e.clientX - rect.left) / rect.width) * 2 - 1,
+      -((e.clientY - rect.top) / rect.height) * 2 + 1
+    );
+    this.raycaster.setFromCamera(ndc, this.camera);
+
+    if (!isDouble) {
+      const mHits = this.raycaster.intersectObjects(this.interactiveMeshes, false);
+      if (mHits.length > 0) {
+        const d = mHits[0].object.userData;
+        if (d.kind === 'city') this.cb.onSelectCity(d.city);
+        else if (d.kind === 'pass') this.cb.onSelectPass(d.pass);
+        else if (d.kind === 'journey-stop') this.cb.onSelectJourneyStop(d.idx);
+        return;
+      }
+    }
+    if (!this.globeMesh) return;
+    const gHits = this.raycaster.intersectObject(this.globeMesh, false);
+    if (!gHits.length) return;
+    const coord = vec3ToLngLat(gHits[0].point);
+    if (this.lastState && this.lastState.quiz && !this.lastState.quiz.answered) {
+      this.cb.onQuizGuess(coord);
+    } else if (isDouble) {
+      this.cb.onDoubleClickGeo(coord);
+    } else {
+      this.cb.onGlobePointClick(coord);
+    }
+  }
+
+  flyToGeo(lng, lat, zoomHint = 2.0, instant = false) {
+    const dist = Math.max(13.5, Math.min(34, 30 / Math.max(0.9, zoomHint * 0.65)));
+    const endPos = lngLatToVec3(lng, lat, dist);
+    if (instant) {
+      this.camera.position.copy(endPos);
+      this.controls.update();
+      return;
+    }
+    this.tween = {
+      t0: performance.now(),
+      dur: 620,
+      start: this.camera.position.clone(),
+      end: endPos,
+    };
+  }
+
+  getCenterGeo() {
+    return vec3ToLngLat(this.camera.position);
+  }
+
+  resize() {
+    const w = Math.max(320, this.hostEl.clientWidth || 960);
+    const h = Math.max(240, this.hostEl.clientHeight || 600);
+    this.camera.aspect = w / h;
+    this.camera.updateProjectionMatrix();
+    this.renderer.setSize(w, h, false);
+  }
+
+  _startLoop() {
+    if (this._raf) return;
+    const step = (now) => {
+      if (!this.active) {
+        this._raf = null;
+        return;
+      }
+      this._raf = requestAnimationFrame(step);
+      if (this.tween) {
+        const u = Math.min(1, (now - this.tween.t0) / this.tween.dur);
+        const ease = 1 - Math.pow(1 - u, 3);
+        this.camera.position.lerpVectors(this.tween.start, this.tween.end, ease);
+        if (u >= 1) this.tween = null;
+      }
+      if (this.activeArcCurve && this.travelSpark) {
+        const t = ((now - this.clockStart) * 0.00032) % 1;
+        this.travelSpark.position.copy(this.activeArcCurve.getPoint(t));
+      }
+      this.controls.update();
+      this.renderer.render(this.scene, this.camera);
+    };
+    this._raf = requestAnimationFrame(step);
+  }
+}

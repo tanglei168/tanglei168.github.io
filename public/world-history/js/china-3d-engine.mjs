@@ -1,0 +1,386 @@
+// Interactive WebGL Three.js 3D Topographic Sandbox Engine for China Historical Atlas.
+
+import * as THREE from '../vendor/three/three.module.min.js';
+import { OrbitControls } from '../vendor/three/orbit-controls.js';
+import {
+  CHINA_3D_PRESETS,
+  STAGE_RECT,
+  WORLD_SCALE,
+  applyChinaTerrainExaggeration,
+  buildChinaTerrainGeometry,
+  geoToWorld3D,
+  loadChinaDem,
+  world3DToGeo,
+  world3DToStage,
+} from './china-3d-dem.mjs?v=20261223';
+import { China3DTextureCompositor } from './china-3d-texture.mjs?v=20261223';
+import { China3DOverlayManager } from './china-3d-overlays.mjs?v=20261223';
+
+export class China3DSandboxEngine {
+  constructor(hostEl, atlasApp) {
+    this.hostEl = hostEl;
+    this.app = atlasApp;
+    this.active = false;
+    this.exaggeration = 2.2;
+    this.dem = null;
+    this.readyPromise = null;
+    this.ghostSnap = null;
+    this.tween = null;
+    this.clockStart = performance.now();
+    this.pointerDownPos = null;
+
+    this._buildDom();
+    this._initThree();
+  }
+
+  _buildDom() {
+    this.wrapEl = document.createElement('div');
+    this.wrapEl.id = 'china-3d-stage';
+    this.wrapEl.className = 'china-3d-stage is-hidden';
+
+    this.canvasEl = document.createElement('canvas');
+    this.canvasEl.id = 'china-3d-canvas';
+    this.canvasEl.setAttribute('aria-label', '中国历史 3D 山河地形沙盘');
+
+    this.labelLayerEl = document.createElement('div');
+    this.labelLayerEl.className = 'china-3d-labels';
+
+    this.hudEl = document.createElement('div');
+    this.hudEl.className = 'china-3d-hud';
+    this._populateHud();
+
+    this.wrapEl.append(this.canvasEl, this.labelLayerEl, this.hudEl);
+    this.hostEl.appendChild(this.wrapEl);
+  }
+
+  _populateHud() {
+    const presetGroup = document.createElement('div');
+    presetGroup.className = 'c3d-hud-presets';
+    for (const preset of CHINA_3D_PRESETS) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'c3d-chip';
+      btn.dataset.preset = preset.id;
+      btn.textContent = preset.label;
+      btn.addEventListener('click', () => this.applyPreset(preset.id));
+      presetGroup.appendChild(btn);
+    }
+
+    const exagGroup = document.createElement('div');
+    exagGroup.className = 'c3d-hud-exag';
+    const exagLabel = document.createElement('span');
+    exagLabel.className = 'c3d-exag-title';
+    exagLabel.textContent = '山河起伏';
+    exagGroup.appendChild(exagLabel);
+
+    for (const [val, txt] of [
+      [1.1, '1×'],
+      [2.2, '2.2×'],
+      [3.6, '3.6×'],
+    ]) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `c3d-chip${val === this.exaggeration ? ' is-active' : ''}`;
+      btn.dataset.exag = String(val);
+      btn.textContent = txt;
+      btn.addEventListener('click', () => this.setExaggeration(val));
+      exagGroup.appendChild(btn);
+    }
+
+    this.hudEl.append(presetGroup, exagGroup);
+  }
+
+  _initThree() {
+    this.renderer = new THREE.WebGLRenderer({
+      canvas: this.canvasEl,
+      antialias: true,
+      alpha: false,
+      powerPreference: 'high-performance',
+    });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+    this.scene = new THREE.Scene();
+    this.scene.background = new THREE.Color(0xeef2f6);
+    this.scene.fog = new THREE.FogExp2(0xeef2f6, 0.0042);
+
+    this.camera = new THREE.PerspectiveCamera(42, 1.4, 0.5, 420);
+    this.camera.position.set(0, 48, 48);
+
+    this.controls = new OrbitControls(this.camera, this.canvasEl);
+    this.controls.enableDamping = true;
+    this.controls.dampingFactor = 0.07;
+    this.controls.screenSpacePanning = false;
+    this.controls.minDistance = 7;
+    this.controls.maxDistance = 125;
+    this.controls.minPolarAngle = 0.14;
+    this.controls.maxPolarAngle = 1.24;
+
+    // 3-point warm daylight cartographic studio lighting
+    this.scene.add(new THREE.HemisphereLight(0xffffff, 0xd8cfc0, 0.92));
+    const sun = new THREE.DirectionalLight(0xfff8ec, 1.28);
+    sun.position.set(-48, 65, -36);
+    this.scene.add(sun);
+    const fill = new THREE.DirectionalLight(0xdce8f4, 0.42);
+    fill.position.set(42, 34, 48);
+    this.scene.add(fill);
+
+    // Subtle tabletop frame plinth beneath the 3D terrain slab
+    const baseW = STAGE_RECT.width * WORLD_SCALE;
+    const baseH = STAGE_RECT.height * WORLD_SCALE;
+    const plinth = new THREE.Mesh(
+      new THREE.BoxGeometry(baseW + 0.6, 1.1, baseH + 0.6),
+      new THREE.MeshStandardMaterial({ color: 0xd9d4c7, roughness: 0.85 })
+    );
+    plinth.position.set(0, -0.92, 0);
+    this.scene.add(plinth);
+
+    this.compositor = new China3DTextureCompositor(this.renderer);
+    this.compositor.onReliefReady = () => {
+      if (this.active) this.syncFromAtlas();
+    };
+    this.overlays = new China3DOverlayManager(this.scene, this.labelLayerEl);
+    this.raycaster = new THREE.Raycaster();
+
+    this._bindInteractions();
+    this.resizeObserver = new ResizeObserver(() => this.resize());
+    this.resizeObserver.observe(this.hostEl);
+  }
+
+  async ensureLoaded() {
+    if (this.dem) return this.dem;
+    if (!this.readyPromise) {
+      this.readyPromise = loadChinaDem().then((dem) => {
+        this.dem = dem;
+        const geom = buildChinaTerrainGeometry(dem, this.exaggeration);
+        const mat = new THREE.MeshStandardMaterial({
+          map: this.compositor.texture,
+          roughness: 0.84,
+          metalness: 0.03,
+        });
+        this.terrainMesh = new THREE.Mesh(geom, mat);
+        this.scene.add(this.terrainMesh);
+        return dem;
+      });
+    }
+    return this.readyPromise;
+  }
+
+  async setActive(enable) {
+    if (this.active === enable) return;
+    this.active = enable;
+    if (enable) {
+      await this.ensureLoaded();
+      this.wrapEl.classList.remove('is-hidden');
+      this.resize();
+      this._syncCameraFrom2D();
+      this.syncFromAtlas();
+      this._startLoop();
+    } else {
+      this._syncCameraTo2D();
+      this.wrapEl.classList.add('is-hidden');
+    }
+  }
+
+  setExaggeration(nextVal) {
+    this.exaggeration = Number(nextVal) || 2.2;
+    this.hudEl.querySelectorAll('[data-exag]').forEach((btn) => {
+      btn.classList.toggle('is-active', Number(btn.dataset.exag) === this.exaggeration);
+    });
+    if (this.dem && this.terrainMesh) {
+      applyChinaTerrainExaggeration(this.terrainMesh.geometry, this.dem, this.exaggeration);
+      this.overlays.rebuild(this.app, this.dem, this.exaggeration);
+    }
+  }
+
+  applyPreset(presetId) {
+    const preset = CHINA_3D_PRESETS.find((p) => p.id === presetId) || CHINA_3D_PRESETS[0];
+    this.hudEl.querySelectorAll('[data-preset]').forEach((btn) => {
+      btn.classList.toggle('is-active', btn.dataset.preset === preset.id);
+    });
+    if (!this.dem) return;
+    const target = geoToWorld3D(this.dem, preset.lng, preset.lat, this.exaggeration, 0);
+    const pitch = (preset.pitchDeg * Math.PI) / 180;
+    const azim = (preset.azimuthDeg * Math.PI) / 180;
+    const horiz = Math.sin(pitch) * preset.dist;
+    const camPos = new THREE.Vector3(
+      target.x + Math.sin(azim) * horiz,
+      target.y + Math.cos(pitch) * preset.dist,
+      target.z + Math.cos(azim) * horiz
+    );
+    this._tweenCamera(target, camPos, 680);
+  }
+
+  flyToGeo(lng, lat, zoomHint = 2.4) {
+    if (!this.dem || !this.active) return;
+    const target = geoToWorld3D(this.dem, lng, lat, this.exaggeration, 0);
+    const dist = Math.max(12, Math.min(68, 56 / Math.max(0.85, zoomHint)));
+    const camPos = new THREE.Vector3(target.x, target.y + dist * 0.72, target.z + dist * 0.68);
+    this._tweenCamera(target, camPos, 620);
+  }
+
+  syncFromAtlas(ghostSnap = null) {
+    if (!this.active || !this.dem) return;
+    if (ghostSnap) this.ghostSnap = ghostSnap;
+    this.compositor.renderFromAtlas(this.app, ghostSnap || null);
+    this.overlays.rebuild(this.app, this.dem, this.exaggeration);
+  }
+
+  _syncCameraFrom2D() {
+    if (!this.app || !this.app.camera || !this.dem) return;
+    const cam2d = this.app.camera;
+    const cx = cam2d.x + cam2d.w * 0.5;
+    const cy = cam2d.y + cam2d.h * 0.5;
+    const [lng, lat] = this.app.projector.toGeo(cx, cy);
+    const target = geoToWorld3D(this.dem, lng, lat, this.exaggeration, 0);
+    const zoomFactor = 1000 / Math.max(120, cam2d.w);
+    const dist = Math.max(11, Math.min(72, 62 / zoomFactor));
+    this.controls.target.copy(target);
+    this.camera.position.set(target.x, target.y + dist * 0.74, target.z + dist * 0.66);
+    this.controls.update();
+  }
+
+  _syncCameraTo2D() {
+    if (!this.app || !this.app.camera) return;
+    const t = this.controls.target;
+    const [sx, sy] = world3DToStage(t.x, t.z);
+    const dist = this.camera.position.distanceTo(t);
+    const w = Math.max(140, Math.min(1160, (dist / 62) * 1000));
+    const aspect = this.app._getViewportAspect ? this.app._getViewportAspect() : 0.7;
+    const h = w * aspect;
+    if (!Number.isFinite(sx) || !Number.isFinite(sy) || !Number.isFinite(w)) return;
+    this.app._animateCameraTo({
+      x: sx - w * 0.5,
+      y: sy - h * 0.5,
+      w,
+      h,
+      zoom: 1000 / w,
+    });
+  }
+
+  _tweenCamera(targetEnd, posEnd, durationMs = 600) {
+    this.tween = {
+      t0: performance.now(),
+      dur: durationMs,
+      targetStart: this.controls.target.clone(),
+      targetEnd,
+      posStart: this.camera.position.clone(),
+      posEnd,
+    };
+  }
+
+  _bindInteractions() {
+    this.canvasEl.addEventListener('pointerdown', (e) => {
+      this.pointerDownPos = { x: e.clientX, y: e.clientY };
+    });
+
+    this.canvasEl.addEventListener('click', (e) => {
+      if (!this.active || !this.pointerDownPos) return;
+      if (Math.hypot(e.clientX - this.pointerDownPos.x, e.clientY - this.pointerDownPos.y) > 6) {
+        return;
+      }
+      this._handleCanvasClick(e, false);
+    });
+
+    this.canvasEl.addEventListener('dblclick', (e) => {
+      if (!this.active) return;
+      e.preventDefault();
+      this._handleCanvasClick(e, true);
+    });
+  }
+
+  _raycastPointer(e) {
+    const rect = this.canvasEl.getBoundingClientRect();
+    if (!rect.width || !rect.height) return null;
+    const ndc = new THREE.Vector2(
+      ((e.clientX - rect.left) / rect.width) * 2 - 1,
+      -((e.clientY - rect.top) / rect.height) * 2 + 1
+    );
+    this.raycaster.setFromCamera(ndc, this.camera);
+    const markerHits = this.raycaster.intersectObjects(this.overlays.interactiveMeshes, false);
+    if (markerHits.length > 0) {
+      return { type: 'marker', data: markerHits[0].object.userData, point: markerHits[0].point };
+    }
+    if (this.terrainMesh) {
+      const terrainHits = this.raycaster.intersectObject(this.terrainMesh, false);
+      if (terrainHits.length > 0) {
+        return { type: 'terrain', point: terrainHits[0].point };
+      }
+    }
+    return null;
+  }
+
+  _handleCanvasClick(e, isDouble) {
+    const hit = this._raycastPointer(e);
+    if (!hit) return;
+
+    if (this.app.challenge && !this.app.challenge.answered) {
+      const [sx, sy] = world3DToStage(hit.point.x, hit.point.z);
+      this.app._previewLocatePin(sx, sy);
+      this.overlays.rebuild(this.app, this.dem, this.exaggeration);
+      return;
+    }
+
+    if (hit.type === 'marker' && !isDouble) {
+      const d = hit.data;
+      if (d.kind === 'place' || d.kind === 'pass') {
+        this.app.openGenealogyAt(d.lng, d.lat, d.label);
+        this.flyToGeo(d.lng, d.lat, 2.8);
+      } else if (d.kind === 'milestone' && d.milestone) {
+        this.app.jumpToYear(d.milestone.year);
+        this.app.openMilestoneBalloon(d.dynasty, d.milestone);
+        this.flyToGeo(d.lng, d.lat, 2.6);
+      } else if (d.kind === 'person-stop') {
+        this.app.selectPersonEvent(d.stopIdx, true);
+      } else if (d.kind === 'route-stop') {
+        this.app.selectCustomRouteStop(d.stopIdx, true);
+      }
+      return;
+    }
+
+    if (isDouble && hit.point) {
+      const [lng, lat] = world3DToGeo(hit.point.x, hit.point.z);
+      this.app.openGenealogyAt(lng, lat, null);
+      this.flyToGeo(lng, lat, 2.6);
+    }
+  }
+
+  resize() {
+    if (!this.hostEl) return;
+    const w = Math.max(320, this.hostEl.clientWidth);
+    const h = Math.max(240, this.hostEl.clientHeight);
+    this.camera.aspect = w / h;
+    this.camera.updateProjectionMatrix();
+    this.renderer.setSize(w, h, false);
+  }
+
+  _startLoop() {
+    if (this._rafId) return;
+    const tick = (now) => {
+      if (!this.active) {
+        this._rafId = null;
+        return;
+      }
+      this._rafId = requestAnimationFrame(tick);
+      if (this.tween) {
+        const u = Math.min(1, (now - this.tween.t0) / this.tween.dur);
+        const ease = 1 - Math.pow(1 - u, 3);
+        this.controls.target.lerpVectors(this.tween.targetStart, this.tween.targetEnd, ease);
+        this.camera.position.lerpVectors(this.tween.posStart, this.tween.posEnd, ease);
+        if (u >= 1) this.tween = null;
+      }
+      // Clamp pan target inside China terrain stage bounds
+      this.controls.target.x = Math.max(-52, Math.min(52, this.controls.target.x));
+      this.controls.target.z = Math.max(-35, Math.min(35, this.controls.target.z));
+      this.controls.update();
+      this.overlays.updateFrame(
+        this.camera,
+        this.canvasEl.clientWidth || 1000,
+        this.canvasEl.clientHeight || 700,
+        (now - this.clockStart) * 0.001
+      );
+      this.renderer.render(this.scene, this.camera);
+    };
+    this._rafId = requestAnimationFrame(tick);
+  }
+}

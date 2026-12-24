@@ -1,0 +1,8 @@
+{
+  "cols": 360,
+  "rows": 180,
+  "projection": "equirectangular",
+  "minMeters": -9164,
+  "maxMeters": 6127,
+  "source": "USGS GMTED2010 + NOAA ETOPO1 (Terrarium z=4)"
+}

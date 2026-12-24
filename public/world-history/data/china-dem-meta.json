@@ -1,0 +1,21 @@
+{
+  "cols": 348,
+  "rows": 234,
+  "stageRect": {
+    "x": -80,
+    "y": -40,
+    "width": 1160,
+    "height": 780
+  },
+  "projector": {
+    "width": 1000,
+    "height": 700,
+    "west": 66,
+    "east": 142,
+    "south": 14,
+    "north": 55
+  },
+  "minMeters": -10103,
+  "maxMeters": 7688,
+  "source": "USGS GMTED2010 + NOAA ETOPO1 (Terrarium z=6)"
+}

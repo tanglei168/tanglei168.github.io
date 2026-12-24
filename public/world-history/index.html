@@ -1,25 +1,446 @@
-<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="全屏世界历史地图：拖动地图、缩放疆域，用时间标尺浏览不同文明。"><title>世界历史 · 互动地图</title><link rel="stylesheet" href="./style.css?v=map-3"><script type="module" src="./app.mjs"></script></head>
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>山海时序 · 世界人文与中国历代 2D/3D 历史舆图</title>
+  <meta name="description" content="融合世界五千年 49 期历史疆域 2D/3D 地球与中国战国至今十八朝州郡 3D 山河地形沙盘，支持点地溯源、点人溯事、同年中外对照与舆图寻址挑战。" />
+  <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
+  <link rel="stylesheet" href="./vendor/jiangshan/css/style.css" />
+  <link rel="stylesheet" href="./css/tokens-shell.css" />
+  <link rel="stylesheet" href="./css/china-3d.css" />
+  <link rel="stylesheet" href="./css/world-toolbar.css" />
+  <link rel="stylesheet" href="./css/world-svg.css" />
+  <link rel="stylesheet" href="./css/world-cards.css" />
+  <link rel="stylesheet" href="./css/world-chronicle.css" />
+</head>
 <body>
-<header class="topbar"><a class="brand" href="/k1-k12/"><span class="brand-icon">◎</span><span>世界历史<small>WORLD HISTORY ATLAS</small></span></a><nav aria-label="页面导航"><a href="/k1-k12/">教育首页</a><a id="china-link" href="/china-map/?view=china&year=1500">中国详图 ↗</a><button id="about-open">资料与说明</button></nav></header>
-<main>
-<section class="workspace" aria-label="世界历史地图工作区">
-<div id="map-stage"><svg id="world-map" role="img" aria-label="可缩放的世界历史地图"><title>拖动平移、滚轮或双指缩放、点击查看详情、双击定位</title></svg><div id="loading" role="status"><span>正在加载历史地图…</span></div><div id="map-error" role="alert" hidden><p>地图加载失败</p><button id="retry">重试</button></div><div id="tooltip" hidden></div></div>
-<div class="map-toolbar"><div class="search-wrap"><label class="sr-only" for="search">搜索当前地图中的政体或文化区域</label><span class="search-icon" aria-hidden="true">⌕</span><input id="search" type="search" placeholder="搜索政体或文化区域…" autocomplete="off"><div id="search-results" class="search-results" hidden></div></div></div>
-<div class="mode-switch" role="group" aria-label="地图浏览模式"><button id="mode-regions" aria-pressed="true"><span aria-hidden="true">◇</span>疆域</button><button id="mode-stories" aria-pressed="false"><span aria-hidden="true">⌖</span>文明线索</button><button id="mode-compare" aria-pressed="false"><span aria-hidden="true">▥</span>同年对照</button></div>
-<div class="zoom-tools"><button id="zoom-in" aria-label="放大地图" title="放大">＋</button><button id="zoom-out" aria-label="缩小地图" title="缩小">−</button><button id="reset" aria-label="恢复全球视野" title="全球视野">◎</button><button id="labels-toggle" aria-label="显示地图标签" aria-pressed="true" title="地图标签">字</button><button id="region-toggle" aria-label="按地区定位" aria-expanded="false" title="地区定位">⌖</button><button id="fullscreen" aria-label="进入全屏" title="全屏">⛶</button></div>
-<div id="regions" class="legend" aria-label="按地区聚焦地图" hidden></div>
-<div class="map-caption"><span class="dot"></span><span id="snapshot-label">历史疆域快照</span></div>
-<div class="map-help">拖拽平移 · 滚轮 / 双指缩放 · 点击详情 · 双击定位</div>
-<button id="detail-toggle" class="detail-toggle" aria-expanded="false" aria-controls="detail-panel">详情 ‹</button><aside id="detail-panel" class="detail-panel" aria-label="历史详情" hidden><div class="detail-heading"><span class="eyebrow" id="detail-kicker">同一个世界</span><button id="clear-selection" aria-label="关闭详情">×</button></div><div id="detail"></div><div class="prompt"><span>和孩子聊一聊</span><p id="question"></p></div><section class="guide"><h3>这一时期的探索线索</h3><div id="stories"></div></section></aside>
-<section class="comparison" aria-label="同年地区对照" hidden><div class="section-heading"><div><span class="eyebrow">MEANWHILE, ELSEWHERE</span><h2>同一时期，世界各地</h2></div><button id="compare-close" aria-label="关闭同年对照">×</button></div><div id="region-cards" class="region-cards"></div></section>
-</section>
-<section class="time-panel" aria-label="世界历史时间轴">
-<div class="time-top"><div class="transport"><button id="previous" aria-label="上一个历史快照">◀</button><button id="play" aria-label="播放历史快照" aria-pressed="false">▶ 播放</button><button id="next" aria-label="下一个历史快照">▶</button></div><form id="year-form"><label class="sr-only" for="year-input">跳到年份</label><input id="year-input" type="number" min="-3000" max="2010" value="1500" aria-label="跳到年份（负数为公元前）"><button type="submit">前往</button></form><div class="year-display"><strong id="year-title">公元 1500 年</strong><span id="era-label"></span></div><div class="time-options"><button id="time-zoom-in" aria-label="放大时间刻度" title="放大时间刻度">＋</button><button id="time-zoom-out" aria-label="缩小时间刻度" title="缩小时间刻度">−</button><button id="share">分享</button></div></div>
-<div class="ruler-wrap"><svg id="timeline-ruler" role="slider" tabindex="0" aria-label="拖动时间标尺选择年份" aria-valuemin="-3000" aria-valuemax="2010" aria-valuenow="1500"></svg></div><label class="sr-only" for="timeline">历史年份</label><input class="sr-only" id="timeline" type="range" min="-3000" max="2010" value="1500" step="1">
-<div class="time-bottom"><div class="era-buttons" aria-label="选择历史时期"><button data-year="-3000">早期城市</button><button data-year="-500">多元文明</button><button data-year="100">古代世界</button><button data-year="800">区域交流</button><button data-year="1500">跨洋联系</button><button data-year="1800">工业时代</button><button data-year="1914">世界大战时期</button><button data-year="1960">战后世界</button></div><p id="timeline-note" role="status"></p></div>
-</section>
-</main>
-<div class="attribution"><a href="https://github.com/aourednik/historical-basemaps" target="_blank" rel="noopener">Historical Basemaps · GPL-3.0</a><span>历史边界为示意 · 数据截至2010年</span></div>
-<dialog id="about"><button id="about-close" aria-label="关闭说明">×</button><span class="eyebrow">关于这张地图</span><h2>用世界的尺度，读不同的历史</h2><p>时间轴以公元纪年组织，不以任何单一国家的朝代划分世界。时期按钮仅用于导航，各地区的历史节奏并不相同。</p><p>地图包含公元前3000年至2010年的49个离散快照。选到快照之间的年份时，显示不晚于该年份的最近快照，并单独标明地图年份；不虚构中间年份的边界变化。2010为数据终点，并非今日地图。</p><p>全球疆域来自 <a href="https://github.com/aourednik/historical-basemaps" target="_blank" rel="noopener">Historical Basemaps</a>，固定数据版本，按 GPL-3.0 使用。该项目仍在校订，历史界线、政体名称和时间归属可能有误；不用于精确边界判断。文化区域可能重叠，按地理中心粗略归入地区，不表示文化归属或现代主权。</p><p>1945 年及以后的「疆域」模式会叠加南海九段线示意线，便于对照现代中国地图常见画法；该线不参与点选，也不构成勘界或主权细节结论。</p><p>中国详图沿用 <a href="https://github.com/DeanChensj/jiangshan-map" target="_blank" rel="noopener">DeanChensj / 江山时序</a>。中国详图中的部分 CHGIS / Hartwell 数据仍遵循其原始学术、非商业使用条款。</p><p>探索线索另附 UNESCO 原始资料链接；日期范围表示探索主题覆盖时期，不是精确的政权起讫。</p><p><a href="./DATA-LICENSE.txt">地图数据许可证</a> · <a href="./DATA-README.md">数据原始说明</a> · <a href="./vendor/D3-LICENSE.txt">D3 许可证</a></p></dialog>
-<div id="announcement" class="sr-only" role="status" aria-live="polite"></div></body></html>
+  <header id="uc-topbar">
+    <div class="uc-brand">
+      <span class="uc-seal">山海时序</span>
+      <div class="uc-brand-text">
+        <h1>世界人文探索 · 万国与江山时序</h1>
+        <small>世界五千年 2D/3D 地球 × 中国十八朝 3D 山河沙盘</small>
+      </div>
+    </div>
+
+    <div class="uc-center-switches" role="navigation" aria-label="尺度与维度切换">
+      <div class="uc-seg-group" role="group" aria-label="时空尺度">
+        <button id="uc-scope-world" class="uc-seg-btn is-active" type="button">
+          <svg class="uc-svg" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.4"/><ellipse cx="8" cy="8" rx="2.8" ry="6.2" fill="none" stroke="currentColor" stroke-width="1.2"/><line x1="2" y1="8" x2="14" y2="8" stroke="currentColor" stroke-width="1.2"/></svg>
+          <span>世界全局</span>
+        </button>
+        <button id="uc-scope-china" class="uc-seg-btn" type="button">
+          <svg class="uc-svg" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 12.5l3.5-5.5 3 3.2 2.5-4.2 3 6.5H2z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+          <span>中国详图</span>
+        </button>
+      </div>
+
+      <div class="uc-seg-group" role="group" aria-label="二维与三维模式">
+        <button id="uc-dim-2d" class="uc-seg-btn is-active" type="button">2D 舆图</button>
+        <button id="uc-dim-3d" class="uc-seg-btn" type="button">
+          <svg class="uc-svg" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.8l5.8 3.2v6L8 14.2 2.2 11V5L8 1.8zM8 8v6.2M8 8l5.8-3M8 8L2.2 5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>
+          <span id="uc-dim-3d-label">3D 地球</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="uc-actions">
+      <button id="uc-featured-btn" class="uc-btn" type="button">精选漫游 ▾</button>
+      <button id="uc-bookmark-btn" class="uc-btn" type="button">时空书签</button>
+      <button id="uc-share-btn" class="uc-btn" type="button">复制深链</button>
+      <button id="uc-about-btn" class="uc-btn" type="button">说明</button>
+    </div>
+  </header>
+
+  <div id="uc-featured-popover" class="uc-popover is-hidden" role="dialog" aria-label="精选时空漫游">
+    <div class="uc-pop-head">
+      <strong>精选 3D 山河与全球人文漫游</strong>
+      <button id="uc-feat-close" class="wj-close" type="button" aria-label="关闭">×</button>
+    </div>
+    <div id="uc-featured-list"></div>
+  </div>
+
+  <div id="uc-bookmark-popover" class="uc-popover is-hidden" role="dialog" aria-label="时空书签">
+    <div class="uc-pop-head">
+      <strong>时空视图书签</strong>
+      <button id="uc-bm-close" class="wj-close" type="button" aria-label="关闭">×</button>
+    </div>
+    <button id="uc-save-bookmark" class="w-drill-china-btn" type="button" style="margin:0 0 10px">+ 收藏当前世界/中国视图</button>
+    <div id="uc-bookmark-list"></div>
+  </div>
+
+  <div id="uc-toast" class="is-hidden" role="status" aria-live="polite"></div>
+
+  <div id="uc-stage-host">
+    <!-- ==================== WORKSPACE 1: WORLD GLOBAL ATLAS (2D + 3D GLOBE) ==================== -->
+    <section id="world-workspace" class="uc-workspace is-active" aria-label="世界全局历史地图">
+      <div class="w-subbar">
+        <div class="w-subbar-left">
+          <span class="w-sub-title">万国时序 · 公元前3000年 — 2010年（49期疆域快照）</span>
+          <div class="w-search-box" role="search">
+            <svg class="w-search-ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.8" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10.6 10.6L14 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+            <input id="w-inp-search" type="search" autocomplete="off" placeholder="跨域检索世界与中国政权 / 古都 / 海峡 / 人物（按 / 聚焦）" aria-label="检索世界与中国历史要素" />
+            <div id="w-search-results" class="w-search-results is-hidden" role="listbox"></div>
+          </div>
+        </div>
+        <div class="w-subbar-right">
+          <button id="w-act-compare" class="w-pill-btn" type="button">同年中外八大区对照</button>
+          <button id="w-act-quiz" class="w-pill-btn" type="button">舆图寻址挑战</button>
+          <button id="w-act-layers" class="w-pill-btn" type="button">图层 ▾</button>
+        </div>
+
+        <div id="w-layers-popover" class="w-layers-popover is-hidden" role="dialog" aria-label="世界地图图层开关">
+          <strong style="font-size:12.5px">世界历史与现代参照图层</strong>
+          <div class="w-layer-grid">
+            <label class="w-layer-chip"><input type="checkbox" id="w-chk-polities" checked /><span>历史疆域</span></label>
+            <label class="w-layer-chip"><input type="checkbox" id="w-chk-labels" checked /><span>政权标签</span></label>
+            <label class="w-layer-chip"><input type="checkbox" id="w-chk-cities" checked /><span>古都名城</span></label>
+            <label class="w-layer-chip"><input type="checkbox" id="w-chk-corridors" checked /><span>海峡丝路</span></label>
+            <label class="w-layer-chip"><input type="checkbox" id="w-chk-milestones" checked /><span>重大事件</span></label>
+            <label class="w-layer-chip"><input type="checkbox" id="w-chk-terrain" checked /><span>山川底图</span></label>
+            <label class="w-layer-chip"><input type="checkbox" id="w-chk-modern" /><span>现代国界</span></label>
+            <label class="w-layer-chip"><input type="checkbox" id="w-chk-modern-names" /><span>现代国名</span></label>
+          </div>
+        </div>
+      </div>
+
+      <div class="w-main-body">
+        <div id="w-viewport-frame">
+          <svg id="world-svg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="世界历史交互地图"></svg>
+          <div id="w-loading" class="is-hidden">正在载入历史疆域快照…</div>
+          <div id="w-hover-tip" class="is-hidden" role="tooltip"></div>
+          <div id="w-map-key" aria-live="polite"></div>
+
+          <div class="w-stage-tools">
+            <button id="w-act-zoom-in" class="w-tool-btn" type="button" title="放大">+</button>
+            <button id="w-act-zoom-out" class="w-tool-btn" type="button" title="缩小">−</button>
+            <button id="w-act-reset" class="w-tool-btn" type="button" title="复位全局视角">复位</button>
+            <button id="w-act-toggle-pane" class="w-tool-btn" type="button" title="收起或展开右侧编年栏">侧栏</button>
+          </div>
+
+          <div id="w-genealogy-card" class="is-hidden" role="dialog" aria-label="五千年坐标政权沿革">
+            <div class="w-gen-head">
+              <div>
+                <span class="w-kicker">点地溯源 · 世界五千年十期政权沿革</span>
+                <div id="w-gen-heading"></div>
+              </div>
+              <button id="w-gen-close" class="wj-close" type="button" aria-label="关闭">×</button>
+            </div>
+            <div id="w-gen-sub"></div>
+            <div id="w-gen-lore" class="w-lore-box is-hidden"></div>
+            <ol id="w-gen-timeline"></ol>
+            <div id="w-gen-foot" class="w-gen-foot"></div>
+          </div>
+
+          <div id="w-journey-card" class="is-hidden" role="region" aria-label="点人溯事多站路线"></div>
+          <div id="w-challenge-card" class="is-hidden" role="region" aria-label="世界舆图寻址挑战"></div>
+          <div id="w-milestone-balloon" class="is-hidden" role="dialog" aria-live="polite"></div>
+
+          <div id="w-compare-drawer" class="is-hidden" role="dialog" aria-label="同年中外八大文明区对照">
+            <div class="uc-pop-head">
+              <strong>同年世界八大文明区政体平行对照</strong>
+              <button id="w-compare-close" class="wj-close" type="button" aria-label="关闭">×</button>
+            </div>
+            <div id="w-compare-grid"></div>
+          </div>
+        </div>
+
+        <aside id="w-chronicle-pane" aria-label="世界历史时期编年详情">
+          <div class="w-era-banner">
+            <h2 id="w-era-title">大航海时代</h2>
+            <span id="w-era-span" class="w-era-span">1450 — 1650</span>
+            <div class="w-seat-row">
+              <span class="w-seat-tag">枢纽中心</span>
+              <span id="w-era-seat"></span>
+            </div>
+          </div>
+          <div id="w-china-sync-box"></div>
+          <p id="w-era-summary"></p>
+          <div id="w-polity-dossier" class="is-hidden"></div>
+          <h3 class="w-ms-heading">当期全球重大事件（点击跳转定位）</h3>
+          <ul id="w-milestone-list"></ul>
+        </aside>
+      </div>
+
+      <footer id="w-scrubber-dock" aria-label="世界五千年时间轴">
+        <div class="w-transport">
+          <button id="w-act-autoplay" class="w-round-btn" type="button" title="自动播放 / 暂停（空格）" aria-label="播放">
+            <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><polygon points="4.5,2.8 13.2,8 4.5,13.2" fill="currentColor"/></svg>
+          </button>
+          <button id="w-act-speed" class="w-pill-btn" type="button" title="切换播放倍速"><span id="w-lbl-speed">1×</span></button>
+        </div>
+        <div class="w-rail-wrap">
+          <span id="w-bubble-text">公元1500年 · 大航海时代</span>
+          <div id="w-scrubber-track" role="slider" tabindex="0" aria-valuemin="-3000" aria-valuemax="2010" aria-valuenow="1500" aria-label="世界历史年份滑块">
+            <div id="w-era-bands"></div>
+            <div id="w-scrubber-handle"></div>
+          </div>
+        </div>
+        <div class="w-stepper">
+          <button id="w-act-prev" class="w-pill-btn" type="button" title="上一快照（←）">‹</button>
+          <input id="w-inp-year" type="number" min="-3000" max="2010" step="1" value="1500" aria-label="输入世界年份" />
+          <button id="w-act-next" class="w-pill-btn" type="button" title="下一快照（→）">›</button>
+        </div>
+      </footer>
+    </section>
+
+    <!-- ==================== WORKSPACE 2: CHINA DETAIL ATLAS (2D + 3D RELIEF SANDBOX) ==================== -->
+    <section id="china-workspace" class="uc-workspace" aria-label="中国详图与 3D 山河沙盘">
+      <div id="atlas-shell">
+        <header id="nav-bar">
+          <div class="brand-group">
+            <div id="site-heading">
+              <a class="home-link" id="act-home" href="./" title="复位中国详图视角"><span class="seal-mark" id="txt-seal">江山时序</span></a>
+              <span class="subtitle-mark" id="txt-subtitle">中国历史详图 · 战国 → 今（支持 2D 舆图与 3D 山河沙盘）</span>
+            </div>
+          </div>
+          <div class="control-strip" role="toolbar" aria-label="中国地图图层与交互模式">
+            <button id="act-layers-menu" class="action-btn subtle layers-trigger-btn" type="button" aria-expanded="false" aria-controls="layers-popover" title="展开或收起地图图层开关">
+              <svg class="btn-svg" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M8 1.8L1.5 5.2 8 8.6l6.5-3.4L8 1.8zM1.5 8.2L8 11.6l6.5-3.4M1.5 11.2L8 14.6l6.5-3.4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span id="lbl-layers-btn">图层</span>
+              <span class="caret-mark" aria-hidden="true">▾</span>
+            </button>
+            <span class="toolbar-divider" aria-hidden="true"></span>
+            <div class="music-pill-group" role="group" aria-label="古琴雅乐">
+              <button id="act-music" class="action-btn subtle music-btn" type="button" title="播放 / 暂停古琴雅乐">
+                <svg class="btn-svg music-svg" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">
+                  <path d="M6 12.2V3.5l7-1.5v8.7" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+                  <circle cx="4.3" cy="12.2" r="1.8" fill="none" stroke="currentColor" stroke-width="1.4"/>
+                  <circle cx="11.3" cy="10.7" r="1.8" fill="none" stroke="currentColor" stroke-width="1.4"/>
+                </svg>
+                <span id="lbl-music">雅乐</span>
+              </button>
+              <button id="act-music-next" class="action-btn subtle music-next-btn is-hidden" type="button" title="切换下一首古琴曲" aria-label="切换下一首古琴曲">
+                <svg class="btn-svg" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+                  <polygon points="3.5,3.2 10.2,8 3.5,12.8" fill="currentColor"/>
+                  <line x1="12.2" y1="3.2" x2="12.2" y2="12.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+                </svg>
+              </button>
+            </div>
+            <div class="locale-pill-group" role="group" aria-label="切换语言">
+              <button id="act-locale-hant" class="action-btn subtle locale-switch locale-pill-left" type="button" title="切換繁體中文 / 切换简体中文">
+                <span id="lbl-locale-hant">繁</span>
+              </button>
+              <button id="act-locale" class="action-btn subtle locale-switch locale-pill-right" type="button" title="Switch language / 切换语言">
+                <span id="lbl-locale">EN</span>
+              </button>
+            </div>
+          </div>
+
+          <div id="layers-popover" class="layers-popover is-hidden" role="dialog" aria-label="地图图层开关">
+            <div class="layers-pop-section">
+              <div class="layers-pop-heading" id="txt-layer-grp-hist">历史舆图要素</div>
+              <div class="layers-pop-grid">
+                <label class="layer-chip"><input type="checkbox" id="chk-polities" checked /><span id="lbl-polities">历史疆域</span></label>
+                <label class="layer-chip"><input type="checkbox" id="chk-prefectures" checked /><span id="lbl-prefectures">州道政区</span></label>
+                <label class="layer-chip"><input type="checkbox" id="chk-settlements" checked /><span id="lbl-settlements">古地名</span></label>
+                <label class="layer-chip"><input type="checkbox" id="chk-corridors" checked /><span id="lbl-corridors">关河丝路</span></label>
+                <label class="layer-chip"><input type="checkbox" id="chk-milestones" checked /><span id="lbl-milestones">重大事件</span></label>
+              </div>
+            </div>
+            <div class="layers-pop-section">
+              <div class="layers-pop-heading" id="txt-layer-grp-mod">山川与现代参照</div>
+              <div class="layers-pop-grid">
+                <label class="layer-chip"><input type="checkbox" id="chk-terrain" checked /><span id="lbl-terrain-chk">山川水系</span></label>
+                <label class="layer-chip"><input type="checkbox" id="chk-provinces" checked /><span id="lbl-provinces">现代省界</span></label>
+                <label class="layer-chip"><input type="checkbox" id="chk-prov-names" /><span id="lbl-prov-names">现代省名</span></label>
+              </div>
+            </div>
+          </div>
+        </header>
+
+        <main id="workspace-body">
+          <div id="viewport-frame">
+            <div id="svg-stage-wrap">
+              <svg id="atlas-svg" class="terrain-active" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="中国历史地图">
+                <defs>
+                  <filter id="label-halo" x="-20%" y="-20%" width="140%" height="140%">
+                    <feMorphology operator="dilate" radius="1.4" in="SourceAlpha" result="dilated" />
+                    <feFlood flood-color="#f6f1e6" flood-opacity="0.92" result="bg" />
+                    <feComposite in="bg" in2="dilated" operator="in" result="outline" />
+                    <feMerge>
+                      <feMergeNode in="outline" />
+                      <feMergeNode in="SourceGraphic" />
+                    </feMerge>
+                  </filter>
+                  <linearGradient id="terrain-fade-h" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0%" class="terrain-edge-stop" />
+                    <stop offset="4.5%" class="terrain-edge-stop" stop-opacity="0" />
+                    <stop offset="94.5%" class="terrain-edge-stop" stop-opacity="0" />
+                    <stop offset="100%" class="terrain-edge-stop" />
+                  </linearGradient>
+                  <linearGradient id="terrain-fade-v" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" class="terrain-edge-stop" />
+                    <stop offset="4.5%" class="terrain-edge-stop" stop-opacity="0" />
+                    <stop offset="94.5%" class="terrain-edge-stop" stop-opacity="0" />
+                    <stop offset="100%" class="terrain-edge-stop" />
+                  </linearGradient>
+                </defs>
+                <rect id="ocean-bg" x="-2000" y="-2000" width="6000" height="6000" />
+                <g id="camera-rig">
+                  <g id="grp-terrain">
+                    <image id="terrain-relief-img" href="./assets/terrain_relief.webp" x="-80" y="-40" width="1160" height="780" preserveAspectRatio="none" />
+                    <rect x="-80" y="-40" width="1160" height="780" fill="url(#terrain-fade-h)" />
+                    <rect x="-80" y="-40" width="1160" height="780" fill="url(#terrain-fade-v)" />
+                  </g>
+                  <g id="grp-neighbors"></g>
+                  <g id="grp-provinces"></g>
+                  <g id="grp-polities"></g>
+                  <g id="grp-prefectures"></g>
+                  <g id="grp-rivers"></g>
+                  <g id="grp-ghost-diff"></g>
+                  <g id="grp-corridors"></g>
+                  <g id="grp-prov-names" class="is-hidden"></g>
+                  <g id="grp-settlements"></g>
+                  <g id="grp-milestones"></g>
+                  <g id="grp-journey"></g>
+                  <g id="grp-challenge"></g>
+                  <g id="grp-genealogy"></g>
+                </g>
+              </svg>
+            </div>
+
+            <div id="map-search-box" role="search" aria-label="快速检索中国历史人物、古今地名、州府与年号">
+              <div class="search-input-wrap">
+                <svg class="search-ico" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">
+                  <circle cx="7" cy="7" r="4.8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+                  <path d="M10.6 10.6L14 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+                </svg>
+                <input id="inp-map-search" type="search" autocomplete="off" placeholder="搜人物 / 双人 / 古今地名 / 年号" aria-label="搜历史人物、古今地名、州府或帝王年号" />
+              </div>
+              <ul id="map-search-results" class="search-results-list is-hidden" role="listbox"></ul>
+            </div>
+
+            <div id="map-key" aria-live="polite"></div>
+
+            <div id="canvas-br-dock">
+              <button id="act-reset-camera" class="canvas-reset-btn" type="button" title="复位视图">
+                <svg class="btn-svg" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="8" cy="8" r="1.6" fill="currentColor"/></svg>
+                <span id="lbl-reset-camera">复位视图</span>
+              </button>
+              <div id="scale-bar-box" aria-hidden="true">
+                <div class="scale-label" id="scale-label-text">500 km</div>
+                <div class="scale-ruler" id="scale-ruler-bar"></div>
+              </div>
+            </div>
+
+            <button id="act-toggle-pane" type="button" title="收起编年侧栏（全屏看图）" aria-label="收起或展开编年侧栏"><span class="tp-arrow" aria-hidden="true">›</span><span class="tp-label" id="lbl-toggle-pane">全图</span></button>
+
+            <div id="challenge-card" class="is-hidden" role="region" aria-label="古地名挑战">
+              <div class="challenge-top">
+                <span id="txt-challenge-kicker" class="mode-pill is-active">舆图寻址</span>
+                <span id="challenge-step" class="pill-badge">第 1 / 10 题</span>
+                <span id="challenge-points" class="score-readout">得分 0</span>
+                <button id="act-close-challenge" class="icon-close" type="button" title="退出挑战" aria-label="退出挑战">
+                  <svg class="ico-svg" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                </button>
+              </div>
+              <div id="challenge-question" class="challenge-prompt"></div>
+              <div id="challenge-result" class="challenge-feedback is-hidden">
+                <span id="challenge-verdict"></span>
+                <button id="act-next-round" class="action-btn accent sm" type="button"></button>
+              </div>
+            </div>
+
+            <div id="genealogy-card" class="is-hidden" role="dialog" aria-label="古今地名沿革">
+              <div class="genealogy-header">
+                <div class="genealogy-heading-group">
+                  <div class="genealogy-tag" id="txt-genealogy-kicker">点地溯源 · 古今政区沿革</div>
+                  <div id="genealogy-heading" class="genealogy-title"></div>
+                </div>
+                <div class="genealogy-header-actions">
+                  <button id="act-expand-genealogy" class="icon-close gen-expand-btn" type="button" title="展开/收起沿革面板" aria-expanded="false" aria-label="展开或收起沿革面板">⤢</button>
+                  <button id="act-close-genealogy" class="icon-close" type="button" title="关闭" aria-label="关闭">
+                    <svg class="ico-svg" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                  </button>
+                </div>
+              </div>
+              <div id="genealogy-sub" class="genealogy-sub"></div>
+              <div id="genealogy-body" class="genealogy-body">
+                <div id="genealogy-lore" class="pass-lore-banner is-hidden"></div>
+                <ol id="genealogy-timeline" class="genealogy-list"></ol>
+              </div>
+              <div id="genealogy-foot" class="genealogy-foot is-hidden"></div>
+            </div>
+
+            <div id="journey-card" class="is-hidden" role="region" aria-label="多站路线控制栏"></div>
+            <div id="milestone-balloon" class="is-hidden" role="dialog" aria-live="polite"></div>
+            <div id="hover-tip" class="is-hidden" role="tooltip"></div>
+            <div id="start-guide" class="is-hidden" role="dialog" aria-label="初次到访指引"></div>
+            <div id="gesture-guide">滚轮缩放 · 拖拽平移 · 点击城名或双击任意处查沿革 · ← → 逐事件跳转 · 空格播放</div>
+          </div>
+
+          <aside id="chronicle-pane" aria-label="中国历史时期详情">
+            <button id="polity-backbar" class="polity-backbar is-hidden" type="button"></button>
+            <div class="dynasty-banner" id="dynasty-banner-bar">
+              <div class="dynasty-title-row">
+                <h2 id="dynasty-title">战国</h2>
+                <span id="dynasty-span" class="span-label">前403 — 前221</span>
+              </div>
+              <div class="seat-row">
+                <span class="seat-tag" id="txt-seat-label">都城</span>
+                <span id="dynasty-seat">咸阳（秦）· 洛阳（周）· 七雄都城</span>
+              </div>
+              <button id="act-mobile-chronicle" class="mobile-chronicle-btn" type="button" aria-expanded="false">史志 · 事件 ▲</button>
+            </div>
+            <p id="dynasty-summary" class="dynasty-desc"></p>
+            <div id="polity-extra" class="polity-extra is-hidden"></div>
+            <div class="milestone-section">
+              <h3 id="txt-milestones-heading">重大事件</h3>
+              <ul id="milestone-list"></ul>
+            </div>
+            <div class="disclaimer-box" id="txt-disclaimer">历史疆域与政区为示意性近似，非精确测绘边界。</div>
+          </aside>
+        </main>
+
+        <footer id="scrubber-dock" aria-label="中国历史年份时间轴">
+          <div class="playback-controls-group">
+            <button id="act-autoplay" class="round-btn" type="button" title="自动播放 / 暂停（空格）" aria-label="播放" aria-pressed="false">
+              <svg class="ico-svg" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><polygon points="4.5,2.8 13.2,8 4.5,13.2" fill="currentColor"/></svg>
+            </button>
+            <button id="act-play-speed" class="play-speed-btn" type="button" title="播放倍速 1×" aria-label="播放倍速 1×">
+              <span id="lbl-play-speed">1×</span>
+            </button>
+          </div>
+          <div id="scrubber-rail-wrap">
+            <div id="scrubber-Bubble" aria-live="polite">
+              <span id="bubble-text">公元前403年 · 周威烈王二十三年</span>
+            </div>
+            <div id="scrubber-track" role="slider" tabindex="0" aria-valuemin="-403" aria-valuemax="2026" aria-valuenow="-403" aria-label="年份滑块">
+              <div id="dynasty-bands"></div>
+              <div id="scrubber-handle"></div>
+            </div>
+            <div id="scrubber-ticks"></div>
+          </div>
+          <div class="year-stepper">
+            <button id="act-step-prev" class="step-nav-btn" type="button" title="上一历史节点（←）" aria-label="上一历史节点">‹</button>
+            <input id="inp-year" type="number" min="-403" max="2026" step="1" value="-403" aria-label="输入年份" />
+            <span class="unit-label" id="txt-year-suffix">年</span>
+            <button id="act-step-next" class="step-nav-btn" type="button" title="下一历史节点（→）" aria-label="下一历史节点">›</button>
+          </div>
+        </footer>
+      </div>
+    </section>
+  </div>
+
+  <dialog id="uc-about-dialog" aria-labelledby="uc-about-title">
+    <h2 id="uc-about-title">关于《山海时序 · 世界人文探索》</h2>
+    <p><strong>中国详图（江山时序 2D 舆图 + 3D 山河地形沙盘）</strong>：涵盖战国（前403年）至今十八个历史时期、186 幅疆域政区快照、黄河六次改道、20 座天下名关、124 位人物纪年行迹，并基于 USGS GMTED2010 与 NOAA ETOPO1 真实高程数据构建 WebGL 3D 山河地形沙盘，支持关中四塞、河西走廊、蜀道剑门等地貌视角与垂直夸张调节。</p>
+    <p><strong>世界全局（万国时序 2D 舆图 + 3D 历史地球）</strong>：将公元前3000年至2010年共 49 期全球历史疆域快照（Historical Basemaps CC BY 4.0 + Natural Earth 公有领域底图）按江山时序交互范式深度整合，支持十期非线性时间轴、同年中外八大区对照、五千年点地溯源、12 条洲际人物远航行迹与球面舆图寻址挑战。</p>
+    <p><strong>无缝联动</strong>：在世界视图与中国详图之间切换可自动保持同期年份与 2D / 3D 模式；检索框支持跨尺度检索全球与中国历史要素。</p>
+    <div style="text-align:right;margin-top:14px">
+      <button id="uc-about-close" class="uc-btn" type="button">关闭</button>
+    </div>
+  </dialog>
+
+  <script src="./vendor/jiangshan/js/china_geo_data.js"></script>
+  <script src="./vendor/jiangshan/js/atlas_boot.js"></script>
+  <script src="./vendor/jiangshan/js/map_data.js"></script>
+  <script src="./vendor/jiangshan/js/lore_data.js"></script>
+  <script src="./vendor/jiangshan/js/zh_hant.js"></script>
+  <script id="atlas-app-script" src="./vendor/jiangshan/js/app.js" data-v-snapshots="20261223" data-v-i18n="20261223"></script>
+  <script src="./vendor/jiangshan/js/atlas_quiz.js"></script>
+  <script type="module" src="./js/app-shell.mjs?v=20261223"></script>
+</body>
+</html>

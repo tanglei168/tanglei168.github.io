@@ -31,12 +31,12 @@ public/china-map/
 public/jiangshan-map/
 
 
-# Generated global atlas data and pinned D3 distribution
-public/world-history/data/
+# Generated global atlas snapshots and pinned vendor bundles
+public/world-history/data/world/snapshots/
 public/world-history/vendor/
+public/world-history/assets/terrain_relief.webp
 public/world-history/DATA-LICENSE.txt
 public/world-history/DATA-README.md
-public/world-history/app.*.mjs
 
 # Generated from the pinned Tongjiang Lab submodule
 public/k1-k12/tongjiang-lab/courses/

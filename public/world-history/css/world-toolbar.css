@@ -1,0 +1,183 @@
+/* ==========================================================================
+   World Atlas Sub-Toolbar, Omni-Search, Layer Popover, and Split Grid
+   ========================================================================== */
+
+#world-workspace {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  background: var(--bg);
+}
+
+.w-subbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 16px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+  position: relative;
+  z-index: 30;
+}
+
+.w-subbar-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.w-sub-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+
+.w-search-box {
+  position: relative;
+  width: 320px;
+  max-width: 46vw;
+}
+
+#w-inp-search {
+  width: 100%;
+  height: 34px;
+  padding: 0 12px 0 32px;
+  border-radius: var(--r);
+  border: 1px solid var(--line);
+  background: var(--bg-soft);
+  color: var(--ink);
+  font-size: 12.5px;
+}
+
+#w-inp-search:focus {
+  outline: 2px solid var(--brand);
+  background: var(--bg);
+}
+
+.w-search-ico {
+  position: absolute;
+  left: 10px;
+  top: 9px;
+  width: 15px;
+  height: 15px;
+  color: var(--ink-3);
+  pointer-events: none;
+}
+
+.w-search-results {
+  position: absolute;
+  top: 39px;
+  left: 0;
+  right: 0;
+  max-height: 360px;
+  overflow: auto;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  box-shadow: var(--shadow-lg);
+  padding: 6px;
+  z-index: 60;
+}
+
+.w-sr-btn {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  cursor: pointer;
+}
+
+.w-sr-btn:hover {
+  background: var(--brand-tint);
+}
+
+.w-sr-btn strong {
+  display: block;
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.w-sr-btn small {
+  display: block;
+  font-size: 11px;
+  color: var(--ink-2);
+  margin-top: 2px;
+}
+
+.w-subbar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.w-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 11px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.w-pill-btn:hover,
+.w-pill-btn.is-active {
+  background: var(--brand-tint);
+  border-color: var(--brand);
+  color: var(--brand-deep);
+}
+
+.w-layers-popover {
+  position: absolute;
+  top: 44px;
+  right: 16px;
+  width: 280px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  box-shadow: var(--shadow-lg);
+  padding: 12px;
+  z-index: 50;
+}
+
+.w-layer-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.w-layer-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.w-main-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 348px;
+  min-height: 0;
+  overflow: hidden;
+}
+
+#world-workspace.is-pane-collapsed .w-main-body {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+#world-workspace.is-pane-collapsed #w-chronicle-pane {
+  display: none;
+}

@@ -7,56 +7,57 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 const source = path.join(root, 'vendor/jiangshan-map');
 const output = path.join(root, 'public/china-map');
 
-// Checkout the exact gitlink recorded by this website, never a moving branch.
 execFileSync('git', ['submodule', 'update', '--init', '--', 'vendor/jiangshan-map'], {
-  cwd: root, stdio: 'inherit',
+  cwd: root,
+  stdio: 'inherit',
 });
 if (!existsSync(path.join(source, 'index.html'))) throw new Error('Jiangshan Atlas is missing');
+
 mkdirSync(output, { recursive: true });
-for (const entry of ['assets', 'css', 'js', 'topics', 'index.html', 'manifest.webmanifest', 'LICENSE', 'README.md', 'README_ZH.md', 'llms.txt']) {
-  cpSync(path.join(source, entry), path.join(output, entry), { recursive: true });
+for (const entry of ['topics', 'LICENSE', 'README.md', 'README_ZH.md', 'llms.txt']) {
+  if (existsSync(path.join(source, entry))) {
+    cpSync(path.join(source, entry), path.join(output, entry), { recursive: true });
+  }
 }
-// Keep share links, topic links and metadata on this site's own atlas.
+
 function localize(dir) {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const file = path.join(dir, entry.name);
     if (entry.isDirectory()) localize(file);
     else if (/\.(html|js|css|webmanifest|txt)$/.test(entry.name)) {
       const original = readFileSync(file, 'utf8');
-      const updated = original.replaceAll('https://deanchen.me/jiangshan-map', 'https://tanglei168.github.io/china-map');
+      const updated = original.replaceAll(
+        'https://deanchen.me/jiangshan-map',
+        'https://tanglei168.github.io/china-map'
+      );
       if (updated !== original) writeFileSync(file, updated);
     }
   }
 }
 localize(output);
-// The atlas now opens in world mode; existing query-based China deep links stay valid.
-const indexPath = path.join(output, 'index.html');
-const worldMode = `<script>
-(function () {
-  const q = new URLSearchParams(location.search);
-  if (!location.search || q.get('view') === 'world') {
-    location.replace('/world-history/' + location.search);
-  }
-  document.addEventListener('DOMContentLoaded', function () {
-    const heading = document.getElementById('site-heading');
-    if (!heading) return;
-    const link = document.createElement('a');
-    link.textContent = '← 世界历史';
-    const year = q.get('year');
-    link.href = '/world-history/' + (year && /^-?\\d+$/.test(year) ? '?year=' + encodeURIComponent(year) : '');
-    link.style.cssText = 'font:12px sans-serif;color:#9c542e;white-space:nowrap;text-decoration:none;margin-right:10px';
-    heading.parentNode.insertBefore(link, heading);
-  });
-})();
-</script>`;
-writeFileSync(indexPath, readFileSync(indexPath, 'utf8').replace('<head>', '<head>' + worldMode));
 
-// Old /jiangshan-map/ links keep working by forwarding to /china-map/.
+const forwardToUnifiedChinaHtml = `<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <title>江山时序 · 中国历史详图与 3D 山河沙盘</title>
+  <script>
+    (function () {
+      var q = new URLSearchParams(location.search);
+      if (!q.has('scope')) q.set('scope', 'china');
+      location.replace('/world-history/?' + q.toString() + location.hash);
+    })();
+  </script>
+</head>
+<body>
+  <a href="/world-history/?scope=china">进入中国历史详图（支持 2D 舆图与 3D 山河地形沙盘）</a>
+</body>
+</html>`;
+
+writeFileSync(path.join(output, 'index.html'), forwardToUnifiedChinaHtml);
+
 const legacy = path.join(root, 'public/jiangshan-map');
 mkdirSync(legacy, { recursive: true });
-writeFileSync(path.join(legacy, 'index.html'), `<!doctype html><meta charset="utf-8"><title>China Map</title>
-<script>location.replace('/china-map/' + location.search + location.hash);</script>
-<a href="/china-map/">China Map</a>`);
+writeFileSync(path.join(legacy, 'index.html'), forwardToUnifiedChinaHtml);
 
-console.log('Prepared China Map at /china-map/');
-
+console.log('Prepared /china-map/ and /jiangshan-map/ forwarding to unified 2D/3D China Atlas');

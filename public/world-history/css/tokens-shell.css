@@ -1,0 +1,348 @@
+/* ==========================================================================
+   Daylight UI Design System & Unified Shell (worldCulture)
+   Neutral Daylight Canvas (#FFFFFF / #F5F6F8 / #EAECEF) + Single Vermilion Seal Brand
+   Zero external font CDNs; zero Unicode emojis.
+   ========================================================================== */
+
+:root {
+  --bg: #ffffff;
+  --bg-soft: #f5f6f8;
+  --bg-sunk: #eaecef;
+
+  --ink: #17181a;
+  --ink-2: #6e7378;
+  --ink-3: #9aa0a6;
+
+  --line: #eaecef;
+  --line-strong: #d4d7dd;
+
+  /* Single Cartographic Vermilion Seal Brand Hue in 3 Weights */
+  --brand-deep: #7c2217;
+  --brand: #b53826;
+  --brand-tint: #fbece9;
+
+  --warn: #b5651d;
+  --warn-tint: #fbf1e6;
+
+  --r-sm: 8px;
+  --r: 12px;
+  --r-lg: 16px;
+  --r-xl: 24px;
+
+  --shadow-sm: 0 1px 2px rgba(23, 24, 26, 0.05);
+  --shadow: 0 6px 20px rgba(23, 24, 26, 0.09);
+  --shadow-lg: 0 16px 40px rgba(23, 24, 26, 0.14);
+
+  --font: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", "Helvetica Neue", sans-serif;
+  --serif: "Songti SC", "Noto Serif SC", "STSong", "SimSun", Georgia, serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  font-family: var(--font);
+  color: var(--ink);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+.is-hidden {
+  display: none !important;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  border: 0;
+}
+
+/* Unified Global Top Bar */
+#uc-topbar {
+  height: 54px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 16px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+  position: relative;
+  z-index: 80;
+}
+
+.uc-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.uc-seal {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 9px;
+  border-radius: var(--r-sm);
+  background: var(--brand-deep);
+  color: #ffffff;
+  font-family: var(--serif);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.uc-brand-text h1 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.2;
+}
+
+.uc-brand-text small {
+  display: block;
+  font-size: 11px;
+  color: var(--ink-2);
+  letter-spacing: 0.02em;
+}
+
+.uc-center-switches {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.uc-seg-group {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--bg-soft);
+  border: 1px solid var(--line);
+}
+
+.uc-seg-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease;
+  white-space: nowrap;
+}
+
+.uc-seg-btn:hover {
+  color: var(--ink);
+}
+
+.uc-seg-btn.is-active {
+  background: var(--brand-deep);
+  color: #ffffff;
+  box-shadow: var(--shadow-sm);
+}
+
+.uc-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.uc-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: var(--r);
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.uc-btn:hover {
+  background: var(--bg-soft);
+  border-color: var(--line-strong);
+}
+
+.uc-svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+
+/* Dual-Workspace Stage Host (preserves real dimensions when inactive) */
+#uc-stage-host {
+  position: relative;
+  width: 100%;
+  height: calc(100dvh - 54px);
+  overflow: hidden;
+  background: var(--bg-soft);
+}
+
+.uc-workspace {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 1;
+  transition: opacity 0.18s ease;
+}
+
+.uc-workspace.is-active {
+  visibility: visible;
+  opacity: 1;
+  pointer-events: auto;
+  z-index: 5;
+}
+
+/* Featured Tours & Bookmark Popovers */
+.uc-popover {
+  position: fixed;
+  top: 60px;
+  right: 16px;
+  width: 340px;
+  max-height: calc(100dvh - 84px);
+  overflow: auto;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-lg);
+  padding: 14px;
+  z-index: 120;
+}
+
+.uc-pop-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.uc-pop-head strong {
+  font-size: 14px;
+  color: var(--ink);
+}
+
+.uc-tour-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 9px 11px;
+  margin-bottom: 6px;
+  border-radius: var(--r);
+  border: 1px solid var(--line);
+  background: var(--bg-soft);
+  cursor: pointer;
+}
+
+.uc-tour-item:hover {
+  background: var(--brand-tint);
+  border-color: var(--brand);
+}
+
+.uc-tour-item strong {
+  display: block;
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.uc-tour-item small {
+  display: block;
+  margin-top: 3px;
+  font-size: 11.5px;
+  color: var(--ink-2);
+}
+
+.uc-bm-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.uc-bm-go {
+  flex: 1;
+  text-align: left;
+  padding: 8px 10px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line);
+  background: var(--bg-soft);
+  font-size: 12.5px;
+}
+
+.uc-bm-del {
+  height: 34px;
+  padding: 0 9px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--ink-2);
+}
+
+#uc-toast {
+  position: fixed;
+  top: 64px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #ffffff;
+  font-size: 12.5px;
+  font-weight: 500;
+  box-shadow: var(--shadow);
+  z-index: 140;
+}
+
+#uc-about-dialog {
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  max-width: 620px;
+  width: calc(100% - 32px);
+  padding: 24px;
+  background: var(--bg);
+  color: var(--ink);
+  box-shadow: var(--shadow-lg);
+}
+
+#uc-about-dialog::backdrop {
+  background: rgba(23, 24, 26, 0.36);
+}
+
+#uc-about-dialog h2 {
+  margin: 0 0 12px;
+  font-size: 19px;
+}
+
+#uc-about-dialog p {
+  font-size: 13.5px;
+  line-height: 1.75;
+  color: var(--ink-2);
+  margin: 0 0 10px;
+}
