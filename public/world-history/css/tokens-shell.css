@@ -1,25 +1,31 @@
 /* ==========================================================================
-   Daylight UI Design System & Unified Shell (worldCulture)
-   Neutral Daylight Canvas (#FFFFFF / #F5F6F8 / #EAECEF) + Single Vermilion Seal Brand
+   YaYaExplore Forest Design System & Unified Shell (worldCulture)
+   Mirrors yayaexplore.com tokens (white / #f6f6f3 / #efefea canvas + forest green
+   brand + lime accent) so the atlas embeds as a native humanities feature.
+   --redline is reserved for China's statutory border / ten-dash line only.
    Zero external font CDNs; zero Unicode emojis.
    ========================================================================== */
 
 :root {
   --bg: #ffffff;
-  --bg-soft: #f5f6f8;
-  --bg-sunk: #eaecef;
+  --bg-soft: #f6f6f3;
+  --bg-sunk: #efefea;
 
-  --ink: #17181a;
-  --ink-2: #6e7378;
-  --ink-3: #9aa0a6;
+  --ink: #18201b;
+  --ink-2: #444d47;
+  --ink-3: #79817b;
 
-  --line: #eaecef;
-  --line-strong: #d4d7dd;
+  --line: #e5e5df;
+  --line-strong: #d4d4cc;
 
-  /* Single Cartographic Vermilion Seal Brand Hue in 3 Weights */
-  --brand-deep: #7c2217;
-  --brand: #b53826;
-  --brand-tint: #fbece9;
+  /* Forest brand in 3 weights (names kept for downstream CSS) */
+  --brand-deep: #0f2a1b;
+  --brand: #1d5c38;
+  --brand-hover: #164a2c;
+  --brand-tint: #e9f2ec;
+  --lime: #d4ec8e;
+  --blue: #2b66a8;
+  --redline: #b23a2e;
 
   --warn: #b5651d;
   --warn-tint: #fbf1e6;
@@ -29,13 +35,14 @@
   --r-lg: 16px;
   --r-xl: 24px;
 
-  --shadow-sm: 0 1px 2px rgba(23, 24, 26, 0.05);
-  --shadow: 0 6px 20px rgba(23, 24, 26, 0.09);
-  --shadow-lg: 0 16px 40px rgba(23, 24, 26, 0.14);
+  --shadow-sm: 0 1px 2px rgba(16, 24, 20, 0.06);
+  --shadow: 0 4px 16px rgba(16, 24, 20, 0.08);
+  --shadow-lg: 0 16px 48px rgba(16, 24, 20, 0.16);
 
   --font: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", "Helvetica Neue", sans-serif;
-  --serif: "Songti SC", "Noto Serif SC", "STSong", "SimSun", Georgia, serif;
+  --serif: var(--font);
   --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --header-h: 64px;
 }
 
 *, *::before, *::after {
@@ -68,15 +75,16 @@ html, body {
   border: 0;
 }
 
-/* Unified Global Top Bar */
+/* Unified Global Top Bar (YaYaExplore .hd pattern: logo / nav tabs / actions) */
 #uc-topbar {
-  height: 54px;
+  height: var(--header-h);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 0 16px;
-  background: var(--bg);
+  gap: 16px;
+  padding: 0 24px;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(8px);
   border-bottom: 1px solid var(--line);
   position: relative;
   z-index: 80;
@@ -93,71 +101,114 @@ html, body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 4px 9px;
-  border-radius: var(--r-sm);
-  background: var(--brand-deep);
+  height: 34px;
+  padding: 0 11px;
+  border-radius: 10px;
+  background: var(--brand);
   color: #ffffff;
-  font-family: var(--serif);
   font-size: 14px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  box-shadow: inset 0 -3px 0 var(--lime);
+  white-space: nowrap;
+  flex: none;
 }
 
 .uc-brand-text h1 {
   margin: 0;
-  font-size: 15px;
-  font-weight: 700;
+  font-size: 16px;
+  font-weight: 800;
   color: var(--ink);
   line-height: 1.2;
 }
 
+.uc-brand-text { min-width: 0; }
+
+.uc-brand-text h1,
+.uc-brand-text small {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .uc-brand-text small {
   display: block;
-  font-size: 11px;
-  color: var(--ink-2);
-  letter-spacing: 0.02em;
+  font-size: 11.5px;
+  color: var(--ink-3);
 }
 
 .uc-center-switches {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 18px;
 }
 
+/* Scope switch renders as primary nav links with green underline (hd-nav) */
 .uc-seg-group {
   display: inline-flex;
   align-items: center;
-  padding: 3px;
-  border-radius: 999px;
-  background: var(--bg-soft);
-  border: 1px solid var(--line);
+  gap: 4px;
 }
 
 .uc-seg-btn {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 34px;
+  height: 38px;
   padding: 0 14px;
   border: 0;
   border-radius: 999px;
   background: transparent;
   color: var(--ink-2);
-  font-size: 13px;
-  font-weight: 600;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 500;
   cursor: pointer;
-  transition: background 0.16s ease, color 0.16s ease;
+  position: relative;
+  transition: background 0.15s ease, color 0.15s ease;
   white-space: nowrap;
 }
 
 .uc-seg-btn:hover {
+  background: var(--bg-soft);
   color: var(--ink);
 }
 
-.uc-seg-btn.is-active {
+.uc-seg-group:first-child .uc-seg-btn.is-active {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.uc-seg-group:first-child .uc-seg-btn.is-active::after {
+  content: "";
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 2px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--brand);
+}
+
+/* 2D / 3D switch renders as the map-style toggle (yaya "标准 / 等高线") */
+.uc-seg-group + .uc-seg-group {
+  padding: 4px;
+  gap: 2px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-sm);
+}
+
+.uc-seg-group + .uc-seg-group .uc-seg-btn {
+  height: 32px;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.uc-seg-group + .uc-seg-group .uc-seg-btn.is-active {
   background: var(--brand-deep);
   color: #ffffff;
-  box-shadow: var(--shadow-sm);
 }
 
 .uc-actions {
@@ -171,20 +222,34 @@ html, body {
   align-items: center;
   gap: 6px;
   height: 36px;
-  padding: 0 12px;
-  border-radius: var(--r);
-  border: 1px solid var(--line);
-  background: var(--bg);
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: #ffffff;
   color: var(--ink);
-  font-size: 12.5px;
-  font-weight: 500;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
+  transition: border-color 0.15s ease, background 0.15s ease;
 }
 
 .uc-btn:hover {
-  background: var(--bg-soft);
-  border-color: var(--line-strong);
+  border-color: var(--ink-3);
+}
+
+.uc-btn.is-primary,
+#uc-featured-btn {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: #ffffff;
+}
+
+.uc-btn.is-primary:hover,
+#uc-featured-btn:hover {
+  background: var(--brand-hover);
+  border-color: var(--brand-hover);
 }
 
 .uc-svg {
@@ -197,7 +262,7 @@ html, body {
 #uc-stage-host {
   position: relative;
   width: 100%;
-  height: calc(100dvh - 54px);
+  height: calc(100dvh - var(--header-h));
   overflow: hidden;
   background: var(--bg-soft);
 }
@@ -219,130 +284,4 @@ html, body {
   opacity: 1;
   pointer-events: auto;
   z-index: 5;
-}
-
-/* Featured Tours & Bookmark Popovers */
-.uc-popover {
-  position: fixed;
-  top: 60px;
-  right: 16px;
-  width: 340px;
-  max-height: calc(100dvh - 84px);
-  overflow: auto;
-  background: var(--bg);
-  border: 1px solid var(--line);
-  border-radius: var(--r-lg);
-  box-shadow: var(--shadow-lg);
-  padding: 14px;
-  z-index: 120;
-}
-
-.uc-pop-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 10px;
-}
-
-.uc-pop-head strong {
-  font-size: 14px;
-  color: var(--ink);
-}
-
-.uc-tour-item {
-  display: block;
-  width: 100%;
-  text-align: left;
-  padding: 9px 11px;
-  margin-bottom: 6px;
-  border-radius: var(--r);
-  border: 1px solid var(--line);
-  background: var(--bg-soft);
-  cursor: pointer;
-}
-
-.uc-tour-item:hover {
-  background: var(--brand-tint);
-  border-color: var(--brand);
-}
-
-.uc-tour-item strong {
-  display: block;
-  font-size: 13px;
-  color: var(--ink);
-}
-
-.uc-tour-item small {
-  display: block;
-  margin-top: 3px;
-  font-size: 11.5px;
-  color: var(--ink-2);
-}
-
-.uc-bm-row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-bottom: 6px;
-}
-
-.uc-bm-go {
-  flex: 1;
-  text-align: left;
-  padding: 8px 10px;
-  border-radius: var(--r-sm);
-  border: 1px solid var(--line);
-  background: var(--bg-soft);
-  font-size: 12.5px;
-}
-
-.uc-bm-del {
-  height: 34px;
-  padding: 0 9px;
-  border-radius: var(--r-sm);
-  border: 1px solid var(--line);
-  background: var(--bg);
-  color: var(--ink-2);
-}
-
-#uc-toast {
-  position: fixed;
-  top: 64px;
-  left: 50%;
-  transform: translateX(-50%);
-  padding: 8px 16px;
-  border-radius: 999px;
-  background: var(--ink);
-  color: #ffffff;
-  font-size: 12.5px;
-  font-weight: 500;
-  box-shadow: var(--shadow);
-  z-index: 140;
-}
-
-#uc-about-dialog {
-  border: 1px solid var(--line);
-  border-radius: var(--r-lg);
-  max-width: 620px;
-  width: calc(100% - 32px);
-  padding: 24px;
-  background: var(--bg);
-  color: var(--ink);
-  box-shadow: var(--shadow-lg);
-}
-
-#uc-about-dialog::backdrop {
-  background: rgba(23, 24, 26, 0.36);
-}
-
-#uc-about-dialog h2 {
-  margin: 0 0 12px;
-  font-size: 19px;
-}
-
-#uc-about-dialog p {
-  font-size: 13.5px;
-  line-height: 1.75;
-  color: var(--ink-2);
-  margin: 0 0 10px;
 }

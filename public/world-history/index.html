@@ -9,11 +9,13 @@
   <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
   <link rel="stylesheet" href="./vendor/jiangshan/css/style.css" />
   <link rel="stylesheet" href="./css/tokens-shell.css" />
+  <link rel="stylesheet" href="./css/shell-overlays.css" />
   <link rel="stylesheet" href="./css/china-3d.css" />
   <link rel="stylesheet" href="./css/world-toolbar.css" />
   <link rel="stylesheet" href="./css/world-svg.css" />
   <link rel="stylesheet" href="./css/world-cards.css" />
   <link rel="stylesheet" href="./css/world-chronicle.css" />
+  <link rel="stylesheet" href="./css/china-skin.css" />
 </head>
 <body>
   <header id="uc-topbar">
@@ -76,37 +78,58 @@
   <div id="uc-stage-host">
     <!-- ==================== WORKSPACE 1: WORLD GLOBAL ATLAS (2D + 3D GLOBE) ==================== -->
     <section id="world-workspace" class="uc-workspace is-active" aria-label="世界全局历史地图">
-      <div class="w-subbar">
-        <div class="w-subbar-left">
-          <span class="w-sub-title">万国与深时时序 · 2.3亿年前恐龙纪元 / 7万年人类迁徙 / 5000年文明（60期学术快照）</span>
-          <div class="w-search-box" role="search">
-            <svg class="w-search-ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.8" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10.6 10.6L14 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-            <input id="w-inp-search" type="search" autocomplete="off" placeholder="搜全球3054政权 / 恐龙3D / 钓鱼岛南海 / 240+原典人物 / 古都（按 / 聚焦）" aria-label="检索世界与中国历史要素" />
-            <div id="w-search-results" class="w-search-results is-hidden" role="listbox"></div>
-          </div>
-        </div>
-        <div class="w-subbar-right">
-          <button id="w-act-compare" class="w-pill-btn" type="button">同年中外八大区对照</button>
-          <button id="w-act-quiz" class="w-pill-btn" type="button">舆图寻址挑战</button>
-          <button id="w-act-layers" class="w-pill-btn" type="button">图层 ▾</button>
-        </div>
-
-        <div id="w-layers-popover" class="w-layers-popover is-hidden" role="dialog" aria-label="世界地图图层开关">
-          <strong style="font-size:12.5px">世界历史与现代参照图层</strong>
-          <div class="w-layer-grid">
-            <label class="w-layer-chip"><input type="checkbox" id="w-chk-polities" checked /><span>历史/古陆疆域</span></label>
-            <label class="w-layer-chip"><input type="checkbox" id="w-chk-labels" checked /><span>汉译政权标签</span></label>
-            <label class="w-layer-chip"><input type="checkbox" id="w-chk-cities" checked /><span>古都与遗址</span></label>
-            <label class="w-layer-chip"><input type="checkbox" id="w-chk-corridors" checked /><span>海峡与丝路</span></label>
-            <label class="w-layer-chip"><input type="checkbox" id="w-chk-milestones" checked /><span>重大转折事件</span></label>
-            <label class="w-layer-chip"><input type="checkbox" id="w-chk-terrain" checked /><span>山川地形底图</span></label>
-            <label class="w-layer-chip"><input type="checkbox" id="w-chk-modern" /><span>现代法定国界</span></label>
-            <label class="w-layer-chip"><input type="checkbox" id="w-chk-modern-names" /><span>现代国名参照</span></label>
-          </div>
-        </div>
-      </div>
-
       <div class="w-main-body">
+        <aside id="w-chronicle-pane" aria-label="世界历史时期编年详情">
+          <div class="w-panel-head">
+            <h2 class="w-panel-title">世界人文时空</h2>
+            <p class="w-sub-title">2.3 亿年恐龙纪元 · 7 万年人类迁徙 · 5000 年文明（60 期学术快照）</p>
+            <div class="w-search-box" role="search">
+              <svg class="w-search-ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.8" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10.6 10.6L14 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+              <input id="w-inp-search" type="search" autocomplete="off" placeholder="搜全球3054政权 / 恐龙3D / 钓鱼岛南海 / 240+原典人物 / 古都（按 / 聚焦）" aria-label="检索世界与中国历史要素" />
+              <div id="w-search-results" class="w-search-results is-hidden" role="listbox"></div>
+            </div>
+            <div id="w-macro-epochs" class="w-macro-epochs w-chip-row" role="tablist" aria-label="时空尺度快切"></div>
+            <div class="w-chip-row w-action-row">
+              <button id="w-act-compare" class="w-pill-btn" type="button">同年中外对照</button>
+              <button id="w-act-quiz" class="w-pill-btn" type="button">舆图寻址挑战</button>
+              <button id="w-act-layers" class="w-pill-btn" type="button">图层 ▾</button>
+            </div>
+            <div id="w-layers-popover" class="w-layers-popover is-hidden" role="dialog" aria-label="世界地图图层开关">
+              <strong style="font-size:12.5px">世界历史与现代参照图层</strong>
+              <div class="w-layer-grid">
+                <label class="w-layer-chip"><input type="checkbox" id="w-chk-polities" checked /><span>历史/古陆疆域</span></label>
+                <label class="w-layer-chip"><input type="checkbox" id="w-chk-labels" checked /><span>汉译政权标签</span></label>
+                <label class="w-layer-chip"><input type="checkbox" id="w-chk-cities" checked /><span>古都与遗址</span></label>
+                <label class="w-layer-chip"><input type="checkbox" id="w-chk-corridors" checked /><span>海峡与丝路</span></label>
+                <label class="w-layer-chip"><input type="checkbox" id="w-chk-milestones" checked /><span>重大转折事件</span></label>
+                <label class="w-layer-chip"><input type="checkbox" id="w-chk-terrain" checked /><span>山川地形底图</span></label>
+                <label class="w-layer-chip"><input type="checkbox" id="w-chk-modern" /><span>现代法定国界</span></label>
+                <label class="w-layer-chip"><input type="checkbox" id="w-chk-modern-names" /><span>现代国名参照</span></label>
+              </div>
+            </div>
+          </div>
+          <div class="w-panel-body">
+          <div class="w-era-banner">
+            <h2 id="w-era-title">战后民族独立与当代多极世界</h2>
+            <span id="w-era-span" class="w-era-span">公元 1946 年 — 公元 2026 年</span>
+            <div class="w-seat-row">
+              <span class="w-seat-tag">枢纽中心</span>
+              <span id="w-era-seat"></span>
+            </div>
+          </div>
+          <div id="w-china-sync-box"></div>
+          <p id="w-era-summary"></p>
+          <div id="w-polity-dossier" class="is-hidden"></div>
+          <div id="w-era-fourq" class="w-fourq-box" aria-label="时代四问精讲导读"></div>
+          <div id="w-era-people" class="w-people-box" aria-label="当期人物与恐龙名录"></div>
+          <h3 class="w-ms-heading">当期全球重大转折事件（点击跳转定位）</h3>
+          <ul id="w-milestone-list"></ul>
+          <div id="w-academic-provenance" class="w-academic-foot">
+            <strong>学术史源与版图规范声明</strong>：中国近现代疆域严格依据国内权威《中国历史地图集》、CHGIS V6、DataV.GeoAtlas 及自然资源部《公开地图内容表示规范》（2023）校验裁切；全球史前与历史地理综合 GPlates PALEOMAP、PBDB、IVPP《中国古脊椎动物志》、ROAD/ArchaeoGLOBE、Pleiades、al-Thurayya、Seshat 与《剑桥世界史》。
+          </div>
+          </div>
+        </aside>
+
         <div id="w-viewport-frame">
           <svg id="world-svg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="世界历史交互地图"></svg>
           <div id="w-loading" class="is-hidden">正在载入学术历史疆域快照…</div>
@@ -117,7 +140,7 @@
             <button id="w-act-zoom-in" class="w-tool-btn" type="button" title="放大">+</button>
             <button id="w-act-zoom-out" class="w-tool-btn" type="button" title="缩小">−</button>
             <button id="w-act-reset" class="w-tool-btn" type="button" title="复位全局视角">复位</button>
-            <button id="w-act-toggle-pane" class="w-tool-btn" type="button" title="收起或展开右侧编年栏">侧栏</button>
+            <button id="w-act-toggle-pane" class="w-tool-btn" type="button" title="收起或展开左侧编年栏">侧栏</button>
           </div>
 
           <div id="w-genealogy-card" class="is-hidden" role="dialog" aria-label="多时期坐标政权与大事沿革">
@@ -149,26 +172,6 @@
           </div>
         </div>
 
-        <aside id="w-chronicle-pane" aria-label="世界历史时期编年详情">
-          <div class="w-era-banner">
-            <h2 id="w-era-title">战后民族独立与当代多极世界</h2>
-            <span id="w-era-span" class="w-era-span">公元 1946 年 — 公元 2026 年</span>
-            <div class="w-seat-row">
-              <span class="w-seat-tag">枢纽中心</span>
-              <span id="w-era-seat"></span>
-            </div>
-          </div>
-          <div id="w-china-sync-box"></div>
-          <p id="w-era-summary"></p>
-          <div id="w-polity-dossier" class="is-hidden"></div>
-          <div id="w-era-fourq" class="w-fourq-box" aria-label="时代四问精讲导读"></div>
-          <div id="w-era-people" class="w-people-box" aria-label="当期人物与恐龙名录"></div>
-          <h3 class="w-ms-heading">当期全球重大转折事件（点击跳转定位）</h3>
-          <ul id="w-milestone-list"></ul>
-          <div id="w-academic-provenance" class="w-academic-foot">
-            <strong>学术史源与版图规范声明</strong>：中国近现代疆域严格依据国内权威《中国历史地图集》、CHGIS V6、DataV.GeoAtlas 及自然资源部《公开地图内容表示规范》（2023）校验裁切；全球史前与历史地理综合 GPlates PALEOMAP、PBDB、IVPP《中国古脊椎动物志》、ROAD/ArchaeoGLOBE、Pleiades、al-Thurayya、Seshat 与《剑桥世界史》。
-          </div>
-        </aside>
       </div>
 
       <footer id="w-scrubber-dock" aria-label="世界深时与五千年分段非线性时间轴">
@@ -181,7 +184,6 @@
         <div class="w-rail-wrap">
           <div class="w-rail-head">
             <span id="w-bubble-text">公元 2026 年 · 战后民族独立与当代多极世界</span>
-            <div id="w-macro-epochs" class="w-macro-epochs" role="tablist" aria-label="时空尺度快切"></div>
           </div>
           <div id="w-scrubber-track" role="slider" tabindex="0" aria-valuemin="-250000000" aria-valuemax="2026" aria-valuenow="2026" aria-label="世界历史年份滑块">
             <div id="w-era-bands"></div>
@@ -450,8 +452,8 @@
   <script src="./vendor/jiangshan/js/map_data.js"></script>
   <script src="./vendor/jiangshan/js/lore_data.js"></script>
   <script src="./vendor/jiangshan/js/zh_hant.js"></script>
-  <script id="atlas-app-script" src="./vendor/jiangshan/js/app.js" data-v-snapshots="20261225" data-v-i18n="20261225"></script>
+  <script id="atlas-app-script" src="./vendor/jiangshan/js/app.js" data-v-snapshots="20261226" data-v-i18n="20261226"></script>
   <script src="./vendor/jiangshan/js/atlas_quiz.js"></script>
-  <script type="module" src="./js/app-shell.mjs?v=20261225"></script>
+  <script type="module" src="./js/app-shell.mjs?v=20261226"></script>
 </body>
 </html>

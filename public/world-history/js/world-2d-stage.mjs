@@ -9,7 +9,7 @@ import {
   render2DJourney,
   render2DPins,
   rescale2DZoomOverlays,
-} from './world-2d-overlays.mjs?v=20261225';
+} from './world-2d-overlays.mjs?v=20261226';
 
 const TEN_DASH_SINCE = 1945;
 

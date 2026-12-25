@@ -1,7 +1,7 @@
 // 15 Unified Academic World Eras (-250,000,000 to 2026 CE) with 4-Question Guide,
 // plus runtime accessors for world-lore.json (61 snapshotNotes, 90 polityProfiles, 275+ landmarkEvents).
 
-import { WORLD_ERAS_EARLY } from './world-eras-prehistory.mjs?v=20261225';
+import { WORLD_ERAS_EARLY } from './world-eras-prehistory.mjs?v=20261226';
 
 export const WORLD_ERAS_CLASSICAL_MODERN = Object.freeze([
   {
@@ -11,7 +11,7 @@ export const WORLD_ERAS_CLASSICAL_MODERN = Object.freeze([
     fromYear: -500,
     toYear: 199,
     focusYear: -100,
-    tint: '#b53826',
+    tint: '#a65d3f',
     seat: '长安/洛阳 · 罗马 · 波斯波利斯 · 亚历山大港 · 华氏城',
     summary:
       '老子孔子与诸子百家、释迦牟尼、苏格拉底至亚里士多德同时点亮人类精神轴心；随后秦汉大一统郡县帝国、罗马帝国、安息与贵霜将旧大陆连成横跨万里的陆海丝绸之路古典世界体系。',

@@ -1,6 +1,6 @@
 // Canvas 2D geometry tracing and collision-free label rendering helpers for China 3D Terrain Sandbox.
 
-import { STAGE_RECT, geoToStage } from './china-3d-dem.mjs?v=20261225';
+import { STAGE_RECT, geoToStage } from './china-3d-dem.mjs?v=20261226';
 
 export const TEX_W = 2320;
 export const TEX_H = 1560;
@@ -76,8 +76,8 @@ export function drawPolitySurfaceLabels(ctx, app, polities, focusedTitle, occupi
     seen.add(p.title);
     ctx.font = isNb ? `600 ${px}px "PingFang SC", sans-serif` : `700 ${px}px "Noto Serif SC", "Songti SC", serif`;
     ctx.lineWidth = isNb ? 3.6 : 5.2;
-    ctx.strokeStyle = 'rgba(250, 246, 238, 0.9)';
-    ctx.fillStyle = isNb ? 'rgba(90, 62, 40, 0.84)' : '#2b231c';
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+    ctx.fillStyle = isNb ? 'rgba(68, 77, 71, 0.86)' : '#18201b';
     ctx.strokeText(lbl, tx, ty);
     ctx.fillText(lbl, tx, ty);
   }
@@ -90,7 +90,7 @@ export function paintSurfaceCaptionList(ctx, app, items, occupied, px, fill, che
   ctx.textBaseline = 'middle';
   ctx.font = `600 ${px}px "PingFang SC", "Noto Sans SC", sans-serif`;
   ctx.lineWidth = 3.5;
-  ctx.strokeStyle = 'rgba(255, 252, 246, 0.88)';
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
   ctx.fillStyle = fill;
   const seen = new Set();
   for (const it of items) {
@@ -118,5 +118,5 @@ export function drawPrcSurfaceProvinceLabels(ctx, app, snap, occupied) {
               ? null
               : p.hub,
           }));
-  paintSurfaceCaptionList(ctx, app, entries, occupied, 18, 'rgba(112, 38, 32, 0.88)', false);
+  paintSurfaceCaptionList(ctx, app, entries, occupied, 18, 'rgba(15, 42, 27, 0.88)', false);
 }

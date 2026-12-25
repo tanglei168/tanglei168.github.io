@@ -82,13 +82,13 @@ test('parseWorldYearQuery parses deep-time Ma/ka, BCE/CE Chinese & English year 
 
 test('queryWorldSearchCatalog searches 3D dinosaurs, sovereign islands, 3,054 cross-era polities, journeys, duals, profiles, eras & milestones', async () => {
   const { setPolityLexicon, setPolitySearchIndex } = await import(
-    '../public/world-history/js/world-polity-names.mjs?v=20261225'
+    '../public/world-history/js/world-polity-names.mjs?v=20261226'
   );
   const { setWorldPersonsBundle } = await import(
-    '../public/world-history/js/world-journeys-data.mjs?v=20261225'
+    '../public/world-history/js/world-journeys-data.mjs?v=20261226'
   );
   const { queryWorldSearchCatalog, getCuratedWorldSearchSuggestions } = await import(
-    '../public/world-history/js/world-search-locate.mjs?v=20261225'
+    '../public/world-history/js/world-search-locate.mjs?v=20261226'
   );
 
   setPolityLexicon(

@@ -1,11 +1,10 @@
 // Equirectangular globe texture painter and 3D spherical markers/arcs/dinosaurs builder for World3DGlobe.
 
 import * as THREE from '../vendor/three/three.module.min.js';
-import { WORLD_CITIES, isCityVisibleAtYear } from './world-cities-data.mjs?v=20261225';
-import { dinosaursForYear } from './world-dino-catalog.mjs?v=20261225';
-import { buildDinosaurMesh } from './world-dino-meshes.mjs?v=20261225';
-import { WORLD_CORRIDORS, WORLD_PASSES } from './world-passes-corridors.mjs?v=20261225';
-import { CHINA_SOVEREIGN_ISLANDS } from './world-sovereign-islands.mjs?v=20261225';
+import { dinosaursForYear } from './world-dino-catalog.mjs?v=20261226';
+import { buildDinosaurMesh } from './world-dino-meshes.mjs?v=20261226';
+import { WORLD_CORRIDORS } from './world-passes-corridors.mjs?v=20261226';
+import { GlobeMarkerBuilder } from './world-3d-markers.mjs?v=20261226';
 
 export const GLOBE_R = 10;
 export const TEX_W = 2048;
@@ -46,12 +45,33 @@ function disposeChildren(group) {
   }
 }
 
+// Forest palette: lift the PBR globe with a soft self-lit wash of its own texture so the light
+// paper-like land/ocean colours survive the night-side shading; pale sky backdrop and halo.
+function applyGlobePalette(globe) {
+  if (globe._forestPalette || !globe.globeMesh) return;
+  globe._forestPalette = true;
+  const mat = globe.globeMesh.material;
+  mat.emissive = new THREE.Color(0xffffff);
+  mat.emissiveMap = globe.globeTexture;
+  mat.emissiveIntensity = 0.42;
+  mat.roughness = 0.92;
+  mat.needsUpdate = true;
+  if (globe.scene) globe.scene.background = new THREE.Color(0xf6f6f3);
+  globe.scene?.traverse((o) => {
+    if (o.isMesh && o !== globe.globeMesh && o.material && o.material.side === THREE.BackSide) {
+      o.material.color = new THREE.Color(0xc9dade);
+      o.material.opacity = 0.32;
+    }
+  });
+}
+
 export function paintWorldGlobeTexture(globe, state) {
   const ctx = globe.texCtx;
   const isPaleo = state.year <= -1000000;
+  applyGlobePalette(globe);
 
   ctx.clearRect(0, 0, TEX_W, TEX_H);
-  ctx.fillStyle = isPaleo ? '#c9dce8' : '#dfe9f0';
+  ctx.fillStyle = isPaleo ? '#c9dade' : '#dbe7ea';
   ctx.fillRect(0, 0, TEX_W, TEX_H);
 
   if (!isPaleo) {
@@ -60,14 +80,14 @@ export function paintWorldGlobeTexture(globe, state) {
     } else if (globe.worldLand) {
       ctx.beginPath();
       globe.texPath(globe.worldLand);
-      ctx.fillStyle = '#f2eee4';
+      ctx.fillStyle = '#f3f1ea';
       ctx.fill();
     }
   }
 
   ctx.beginPath();
   globe.texPath(globe.d3.geoGraticule10());
-  ctx.strokeStyle = 'rgba(120, 146, 165, 0.26)';
+  ctx.strokeStyle = 'rgba(96, 128, 128, 0.2)';
   ctx.lineWidth = 0.9;
   ctx.stroke();
 
@@ -85,7 +105,7 @@ export function paintWorldGlobeTexture(globe, state) {
       ctx.fill();
       ctx.globalAlpha = isDim ? 0.25 : 0.92;
       if (!isPaleo && f._borderPrecision <= 1 && !isFoc) ctx.setLineDash([5, 4]);
-      ctx.strokeStyle = isFoc ? '#9c2416' : isPaleo ? 'rgba(84, 68, 48, 0.75)' : 'rgba(92, 74, 54, 0.65)';
+      ctx.strokeStyle = isFoc ? '#1d5c38' : isPaleo ? 'rgba(74, 70, 56, 0.7)' : 'rgba(80, 84, 72, 0.55)';
       ctx.lineWidth = isFoc ? 2.5 : 1.05;
       ctx.stroke();
       ctx.restore();
@@ -95,7 +115,7 @@ export function paintWorldGlobeTexture(globe, state) {
   if (!isPaleo && state.layers.polities && state.ghostFeatures && state.ghostFeatures.length) {
     ctx.save();
     ctx.setLineDash([7, 5]);
-    ctx.strokeStyle = 'rgba(184, 52, 34, 0.8)';
+    ctx.strokeStyle = 'rgba(181, 101, 29, 0.85)';
     ctx.lineWidth = 1.8;
     for (const gf of state.ghostFeatures) {
       if (!gf._rawName) continue;
@@ -109,7 +129,7 @@ export function paintWorldGlobeTexture(globe, state) {
   if (!isPaleo && state.layers.modernBorders && globe.modernCountries) {
     ctx.save();
     ctx.setLineDash([4, 4]);
-    ctx.strokeStyle = 'rgba(72, 84, 98, 0.45)';
+    ctx.strokeStyle = 'rgba(68, 77, 71, 0.42)';
     ctx.lineWidth = 1.0;
     ctx.beginPath();
     globe.texPath(globe.modernCountries);
@@ -122,7 +142,7 @@ export function paintWorldGlobeTexture(globe, state) {
     !isPaleo && ((state.year >= 1949 && state.layers.polities) || state.layers.modernBorders);
   if (showStatutoryChina && globe.chinaModernFeature) {
     ctx.save();
-    ctx.strokeStyle = '#a43535';
+    ctx.strokeStyle = '#b23a2e';
     ctx.lineWidth = 1.9;
     ctx.beginPath();
     globe.texPath(globe.chinaModernFeature);
@@ -133,7 +153,7 @@ export function paintWorldGlobeTexture(globe, state) {
   if (!isPaleo && globe.nineDash && ((state.snapYear >= 1945 && state.layers.polities) || state.layers.modernBorders)) {
     ctx.save();
     ctx.setLineDash([6, 4]);
-    ctx.strokeStyle = '#a43535';
+    ctx.strokeStyle = '#b23a2e';
     ctx.lineWidth = 2.1;
     ctx.beginPath();
     globe.texPath(globe.nineDash);
@@ -148,8 +168,8 @@ export function paintWorldGlobeTexture(globe, state) {
     ctx.textBaseline = 'middle';
     ctx.font = '700 18px "PingFang SC", "Noto Sans SC", sans-serif';
     ctx.lineWidth = 3.6;
-    ctx.strokeStyle = 'rgba(255, 252, 245, 0.9)';
-    ctx.fillStyle = '#2d241b';
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+    ctx.fillStyle = '#18201b';
     for (const f of state.features) {
       if (!f._rawName || seen.has(f._rawName) || f._area < 0.008) continue;
       seen.add(f._rawName);
@@ -189,7 +209,7 @@ export function rebuildWorldGlobeOverlays(globe, state) {
       const ring = new THREE.Mesh(
         new THREE.RingGeometry(0.18, 0.28, 24),
         new THREE.MeshBasicMaterial({
-          color: dino.isChinaTreasure ? 0xb53826 : 0x2f6b55,
+          color: dino.isChinaTreasure ? 0xb5651d : 0x1d5c38,
           side: THREE.DoubleSide,
         }),
       );
@@ -209,57 +229,16 @@ export function rebuildWorldGlobeOverlays(globe, state) {
     }
   }
 
-  // Statutory Chinese Sovereign Island Beacons in 3D (1949+ or modernBorders)
-  if (!inQuiz && !isPaleo && ((state.year >= 1949 && state.layers.polities) || state.layers.modernBorders)) {
-    for (const isl of CHINA_SOVEREIGN_ISLANDS) {
-      const m = new THREE.Mesh(
-        new THREE.SphereGeometry(0.085, 10, 10),
-        new THREE.MeshStandardMaterial({ color: 0xa43535, emissive: 0x3b0c08 }),
-      );
-      m.position.copy(lngLatToVec3(isl.coord[0], isl.coord[1], GLOBE_R + 0.14));
-      m.userData = { kind: 'island', island: isl };
-      globe.overlayGroup.add(m);
-      globe.interactiveMeshes.push(m);
-    }
-  }
-
   if (!isPaleo && state.layers.corridors) {
     for (const cor of WORLD_CORRIDORS) {
       if (state.year < cor.span[0] || state.year > cor.span[1]) continue;
-      const color = cor.kind === 'sea' ? 0x1f628e : 0xb5651d;
+      const color = cor.kind === 'sea' ? 0x2b66a8 : 0xb5651d;
       for (const seg of cor.segments) {
         const pts = seg.map(([lng, lat]) => lngLatToVec3(lng, lat, GLOBE_R + 0.08));
         const curve = new THREE.CatmullRomCurve3(pts);
-        const geom = new THREE.TubeGeometry(curve, Math.max(16, seg.length * 5), 0.035, 6, false);
+        const geom = new THREE.TubeGeometry(curve, Math.max(16, seg.length * 5), 0.024, 6, false);
         globe.overlayGroup.add(new THREE.Mesh(geom, new THREE.MeshBasicMaterial({ color })));
       }
-    }
-    if (!inQuiz) {
-      for (const pass of WORLD_PASSES) {
-        if (state.year < pass.appear) continue;
-        const m = new THREE.Mesh(
-          new THREE.OctahedronGeometry(0.14, 0),
-          new THREE.MeshStandardMaterial({ color: 0x8a4e1d }),
-        );
-        m.position.copy(lngLatToVec3(pass.coord[0], pass.coord[1], GLOBE_R + 0.2));
-        m.userData = { kind: 'pass', pass };
-        globe.overlayGroup.add(m);
-        globe.interactiveMeshes.push(m);
-      }
-    }
-  }
-
-  if (!inQuiz && !isPaleo && state.layers.cities) {
-    for (const city of WORLD_CITIES) {
-      if (!isCityVisibleAtYear(city, state.year)) continue;
-      const m = new THREE.Mesh(
-        new THREE.SphereGeometry(0.13, 10, 10),
-        new THREE.MeshStandardMaterial({ color: 0xb53826, emissive: 0x3b0e08 }),
-      );
-      m.position.copy(lngLatToVec3(city.coord[0], city.coord[1], GLOBE_R + 0.16));
-      m.userData = { kind: 'city', city };
-      globe.overlayGroup.add(m);
-      globe.interactiveMeshes.push(m);
     }
   }
 
@@ -277,8 +256,8 @@ export function rebuildWorldGlobeOverlays(globe, state) {
         new THREE.Mesh(
           tube,
           new THREE.MeshStandardMaterial({
-            color: isCur ? 0xc62f1d : 0x8a4d3a,
-            emissive: isCur ? 0x5c1008 : 0x000000,
+            color: isCur ? 0x1d5c38 : 0x79817b,
+            emissive: isCur ? 0x0f2a1b : 0x000000,
           }),
         ),
       );
@@ -286,50 +265,13 @@ export function rebuildWorldGlobeOverlays(globe, state) {
         globe.activeArcCurve = curve;
         globe.travelSpark = new THREE.Mesh(
           new THREE.SphereGeometry(0.16, 12, 12),
-          new THREE.MeshBasicMaterial({ color: 0xffe6b8 }),
+          new THREE.MeshBasicMaterial({ color: 0xd4ec8e }),
         );
         globe.overlayGroup.add(globe.travelSpark);
       }
     }
-    stops.forEach((st, idx) => {
-      const isCur = idx === state.journey.activeIdx;
-      const sm = new THREE.Mesh(
-        new THREE.SphereGeometry(isCur ? 0.2 : 0.14, 12, 12),
-        new THREE.MeshStandardMaterial({ color: isCur ? 0xc62f1d : 0x1f2428 }),
-      );
-      sm.position.copy(lngLatToVec3(st.coord[0], st.coord[1], GLOBE_R + 0.2));
-      sm.userData = { kind: 'journey-stop', idx };
-      globe.overlayGroup.add(sm);
-      globe.interactiveMeshes.push(sm);
-    });
   }
 
-  if (Array.isArray(state.activeTrace)) {
-    const pin = new THREE.Mesh(
-      new THREE.SphereGeometry(0.2, 12, 12),
-      new THREE.MeshStandardMaterial({ color: 0xb53826, emissive: 0x4f120a }),
-    );
-    pin.position.copy(lngLatToVec3(state.activeTrace[0], state.activeTrace[1], GLOBE_R + 0.25));
-    globe.overlayGroup.add(pin);
-  }
-
-  if (state.quiz) {
-    if (Array.isArray(state.quiz.pendingCoord)) {
-      const gp = new THREE.Mesh(
-        new THREE.SphereGeometry(0.22, 12, 12),
-        new THREE.MeshStandardMaterial({ color: 0xc62f1d, emissive: 0x4f1008 }),
-      );
-      gp.position.copy(lngLatToVec3(state.quiz.pendingCoord[0], state.quiz.pendingCoord[1], GLOBE_R + 0.25));
-      globe.overlayGroup.add(gp);
-    }
-    if (state.quiz.answered && state.quiz.currentItem) {
-      const ap = new THREE.Mesh(
-        new THREE.SphereGeometry(0.24, 14, 14),
-        new THREE.MeshStandardMaterial({ color: 0x1d5c38, emissive: 0x0b2a19 }),
-      );
-      const c = state.quiz.currentItem.coord;
-      ap.position.copy(lngLatToVec3(c[0], c[1], GLOBE_R + 0.26));
-      globe.overlayGroup.add(ap);
-    }
-  }
+  const showStatutory = (state.year >= 1949 && state.layers.polities) || state.layers.modernBorders;
+  new GlobeMarkerBuilder(globe, GLOBE_R).build(state, { inQuiz, isPaleo, showStatutory });
 }

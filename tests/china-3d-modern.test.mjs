@@ -106,7 +106,7 @@ test('sortChinaPolitiesForRender places neighbor polities beneath main/rival/pro
   const orangeFills = ops.fills.filter((f) => String(f.fillStyle).toLowerCase() === '#d89c60');
   assert.equal(orangeFills.length, 0, 'Foreign neighbor polities with null tint must never fall back to #d89c60 orange');
 
-  // Verify PRC (2026) texture draw paints crimson PRC national border (#a43535), nine-dash (#9e2a2b), and provincial labels
+  // Verify PRC (2026) texture draw paints crimson PRC national border and ten-dash (#b23a2e), and provincial labels
   const { ctx: prcCtx, ops: prcOps } = createMockCanvas2DContext();
   comp.ctx = prcCtx;
   const prcDyn = w.DYNASTY_DATA.find((d) => d.key === 'prc');
@@ -134,14 +134,14 @@ test('sortChinaPolitiesForRender places neighbor polities beneath main/rival/pro
   });
 
   assert.equal(
-    prcOps.strokes.some((s) => String(s.strokeStyle).toLowerCase() === '#a43535'),
+    prcOps.strokes.some((s) => String(s.strokeStyle).toLowerCase() === '#b23a2e'),
     true,
-    'PRC 3D texture must stroke crimson national outer border #a43535'
+    'PRC 3D texture must stroke crimson national outer border #b23a2e'
   );
   assert.equal(
-    prcOps.strokes.some((s) => String(s.strokeStyle).toLowerCase() === '#9e2a2b'),
+    prcOps.strokes.some((s) => String(s.strokeStyle).toLowerCase() === '#b23a2e'),
     true,
-    'PRC 3D texture must stroke crimson nine-dash line #9e2a2b'
+    'PRC 3D texture must stroke crimson ten-dash line #b23a2e'
   );
   const labelTexts = prcOps.texts.map((t) => t.text);
   assert.equal(labelTexts.includes('四川') && labelTexts.includes('台湾'), true, 'PRC 3D texture must draw provincial labels');

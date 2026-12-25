@@ -1,271 +1,256 @@
-// Articulated Multi-Part Anatomical Three.js 3D Dinosaur Sculpture & 1.70m Human Scale Reference Builder.
+// Museum-quality procedural Three.js dinosaur sculptures & 1.70m human scale reference mannequin.
 // Coordinates use real meters (1.0 unit = 1.0 meter, +X forward, +Y up, ground at Y = 0).
+// Torso, neck and tail are one continuous lofted mesh (spline spine + elliptical sections);
+// head, limbs, ornaments and filament coats are attached per clade body plan.
 
-import { CLADE_PROFILES, addMeshPart, decorateCladeFeatures } from './world-dino-clades.mjs?v=20261225';
+import { CLADE_PROFILES, profileForClade } from './world-dino-clades.mjs?v=20261226';
+import { loftGeometry, sampleKeys, chordParams, paintGeometry, makeMesh } from './world-dino-geo-loft.mjs?v=20261226';
+import { makeSkinPainter, makeDinoMaterials, paletteColors } from './world-dino-skin.mjs?v=20261226';
+import { createDinoMotion } from './world-dino-motion.mjs?v=20261226';
+import { buildLimbPair } from './world-dino-limbs.mjs?v=20261226';
+import { buildHead } from './world-dino-head.mjs?v=20261226';
+import { addPlates, addThagomizer, addSail, addFrillAndHorns, addHadroCrest, addNasalRidge } from './world-dino-ornaments.mjs?v=20261226';
+import { buildFuzzCoat } from './world-dino-feathers.mjs?v=20261226';
 
-function makeMaterials(THREE, palette = {}) {
-  return {
-    primary: new THREE.MeshStandardMaterial({ color: palette.primary ?? 0x6f5843, roughness: 0.62, metalness: 0.08 }),
-    accent: new THREE.MeshStandardMaterial({ color: palette.accent ?? 0xb87442, roughness: 0.52, metalness: 0.12 }),
-    belly: new THREE.MeshStandardMaterial({ color: palette.belly ?? 0xdcd0bc, roughness: 0.72, metalness: 0.04 }),
-    bone: new THREE.MeshStandardMaterial({ color: 0xf1eadc, roughness: 0.38, metalness: 0.08 }),
-    eye: new THREE.MeshStandardMaterial({ color: 0x1c1814, roughness: 0.2, metalness: 0.25 }),
+function buildBody(THREE, prof, L, detail) {
+  const rows = prof.spine.map((r) => [r[0] * L, r[1] * L, 0, r[2] * L, r[3] * L, r[4] * L]);
+  const j = rows[rows.length - 1];
+  const hl = prof.head.len * L;
+  const pc = Math.cos(prof.head.pitch);
+  const ps = Math.sin(prof.head.pitch);
+  rows.push([j[0] + pc * hl * 0.22, j[1] + ps * hl * 0.22, 0, j[3] * 0.75, j[4] * 0.75, j[5] * 0.75]);
+  rows.push([j[0] + pc * hl * 0.4, j[1] + ps * hl * 0.4, 0, j[3] * 0.3, j[4] * 0.3, j[5] * 0.3]);
+  const curve = new THREE.CatmullRomCurve3(
+    rows.map((r) => new THREE.Vector3(r[0], r[1], 0)),
+    false,
+    'centripetal',
+  );
+  const { ts } = chordParams(rows);
+  const keys = rows.map((r, i) => [ts[i], r[3], r[4], r[5]]);
+  const profile = (u) => {
+    const [w, up, down] = sampleKeys(keys, u);
+    return { w: Math.max(0.0005, w), up: Math.max(0.0005, up), down: Math.max(0.0005, down), lift: 0 };
+  };
+  const geo = loftGeometry(THREE, curve, profile, { segments: Math.round(180 * detail), radial: Math.round(26 * Math.sqrt(detail)) });
+
+  const samples = [];
+  const P = new THREE.Vector3();
+  const T = new THREE.Vector3();
+  for (let i = 0; i <= 240; i += 1) {
+    const u = i / 240;
+    curve.getPointAt(u, P);
+    curve.getTangentAt(u, T);
+    const pr = profile(u);
+    const Nn = new THREE.Vector3(-T.y, T.x, 0).normalize();
+    samples.push({ x: P.x, w: pr.w, top: P.clone().addScaledVector(Nn, pr.up * 0.96), center: P.clone(), angle: Math.atan2(T.y, T.x) });
+  }
+  const spine = {
+    at(x) {
+      let best = samples[0];
+      for (const s of samples) if (Math.abs(s.x - x) < Math.abs(best.x - x)) best = s;
+      return { top: best.top.clone(), center: best.center.clone(), angle: best.angle, w: best.w };
+    },
+  };
+  return { geo, spine, rows };
+}
+
+function headPainterFor(THREE, dino, prof, L, hl) {
+  const mask = prof.head.mask ? (p) => p.x > 0.02 * hl && p.x < 0.42 * hl && Math.abs(p.z) > 0.1 * hl && p.y > -0.02 * hl && p.y < 0.12 * hl : null;
+  const base = makeSkinPainter(THREE, prof.palette || dino.palette, { L, hipY: 0, stripes: 0.12, stripeFreq: 30, mask });
+  if (prof.head.type !== 'ceratopsian' && prof.head.type !== 'hadrosaur') return base;
+  const beak = new THREE.Color(0x3b342c);
+  return (out, p, n) => {
+    base(out, p, n);
+    const t = Math.max(0, Math.min(1, (p.x / hl - 0.86) / 0.06));
+    out[0] += (beak.r - out[0]) * t;
+    out[1] += (beak.g - out[1]) * t;
+    out[2] += (beak.b - out[2]) * t;
   };
 }
 
-function addLimbPair(THREE, parent, mat, boneMat, cfg) {
-  const { x, hipY, zSpread, thighLen, shinLen, rTop, rBot, claws = 3 } = cfg;
-  for (const side of [-1, 1]) {
-    const z = side * zSpread;
-    addMeshPart(
-      THREE,
-      parent,
-      new THREE.CylinderGeometry(rTop, rTop * 0.78, thighLen, 12),
-      mat,
-      [x, hipY - thighLen * 0.45, z],
-      [0, 0, side * 0.04 - 0.12],
-    );
-    addMeshPart(
-      THREE,
-      parent,
-      new THREE.CylinderGeometry(rTop * 0.74, rBot, shinLen, 12),
-      mat,
-      [x + thighLen * 0.05, shinLen * 0.52, z],
-      [0, 0, 0.08],
-    );
-    addMeshPart(
-      THREE,
-      parent,
-      new THREE.CylinderGeometry(rBot * 1.18, rBot * 1.32, rBot * 0.7, 12),
-      mat,
-      [x + rBot * 0.45, rBot * 0.35, z],
-    );
-    for (let c = 0; c < claws; c += 1) {
-      const cz = z + (c - (claws - 1) / 2) * rBot * 0.58;
-      addMeshPart(
-        THREE,
-        parent,
-        new THREE.ConeGeometry(rBot * 0.24, rBot * 0.9, 8),
-        boneMat,
-        [x + rBot * 1.35, rBot * 0.22, cz],
-        [0, 0, -Math.PI * 0.46],
-      );
-    }
-  }
-}
+function buildSpecimen(THREE, dino, prof, L, detail = 1) {
+  const palette = prof.palette || dino?.palette || {};
+  const root = new THREE.Group();
+  const body = buildBody(THREE, prof, L, detail);
+  const tailTipX = body.rows[0][0];
+  const joint = body.rows[body.rows.length - 3];
+  const hipY = prof.hind[0][1] * L;
+  const painter = makeSkinPainter(THREE, palette, {
+    L,
+    hipY,
+    stripes: prof.stripes ?? 0.3,
+    stripeFreq: prof.stripeFreq ?? 14,
+    ringTail: prof.ringTail ? { x0: prof.ringTail.x0 * L, len: prof.ringTail.len * L } : null,
+  });
 
-function buildSegmentedChain(THREE, parent, mat, bellyMat, pts, radii) {
-  const segGroup = new THREE.Group();
-  parent.add(segGroup);
-  for (let i = 0; i < pts.length - 1; i += 1) {
-    const a = pts[i];
-    const b = pts[i + 1];
-    const dx = b[0] - a[0];
-    const dy = b[1] - a[1];
-    const dz = b[2] - a[2];
-    const len = Math.hypot(dx, dy, dz) || 0.1;
-    const cyl = new THREE.Mesh(
-      new THREE.CylinderGeometry(radii[i + 1], radii[i], len * 1.08, 12),
-      i % 3 === 2 ? bellyMat : mat,
-    );
-    cyl.position.set((a[0] + b[0]) * 0.5, (a[1] + b[1]) * 0.5, (a[2] + b[2]) * 0.5);
-    cyl.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(dx / len, dy / len, dz / len));
-    segGroup.add(cyl);
+  const mats = makeDinoMaterials(THREE);
+  const neckX0 = prof.neckX0 * L;
+  const motion = createDinoMotion(THREE, {
+    tailX0: -0.06 * L,
+    tailLen: Math.abs(tailTipX) - 0.06 * L,
+    tailAmp: 0.03 * L,
+    tailWave: 2.4,
+    neckX0,
+    neckLen: Math.max(0.05 * L, joint[0] - neckX0),
+    neckAmpY: (prof.motion?.neckAmpY ?? 0.005) * L,
+    neckAmpZ: (prof.motion?.neckAmpZ ?? 0.007) * L,
+    breathX0: -0.02 * L,
+    breathX1: neckX0,
+    centerY: body.spine.at(0.08 * L).center.y,
+    breathAmp: 0.012,
+  });
+  motion.patch(mats.skin);
+  const swayHorn = motion.patch(mats.horn.clone());
+
+  paintGeometry(THREE, body.geo, painter);
+  const bodyMesh = makeMesh(THREE, body.geo, mats.skin, root);
+  bodyMesh.name = 'dino-body';
+  bodyMesh.customDepthMaterial = motion.depthMaterial;
+
+  const hindStride = prof.quad ? [-0.08, 0.08] : [0.17, -0.11];
+  const legs = [];
+  const legRoot = new THREE.Group();
+  root.add(legRoot);
+  const anchorAt = (rows) => body.spine.at(rows[0][0] * L).center.y + 0.01 * L;
+  const tuck = (rows, z, flat) => {
+    const w = body.spine.at(rows[0][0] * L).w / L;
+    const z0 = Math.min(z[0], w - rows[0][2] * flat * 0.55);
+    return [z0, Math.min(z[1], z0 + 0.012)];
+  };
+  buildLimbPair(THREE, legRoot, mats, painter, { detail, rows: prof.hind, z: tuck(prof.hind, prof.hindZ, 0.8), L, foot: prof.foot, isHand: false, flat: 0.8, anchorY: anchorAt(prof.hind) }, hindStride);
+  legRoot.children.forEach((m) => {
+    if (m.name === 'dino-hindlimb') legs.push(m.geometry);
+  });
+  if (prof.quad) {
+    buildLimbPair(THREE, root, mats, painter, { detail, rows: prof.fore, z: tuck(prof.fore, prof.foreZ, 0.85), L, foot: prof.hand, isHand: true, flat: 0.85, anchorY: anchorAt(prof.fore) }, [0.07, -0.07]);
+  } else if (prof.arm) {
+    buildLimbPair(THREE, legRoot, mats, painter, { detail, rows: prof.arm, z: tuck(prof.arm, prof.armZ, 0.85), L, foot: prof.hand, isHand: true, flat: 0.85 }, [0.12, -0.05]);
   }
-  return segGroup;
+  const arms = legRoot.children.filter((m) => m.name === 'dino-forelimb').map((m) => m.geometry);
+
+  const hl = prof.head.len * L;
+  const headPainter = headPainterFor(THREE, dino, prof, L, hl);
+  const head = buildHead(THREE, { type: prof.head.type, hl, mats, painter: headPainter, teeth: prof.teeth });
+  head.group.position.set(joint[0], joint[1], 0);
+  head.group.rotation.z = prof.head.pitch;
+  root.add(head.group);
+
+  const ht = prof.head.type;
+  if (ht === 'ceratopsian') addFrillAndHorns(THREE, head.group, mats, head.shape, hl, palette, headPainter);
+  if (ht === 'hadrosaur') addHadroCrest(THREE, head.group, mats, head.shape, hl, palette);
+  if (prof.head.crest) addNasalRidge(THREE, head.group, mats, head.shape, hl, palette, 0.075);
+  if (ht === 'theropod' && !prof.head.mask) addNasalRidge(THREE, head.group, mats, head.shape, hl, palette, 0.035);
+  if (ht === 'spinosaur') addNasalRidge(THREE, head.group, mats, head.shape, hl, palette, 0.05);
+  if (prof.plates) {
+    addPlates(THREE, root, mats.skin, body.spine, L, palette);
+    addThagomizer(THREE, root, swayHorn, body.spine, L);
+  }
+  if (prof.sail) addSail(THREE, root, mats.skin, body.spine, L, palette);
+
+  if (prof.feathers) {
+    const f = { ...prof.feathers, count: prof.feathers.count * detail };
+    const fuzzMat = motion.patch(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92, metalness: 0, side: THREE.DoubleSide }));
+    const sources = [{ geo: body.geo, count: Math.round(f.count * 0.82), len: f.len * L, width: f.width * L }];
+    for (const g of legs) {
+      sources.push({ geo: g, count: Math.round(f.count * 0.09), len: f.len * L * 0.75, width: f.width * L, weight: (p) => Math.min(1, Math.max(0, (p.y / hipY - 0.42) * 3)) });
+    }
+    for (const g of arms) {
+      sources.push({ geo: g, count: Math.round(f.count * 0.03), len: f.len * L * 0.8, width: f.width * L, weight: () => 1 });
+    }
+    root.add(buildFuzzCoat(THREE, sources, fuzzMat, `${dino?.id}-coat`));
+    const skull = head.group.getObjectByName('dino-skull');
+    const headMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92, metalness: 0, side: THREE.DoubleSide });
+    const headFuzz = buildFuzzCoat(
+      THREE,
+      [{ geo: skull.geometry, count: Math.round(f.count * 0.06), len: f.len * L * 0.5, width: f.width * L * 0.8, weight: (p) => (p.x < 0.3 * hl ? 1 : 0) }],
+      headMat,
+      `${dino?.id}-head`,
+    );
+    head.group.add(headFuzz);
+  }
+
+  const off = new THREE.Vector3();
+  root.userData.animateIdle = (elapsedSec) => {
+    const t = Number(elapsedSec) || 0;
+    motion.setTime(t);
+    motion.offsetAt(joint[0], off);
+    head.group.position.set(joint[0] + off.x, joint[1] + off.y, off.z);
+    head.group.rotation.z = prof.head.pitch + Math.sin(t * 0.9 + 0.4) * 0.035;
+    head.group.rotation.y = -off.z / Math.max(0.5, joint[0] - neckX0) * 1.2;
+    head.jawPivot.rotation.z = -0.03 - 0.035 * (0.5 + 0.5 * Math.sin(t * 0.7));
+  };
+  root.userData.animateIdle(0);
+  return root;
 }
 
 export function buildDinosaurMesh(THREE, dino) {
-  const L = Math.max(1.2, Number(dino?.lengthM) || 8.0);
-  const prof = CLADE_PROFILES[dino?.clade] || CLADE_PROFILES.theropod;
-  const mats = makeMaterials(THREE, dino?.palette);
-
-  const root = new THREE.Group();
+  const L = Math.max(1.0, Number(dino?.lengthM) || 8.0);
+  const prof = profileForClade(dino?.clade);
+  const root = buildSpecimen(THREE, dino, prof, L);
   root.name = `dino-${dino?.id || 'species'}`;
-
-  const hipY = L * prof.hipH;
-  const shoulderY = hipY * (prof.shoulderBoost || (prof.quad ? 0.98 : 0.96));
-  const torsoLen = L * prof.torsoL;
-  const torsoR = L * prof.torsoR;
-  const shoulderX = torsoLen * 0.44;
-  const hipX = -torsoLen * 0.36;
-
-  const torsoGroup = new THREE.Group();
-  root.add(torsoGroup);
-
-  const torsoTilt = Math.atan2(shoulderY - hipY, shoulderX - hipX);
-  addMeshPart(
-    THREE,
-    torsoGroup,
-    new THREE.SphereGeometry(torsoR, 18, 14),
-    mats.primary,
-    [(shoulderX + hipX) * 0.5, (shoulderY + hipY) * 0.5, 0],
-    [0, 0, torsoTilt],
-    [torsoLen / (torsoR * 1.35), 1.0, 0.82],
-  );
-  addMeshPart(
-    THREE,
-    torsoGroup,
-    new THREE.SphereGeometry(torsoR * 0.92, 16, 12),
-    mats.belly,
-    [(shoulderX + hipX) * 0.52, (shoulderY + hipY) * 0.5 - torsoR * 0.22, 0],
-    [0, 0, torsoTilt],
-    [torsoLen / (torsoR * 1.42), 0.78, 0.74],
-  );
-
-  addLimbPair(THREE, root, mats.primary, mats.bone, {
-    x: hipX,
-    hipY,
-    zSpread: torsoR * 0.62,
-    thighLen: hipY * 0.56,
-    shinLen: hipY * 0.54,
-    rTop: torsoR * 0.36,
-    rBot: torsoR * 0.21,
-    claws: 3,
-  });
-
-  if (prof.quad) {
-    addLimbPair(THREE, root, mats.primary, mats.bone, {
-      x: shoulderX,
-      hipY: shoulderY,
-      zSpread: torsoR * 0.58,
-      thighLen: shoulderY * 0.55,
-      shinLen: shoulderY * 0.53,
-      rTop: torsoR * 0.31,
-      rBot: torsoR * 0.2,
-      claws: 3,
-    });
-  } else {
-    const armS = prof.armScale || 0.75;
-    for (const side of [-1, 1]) {
-      const z = side * torsoR * 0.64;
-      const armL = L * 0.095 * armS;
-      addMeshPart(
-        THREE,
-        torsoGroup,
-        new THREE.CylinderGeometry(torsoR * 0.13 * armS, torsoR * 0.1 * armS, armL, 10),
-        mats.primary,
-        [shoulderX + armL * 0.15, shoulderY - armL * 0.45, z],
-        [0, 0, 0.55],
-      );
-      addMeshPart(
-        THREE,
-        torsoGroup,
-        new THREE.ConeGeometry(torsoR * 0.06 * armS, armL * 0.45, 7),
-        mats.bone,
-        [shoulderX + armL * 0.42, shoulderY - armL * 0.85, z],
-        [0, 0, -0.8],
-      );
-    }
+  const anims = [root.userData.animateIdle];
+  if (prof.companion === 'sinosauropteryx') {
+    const comp = buildSpecimen(THREE, { id: 'sinosauropteryx-companion' }, CLADE_PROFILES.compsognathid, 1.07, 0.5);
+    comp.name = 'dino-sinosauropteryx-companion';
+    comp.position.set(-L * 0.24, 0, -L * 0.07);
+    comp.rotation.y = -0.25;
+    root.add(comp);
+    anims.push(comp.userData.animateIdle);
   }
-
-  const neckPts = [[shoulderX, shoulderY + torsoR * 0.18, 0]];
-  const neckRadii = [torsoR * 0.56];
-  const nSeg = prof.neckSegs;
-  const segLen = (L * prof.neckL) / nSeg;
-  for (let i = 1; i <= nSeg; i += 1) {
-    const u = i / nSeg;
-    const ang = prof.neckAng * (1 - 0.22 * u * u);
-    const prev = neckPts[i - 1];
-    neckPts.push([prev[0] + Math.cos(ang) * segLen, prev[1] + Math.sin(ang) * segLen, 0]);
-    neckRadii.push(torsoR * (0.54 - 0.34 * u));
-  }
-  const neckGroup = buildSegmentedChain(THREE, torsoGroup, mats.primary, mats.belly, neckPts, neckRadii);
-
-  const headAnchor = neckPts[neckPts.length - 1];
-  const headGroup = new THREE.Group();
-  headGroup.position.set(headAnchor[0], headAnchor[1], 0);
-  torsoGroup.add(headGroup);
-
-  const isBigSkull =
-    dino?.clade === 'tyrannosaur' ||
-    dino?.clade === 'theropod' ||
-    dino?.clade === 'ceratopsian' ||
-    dino?.clade === 'spinosaur';
-  const headL =
-    L *
-    (dino?.clade === 'spinosaur'
-      ? 0.15
-      : isBigSkull
-        ? 0.13
-        : dino?.clade === 'sauropod' || dino?.clade === 'brachiosaur'
-          ? 0.052
-          : 0.09);
-  const headH = headL * (dino?.clade === 'spinosaur' ? 0.34 : isBigSkull ? 0.56 : 0.46);
-  const headW = headH * 0.78;
-
-  addMeshPart(THREE, headGroup, new THREE.BoxGeometry(headL, headH, headW), mats.primary, [headL * 0.44, headH * 0.12, 0]);
-  const jawMesh = addMeshPart(
-    THREE,
-    headGroup,
-    new THREE.BoxGeometry(headL * 0.88, headH * 0.32, headW * 0.86),
-    mats.belly,
-    [headL * 0.42, -headH * 0.26, 0],
-    [0, 0, -0.09],
-  );
-  for (const side of [-1, 1]) {
-    addMeshPart(
-      THREE,
-      headGroup,
-      new THREE.SphereGeometry(Math.max(0.015, headH * 0.13), 8, 8),
-      mats.eye,
-      [headL * 0.32, headH * 0.22, side * headW * 0.51],
-    );
-  }
-
-  const tailPts = [[hipX - torsoR * 0.2, hipY + torsoR * 0.08, 0]];
-  const tailRadii = [torsoR * 0.56];
-  const tSeg = 6;
-  const tStep = (L * prof.tailL) / tSeg;
-  for (let i = 1; i <= tSeg; i += 1) {
-    const u = i / tSeg;
-    const prev = tailPts[i - 1];
-    const drop = prof.quad ? -0.14 * (1 - u * 0.4) : 0.05 * Math.sin(u * Math.PI);
-    tailPts.push([prev[0] - tStep, Math.max(L * 0.06, prev[1] + drop * tStep), 0]);
-    tailRadii.push(Math.max(L * 0.009, torsoR * 0.52 * Math.pow(1 - u * 0.88, 1.25)));
-  }
-  const tailGroup = new THREE.Group();
-  root.add(tailGroup);
-  buildSegmentedChain(THREE, tailGroup, mats.primary, mats.belly, tailPts, tailRadii);
-
-  decorateCladeFeatures(
-    THREE,
-    dino,
-    mats,
-    { root, torsoGroup, neckGroup, headGroup, tailGroup, neckPts, tailPts, shoulderX, shoulderY, hipY },
-    L,
-  );
-
   root.userData.dinoId = dino?.id;
   root.userData.lengthM = L;
+  root.userData.palette = paletteColors(THREE, dino?.palette);
   root.userData.animateIdle = (elapsedSec) => {
-    const t = Number(elapsedSec) || 0;
-    torsoGroup.position.y = Math.sin(t * 1.9) * (L * 0.004);
-    headGroup.rotation.z = Math.sin(t * 1.35) * 0.045;
-    jawMesh.rotation.z = -0.08 + Math.sin(t * 1.7) * 0.035;
-    tailGroup.rotation.y = Math.sin(t * 1.55) * 0.075;
+    for (const fn of anims) fn(elapsedSec);
   };
-
+  applyAmbientLift(root, 0.42);
   return root;
+}
+
+// Adds albedo-proportional self-illumination to every material in the specimen. Default suits the
+// globe's dim ambient+sun rig; the turntable (with its own studio lights) sets it to 0.
+function applyAmbientLift(root, initial) {
+  const lift = { value: initial };
+  const seen = new Set();
+  root.traverse((obj) => {
+    if (!obj.isMesh || !obj.material || seen.has(obj.material)) return;
+    const mat = obj.material;
+    seen.add(mat);
+    const prev = mat.onBeforeCompile;
+    const prevKey = mat.customProgramCacheKey?.call(mat) || 'std';
+    mat.onBeforeCompile = (shader, renderer) => {
+      if (typeof prev === 'function') prev.call(mat, shader, renderer);
+      shader.uniforms.uDinoLift = lift;
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', '#include <common>\nuniform float uDinoLift;')
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * uDinoLift;');
+    };
+    mat.customProgramCacheKey = () => `${prevKey}-lift`;
+  });
+  root.userData.setAmbientLift = (v) => {
+    lift.value = Math.max(0, Number(v) || 0);
+  };
 }
 
 export function buildHumanScaleMesh(THREE) {
   const group = new THREE.Group();
   group.name = 'human-scale-170cm';
-
-  const suitMat = new THREE.MeshStandardMaterial({ color: 0x2b4c65, roughness: 0.55, metalness: 0.1 });
-  const skinMat = new THREE.MeshStandardMaterial({ color: 0xd9ad8b, roughness: 0.6, metalness: 0.05 });
-  const hatMat = new THREE.MeshStandardMaterial({ color: 0xc99b52, roughness: 0.5, metalness: 0.1 });
-
+  const mat = new THREE.MeshStandardMaterial({ color: 0x79817b, roughness: 0.62, metalness: 0.02 });
+  const add = (geo, x, y, z, rz = 0, rx = 0) => {
+    const m = makeMesh(THREE, geo, mat, group);
+    m.position.set(x, y, z);
+    m.rotation.set(rx, 0, rz);
+    return m;
+  };
   for (const side of [-1, 1]) {
-    addMeshPart(THREE, group, new THREE.CylinderGeometry(0.065, 0.052, 0.84, 10), suitMat, [0, 0.42, side * 0.1]);
-    addMeshPart(THREE, group, new THREE.CylinderGeometry(0.048, 0.04, 0.58, 10), suitMat, [0, 1.12, side * 0.24], [side * 0.08, 0, 0]);
+    add(new THREE.CapsuleGeometry(0.068, 0.7, 6, 14), 0, 0.42, side * 0.095, 0, side * 0.02);
+    add(new THREE.CapsuleGeometry(0.045, 0.56, 6, 12), 0, 1.07, side * 0.235, 0, side * 0.09);
   }
-  addMeshPart(THREE, group, new THREE.CylinderGeometry(0.17, 0.14, 0.6, 12), suitMat, [0, 1.14, 0]);
-  addMeshPart(THREE, group, new THREE.SphereGeometry(0.115, 14, 12), skinMat, [0, 1.57, 0]);
-  addMeshPart(THREE, group, new THREE.CylinderGeometry(0.18, 0.21, 0.04, 16), hatMat, [0, 1.66, 0]);
-  addMeshPart(THREE, group, new THREE.SphereGeometry(0.115, 12, 8), hatMat, [0, 1.68, 0], [0, 0, 0], [1, 0.55, 1]);
-
+  const torso = add(new THREE.CapsuleGeometry(0.15, 0.4, 8, 18), 0, 1.13, 0);
+  torso.scale.set(0.68, 1, 1);
+  add(new THREE.CylinderGeometry(0.045, 0.05, 0.1, 12), 0, 1.47, 0);
+  const head = add(new THREE.SphereGeometry(0.105, 20, 16), 0, 1.585, 0);
+  head.scale.set(0.95, 1.08, 0.88);
   group.userData.heightM = 1.7;
   return group;
 }

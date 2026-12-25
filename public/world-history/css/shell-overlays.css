@@ -1,0 +1,130 @@
+/* ==========================================================================
+   Shell overlays: featured tours, bookmarks, toast, about dialog (YaYa style)
+   ========================================================================== */
+
+/* Featured Tours & Bookmark Popovers */
+.uc-popover {
+  position: fixed;
+  top: 72px;
+  right: 24px;
+  width: 360px;
+  max-height: calc(100dvh - 84px);
+  overflow: auto;
+  background: var(--bg);
+  border: 0;
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-lg);
+  padding: 16px;
+  z-index: 120;
+}
+
+.uc-pop-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.uc-pop-head strong {
+  font-size: 14px;
+  color: var(--ink);
+}
+
+.uc-tour-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 12px 14px;
+  margin-bottom: 8px;
+  border-radius: var(--r);
+  border: 1px solid var(--line);
+  background: #ffffff;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.uc-tour-item:hover {
+  background: var(--bg-soft);
+  border-color: var(--line-strong);
+}
+
+.uc-tour-item strong {
+  display: block;
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.uc-tour-item small {
+  display: block;
+  margin-top: 3px;
+  font-size: 11.5px;
+  color: var(--ink-2);
+}
+
+.uc-bm-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.uc-bm-go {
+  flex: 1;
+  text-align: left;
+  padding: 8px 10px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line);
+  background: var(--bg-soft);
+  font-size: 12.5px;
+}
+
+.uc-bm-del {
+  height: 34px;
+  padding: 0 9px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--ink-2);
+}
+
+#uc-toast {
+  position: fixed;
+  top: 76px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #ffffff;
+  font-size: 12.5px;
+  font-weight: 500;
+  box-shadow: var(--shadow);
+  z-index: 140;
+}
+
+#uc-about-dialog {
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  max-width: 620px;
+  width: calc(100% - 32px);
+  padding: 24px;
+  background: var(--bg);
+  color: var(--ink);
+  box-shadow: var(--shadow-lg);
+}
+
+#uc-about-dialog::backdrop {
+  background: rgba(16, 24, 20, 0.4);
+}
+
+#uc-about-dialog h2 {
+  margin: 0 0 12px;
+  font-size: 19px;
+}
+
+#uc-about-dialog p {
+  font-size: 13.5px;
+  line-height: 1.75;
+  color: var(--ink-2);
+  margin: 0 0 10px;
+}

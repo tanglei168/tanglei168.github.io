@@ -12,9 +12,9 @@ import {
   loadChinaDem,
   world3DToGeo,
   world3DToStage,
-} from './china-3d-dem.mjs?v=20261225';
-import { China3DTextureCompositor } from './china-3d-texture.mjs?v=20261225';
-import { China3DOverlayManager } from './china-3d-overlays.mjs?v=20261225';
+} from './china-3d-dem.mjs?v=20261226';
+import { China3DTextureCompositor } from './china-3d-texture.mjs?v=20261226';
+import { China3DOverlayManager } from './china-3d-overlays.mjs?v=20261226';
 
 export class China3DSandboxEngine {
   constructor(hostEl, atlasApp) {
@@ -101,8 +101,8 @@ export class China3DSandboxEngine {
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
 
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(0xeef2f6);
-    this.scene.fog = new THREE.FogExp2(0xeef2f6, 0.0042);
+    this.scene.background = new THREE.Color(0xf6f6f3);
+    this.scene.fog = new THREE.FogExp2(0xf6f6f3, 0.0042);
 
     this.camera = new THREE.PerspectiveCamera(42, 1.4, 0.5, 420);
     this.camera.position.set(0, 48, 48);

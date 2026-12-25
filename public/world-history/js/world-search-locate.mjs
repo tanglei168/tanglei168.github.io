@@ -3,18 +3,18 @@
 // 20 Dual Comparisons, 170+ CBDB/Pantheon Persons, 8 Statutory Chinese Sovereign Islands,
 // 45 Capitals/Prehistoric Sites, 14 Straits, Era Milestones, and 3,054 Historical Polities.
 
-import { WORLD_CITIES } from './world-cities-data.mjs?v=20261225';
-import { WORLD_DINOSAURS, searchDinosaurs } from './world-dino-catalog.mjs?v=20261225';
-import { WORLD_ERAS } from './world-eras-data.mjs?v=20261225';
+import { WORLD_CITIES } from './world-cities-data.mjs?v=20261226';
+import { WORLD_DINOSAURS, searchDinosaurs } from './world-dino-catalog.mjs?v=20261226';
+import { WORLD_ERAS } from './world-eras-data.mjs?v=20261226';
 import {
   WORLD_DUAL_COMPARISONS,
   WORLD_JOURNEYS,
   WORLD_PERSON_PROFILES,
-} from './world-journeys-data.mjs?v=20261225';
-import { WORLD_PASSES } from './world-passes-corridors.mjs?v=20261225';
-import { getPolitySearchIndex } from './world-polity-names.mjs?v=20261225';
-import { CHINA_SOVEREIGN_ISLANDS } from './world-sovereign-islands.mjs?v=20261225';
-import { formatWorldYear, normalizeWorldYear } from './world-data-service.mjs?v=20261225';
+} from './world-journeys-data.mjs?v=20261226';
+import { WORLD_PASSES } from './world-passes-corridors.mjs?v=20261226';
+import { getPolitySearchIndex } from './world-polity-names.mjs?v=20261226';
+import { CHINA_SOVEREIGN_ISLANDS } from './world-sovereign-islands.mjs?v=20261226';
+import { formatWorldYear, normalizeWorldYear } from './world-data-service.mjs?v=20261226';
 
 export function parseWorldYearQuery(raw) {
   const s = String(raw || '').trim();

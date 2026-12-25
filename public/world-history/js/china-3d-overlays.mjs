@@ -3,8 +3,12 @@
 // 3D parabolic person journey & custom poetry arcs, and 3D locate-quiz pins.
 
 import * as THREE from '../vendor/three/three.module.min.js';
-import { geoToWorld3D, stageToWorld3D } from './china-3d-dem.mjs?v=20261225';
-import { selectVisible3DSettlementsAndPasses } from './china-3d-topo.mjs?v=20261225';
+import { geoToWorld3D, stageToWorld3D } from './china-3d-dem.mjs?v=20261226';
+import { selectVisible3DSettlementsAndPasses } from './china-3d-topo.mjs?v=20261226';
+import { createPinKit, buildMapPin, buildHaloRing, animateHalo, PIN_COLORS } from './map-pin-3d.mjs?v=20261226';
+
+// Sandbox world units are ~3x the globe's, so pins are scaled up uniformly per role.
+const PIN_SCALE = Object.freeze({ capital: 3.4, city: 2.6, pass: 2.6, milestone: 2.8, stop: 2.8, trace: 3.4 });
 
 export { selectVisible3DSettlementsAndPasses };
 
@@ -38,8 +42,25 @@ export class China3DOverlayManager {
     this.interactiveMeshes = [];
     this.labelItems = [];
     this.pulseTargets = [];
+    this.haloTargets = [];
     this.activeArcCurve = null;
     this.travelSpark = null;
+  }
+
+  // Places a forest-palette pin at a sandbox position; returns its top (for label anchoring).
+  _pin(pos, variant, scale, userData, group = this.markerGroup, halo = null) {
+    const { group: pin, pickables, top } = buildMapPin(this.kit, variant, userData);
+    pin.position.copy(pos);
+    pin.scale.setScalar(scale);
+    if (halo) {
+      const ring = buildHaloRing(this.kit, halo.color, halo.size);
+      ring.userData.baseScale = halo.size;
+      pin.add(ring);
+      this.haloTargets.push({ ring, phase: halo.phase || 0 });
+    }
+    group.add(pin);
+    if (userData) this.interactiveMeshes.push(...pickables);
+    return pos.clone().setY(pos.y + top * scale - 0.42);
   }
 
   rebuild(app, dem, exaggeration) {
@@ -51,6 +72,8 @@ export class China3DOverlayManager {
     this.interactiveMeshes = [];
     this.labelItems = [];
     this.pulseTargets = [];
+    this.haloTargets = [];
+    this.kit = createPinKit();
     this.activeArcCurve = null;
     this.travelSpark = null;
     if (this.labelLayerEl) this.labelLayerEl.replaceChildren();
@@ -74,14 +97,14 @@ export class China3DOverlayManager {
   _buildCorridors(app, dem, exaggeration) {
     const year = app.year;
     const colors = {
-      wall: 0x8c2f1f,
-      canal: 0x1d6f96,
+      wall: 0x7d6a55,
+      canal: 0x2b8a9e,
       road: 0xb5651d,
-      sea: 0x285f88,
+      sea: 0x2b66a8,
     };
     for (const c of app.corridors || []) {
       if (Array.isArray(c.span) && (year < c.span[0] || year > c.span[1])) continue;
-      const color = colors[c.kind] || 0x9b4d26;
+      const color = colors[c.kind] || 0x8a6a4a;
       for (const seg of c.segments || []) {
         if (!Array.isArray(seg) || seg.length < 2) continue;
         const pts = seg.map(([lng, lat]) => geoToWorld3D(dem, lng, lat, exaggeration, 0.09));
@@ -101,42 +124,19 @@ export class China3DOverlayManager {
 
   _buildSettlementsAndPasses(app, dynasty, dem, exaggeration) {
     const { settlements, passes } = selectVisible3DSettlementsAndPasses(app, dynasty);
-    const capGeom = new THREE.CylinderGeometry(0.11, 0.28, 1.35, 8);
-    const cityGeom = new THREE.CylinderGeometry(0.085, 0.135, 0.52, 8);
-
     for (const item of settlements) {
       const { coord, isCap, label, showLabel } = item;
-      const pos = geoToWorld3D(dem, coord[0], coord[1], exaggeration, isCap ? 0.68 : 0.26);
-      const mat = new THREE.MeshStandardMaterial({
-        color: isCap ? 0xb53826 : 0x2c3036,
-        emissive: isCap ? 0x4c120a : 0x000000,
-        roughness: 0.35,
-        metalness: 0.2,
-      });
-      const mesh = new THREE.Mesh(isCap ? capGeom.clone() : cityGeom.clone(), mat);
-      mesh.position.copy(pos);
-      mesh.userData = { kind: 'place', lng: coord[0], lat: coord[1], label };
-      this.markerGroup.add(mesh);
-      this.interactiveMeshes.push(mesh);
-      if (showLabel) this._registerLabel(pos, label, isCap ? 'cap' : 'city', coord);
+      const pos = geoToWorld3D(dem, coord[0], coord[1], exaggeration, 0.02);
+      const ud = { kind: 'place', lng: coord[0], lat: coord[1], label };
+      const top = this._pin(pos, isCap ? 'capital' : 'city', isCap ? PIN_SCALE.capital : PIN_SCALE.city, ud);
+      if (showLabel) this._registerLabel(top, label, isCap ? 'cap' : 'city', coord);
     }
-    capGeom.dispose();
-    cityGeom.dispose();
 
-    if (passes.length > 0) {
-      const passGeom = new THREE.BoxGeometry(0.4, 0.5, 0.4);
-      for (const p of passes) {
-        const pos = geoToWorld3D(dem, p.coord[0], p.coord[1], exaggeration, 0.28);
-        const mat = new THREE.MeshStandardMaterial({ color: 0x7c4a1d, roughness: 0.42, metalness: 0.22 });
-        const mesh = new THREE.Mesh(passGeom.clone(), mat);
-        mesh.position.copy(pos);
-        mesh.rotation.y = Math.PI * 0.25;
-        mesh.userData = { kind: 'pass', lng: p.coord[0], lat: p.coord[1], label: p.label };
-        this.markerGroup.add(mesh);
-        this.interactiveMeshes.push(mesh);
-        this._registerLabel(pos, p.label, 'pass', p.coord);
-      }
-      passGeom.dispose();
+    for (const p of passes) {
+      const pos = geoToWorld3D(dem, p.coord[0], p.coord[1], exaggeration, 0.02);
+      const ud = { kind: 'pass', lng: p.coord[0], lat: p.coord[1], label: p.label };
+      const top = this._pin(pos, 'pass', PIN_SCALE.pass, ud);
+      this._registerLabel(top, p.label, 'pass', p.coord);
     }
   }
 
@@ -146,19 +146,10 @@ export class China3DOverlayManager {
       if (!Array.isArray(m.coord)) continue;
       const isActive = m.year === app.year;
       if (!isActive && Math.abs(m.year - app.year) > 35) continue;
-      const pos = geoToWorld3D(dem, m.coord[0], m.coord[1], exaggeration, isActive ? 0.95 : 0.45);
-      const geom = new THREE.OctahedronGeometry(isActive ? 0.34 : 0.2, 0);
-      const mat = new THREE.MeshStandardMaterial({
-        color: isActive ? 0xd46b18 : 0x9c542e,
-        emissive: isActive ? 0x6b2c06 : 0x1a0b04,
-        roughness: 0.28,
-      });
-      const mesh = new THREE.Mesh(geom, mat);
-      mesh.position.copy(pos);
-      mesh.userData = { kind: 'milestone', milestone: m, dynasty, lng: m.coord[0], lat: m.coord[1] };
-      this.markerGroup.add(mesh);
-      this.interactiveMeshes.push(mesh);
-      if (isActive) this.pulseTargets.push(mesh);
+      const pos = geoToWorld3D(dem, m.coord[0], m.coord[1], exaggeration, 0.02);
+      const ud = { kind: 'milestone', milestone: m, dynasty, lng: m.coord[0], lat: m.coord[1] };
+      const halo = { color: PIN_COLORS.warn, size: isActive ? 2.0 : 1.4, phase: (m.year % 7) / 7 };
+      this._pin(pos, isActive ? 'milestone-active' : 'milestone', PIN_SCALE.milestone, ud, this.markerGroup, halo);
     }
   }
 
@@ -200,8 +191,8 @@ export class China3DOverlayManager {
       const isCurrentLeg = activeIdx === i + 1 || (activeIdx < 0 && i === 0);
       const tube = new THREE.TubeGeometry(curve, 32, isCurrentLeg ? 0.14 : 0.08, 8, false);
       const mat = new THREE.MeshStandardMaterial({
-        color: isCurrentLeg ? 0xc22f1d : 0x8f4d38,
-        emissive: isCurrentLeg ? 0x5c1208 : 0x1a0804,
+        color: isCurrentLeg ? 0x1d5c38 : 0x79817b,
+        emissive: isCurrentLeg ? 0x0f2a1b : 0x000000,
         transparent: true,
         opacity: isCurrentLeg ? 0.96 : 0.68,
         roughness: 0.3,
@@ -211,7 +202,7 @@ export class China3DOverlayManager {
         this.activeArcCurve = curve;
         const spark = new THREE.Mesh(
           new THREE.SphereGeometry(0.24, 12, 12),
-          new THREE.MeshBasicMaterial({ color: 0xffe5b4 })
+          new THREE.MeshBasicMaterial({ color: 0xd4ec8e })
         );
         this.journeyGroup.add(spark);
         this.travelSpark = spark;
@@ -220,51 +211,25 @@ export class China3DOverlayManager {
 
     for (const st of stops) {
       const isCur = st.idx === activeIdx;
-      const pos = geoToWorld3D(dem, st.coord[0], st.coord[1], exaggeration, isCur ? 0.85 : 0.45);
-      const sphere = new THREE.Mesh(
-        new THREE.SphereGeometry(isCur ? 0.34 : 0.22, 14, 14),
-        new THREE.MeshStandardMaterial({
-          color: isCur ? 0xc22f1d : 0x1f2428,
-          emissive: isCur ? 0x55120a : 0x000000,
-        })
-      );
-      sphere.position.copy(pos);
-      sphere.userData = {
-        kind: isPerson ? 'person-stop' : 'route-stop',
-        stopIdx: st.idx,
-        lng: st.coord[0],
-        lat: st.coord[1],
-      };
-      this.journeyGroup.add(sphere);
-      this.interactiveMeshes.push(sphere);
-      this._registerLabel(pos, st.label, isCur ? 'route-active' : 'route', st.coord);
+      const pos = geoToWorld3D(dem, st.coord[0], st.coord[1], exaggeration, 0.02);
+      const ud = { kind: isPerson ? 'person-stop' : 'route-stop', stopIdx: st.idx, lng: st.coord[0], lat: st.coord[1] };
+      const halo = isCur ? { color: PIN_COLORS.green, size: 1.9 } : null;
+      const top = this._pin(pos, isCur ? 'stop-active' : 'stop', PIN_SCALE.stop, ud, this.journeyGroup, halo);
+      this._registerLabel(top, st.label, isCur ? 'route-active' : 'route', st.coord);
     }
   }
 
   _buildPins(app, dem, exaggeration) {
     if (Array.isArray(app.activeTrace) && app.activeTrace.length === 2) {
       const [lng, lat] = app.activeTrace;
-      const pos = geoToWorld3D(dem, lng, lat, exaggeration, 1.15);
-      const pin = new THREE.Mesh(
-        new THREE.ConeGeometry(0.35, 1.3, 14),
-        new THREE.MeshStandardMaterial({ color: 0xb53826, emissive: 0x451008, roughness: 0.28 })
-      );
-      pin.position.copy(pos);
-      pin.rotation.x = Math.PI;
-      this.pinGroup.add(pin);
-      this.pulseTargets.push(pin);
+      const pos = geoToWorld3D(dem, lng, lat, exaggeration, 0.02);
+      this._pin(pos, 'trace', PIN_SCALE.trace, null, this.pinGroup, { color: PIN_COLORS.green, size: 2.4 });
     }
 
     const q = app.challenge;
     if (q && Array.isArray(q.pendingGuess)) {
-      const pos = stageToWorld3D(dem, q.pendingGuess[0], q.pendingGuess[1], exaggeration, 0.9);
-      const guessPin = new THREE.Mesh(
-        new THREE.ConeGeometry(0.36, 1.2, 14),
-        new THREE.MeshStandardMaterial({ color: 0xc22f1d, emissive: 0x4d1109 })
-      );
-      guessPin.position.copy(pos);
-      guessPin.rotation.x = Math.PI;
-      this.pinGroup.add(guessPin);
+      const ground = stageToWorld3D(dem, q.pendingGuess[0], q.pendingGuess[1], exaggeration, 0.02);
+      const pos = this._pin(ground, 'guess', PIN_SCALE.trace, null, this.pinGroup, { color: PIN_COLORS.warn, size: 2.0 });
       this._registerLabel(pos, '点击此处确认落针', 'quiz-confirm', null, () => {
         if (app.challenge && Array.isArray(app.challenge.pendingGuess)) {
           app._evaluateLocateClick(app.challenge.pendingGuess[0], app.challenge.pendingGuess[1]);
@@ -272,13 +237,8 @@ export class China3DOverlayManager {
       });
     } else if (q && q.answered && q.deck[q.index]) {
       const ansCoord = q.deck[q.index].settlement.coord;
-      const ansPos = geoToWorld3D(dem, ansCoord[0], ansCoord[1], exaggeration, 1.0);
-      const ansPin = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.18, 0.34, 1.4, 12),
-        new THREE.MeshStandardMaterial({ color: 0x1d5c38, emissive: 0x0b2918 })
-      );
-      ansPin.position.copy(ansPos);
-      this.pinGroup.add(ansPin);
+      const ansGround = geoToWorld3D(dem, ansCoord[0], ansCoord[1], exaggeration, 0.02);
+      const ansPos = this._pin(ansGround, 'answer', PIN_SCALE.trace, null, this.pinGroup, { color: PIN_COLORS.green, size: 2.4 });
       const nextLabel = q.index + 1 >= q.deck.length ? '查看成绩 ›' : '下一题 ›';
       this._registerLabel(ansPos, `${q.deck[q.index].settlement.ancient} · ${nextLabel}`, 'quiz-next', ansCoord, () => {
         const nextBtn = document.getElementById('act-next-round');
@@ -309,6 +269,7 @@ export class China3DOverlayManager {
       const s = 1 + 0.14 * Math.sin(elapsedSec * 4.2);
       mesh.scale.set(s, s, s);
     }
+    for (const h of this.haloTargets) animateHalo(h.ring, elapsedSec, h.phase);
     if (this.activeArcCurve && this.travelSpark) {
       const t = (elapsedSec * 0.36) % 1;
       this.travelSpark.position.copy(this.activeArcCurve.getPoint(t));

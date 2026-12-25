@@ -1,0 +1,184 @@
+/* ==========================================================================
+   China workspace skin: re-themes the vendored Jiangshan atlas to the
+   YaYaExplore forest system and mirrors the world layout (list panel on the
+   left, map on the right). Loaded after vendor/jiangshan/css/style.css.
+   --vermilion stays red-family because the statutory border uses it.
+   ========================================================================== */
+
+#china-workspace {
+  --bg-parchment: #f6f6f3;
+  --bg-parchment-alt: #efefea;
+  --water-fill: #dbe7ea;
+  --text-main: #18201b;
+  --text-secondary: #444d47;
+  --text-muted: #79817b;
+  --vermilion: #b23a2e;
+  --amber-gold: #b5651d;
+  --hairline: #e5e5df;
+  --card-shadow: 0 16px 48px rgba(16, 24, 20, 0.16);
+  --corner-radius: 16px;
+  --serif-stack: var(--font);
+  --sans-stack: var(--font);
+  --calligraphy-stack: var(--font);
+  --dynasty-accent: #1d5c38;
+  background: #ffffff;
+  font-family: var(--font);
+}
+
+#china-workspace #atlas-shell { height: 100%; }
+
+#china-workspace #nav-bar {
+  background: #ffffff;
+  backdrop-filter: none;
+  border-bottom: 1px solid var(--line);
+  padding: 10px 24px;
+}
+
+#china-workspace .home-link,
+#china-workspace .seal-mark {
+  font-family: var(--font);
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--ink);
+  letter-spacing: -0.01em;
+}
+
+#china-workspace .subtitle-mark { color: var(--ink-3); font-size: 13px; }
+
+#china-workspace .action-btn.subtle {
+  height: 36px;
+  background: #ffffff;
+  border-color: var(--line-strong);
+  color: var(--ink-2);
+  font-weight: 500;
+}
+
+#china-workspace .action-btn.subtle:hover { border-color: var(--ink-2); color: var(--ink); }
+#china-workspace .action-btn.subtle.is-active,
+#china-workspace .action-btn.subtle[aria-expanded="true"] {
+  background: var(--brand-deep);
+  border-color: var(--brand-deep);
+  color: #ffffff;
+}
+
+#china-workspace .action-btn.accent { background: var(--brand); border-color: var(--brand); color: #ffffff; }
+
+@media (min-width: 901px) {
+  #china-workspace #workspace-body { grid-template-columns: 420px minmax(0, 1fr); }
+  #china-workspace #chronicle-pane { order: -1; border-right: 1px solid var(--line); }
+  #china-workspace #viewport-frame { border-right: 0; }
+  #china-workspace #workspace-body.is-pane-collapsed { grid-template-columns: 0 minmax(0, 1fr); }
+  #china-workspace #act-toggle-pane {
+    right: auto;
+    left: 0;
+    border: 1px solid var(--line-strong);
+    border-left: 0;
+    border-radius: 0 10px 10px 0;
+    background: #ffffff;
+    box-shadow: var(--shadow-sm);
+  }
+  #china-workspace #act-toggle-pane .tp-arrow { transform: scaleX(-1); color: var(--brand); }
+  #china-workspace #workspace-body.is-pane-collapsed #act-toggle-pane .tp-arrow { transform: none; }
+}
+
+#china-workspace #chronicle-pane {
+  background: #ffffff;
+  padding: 20px 24px;
+  gap: 16px;
+}
+
+#china-workspace .dynasty-title-row { border-bottom: 0; padding-bottom: 0; }
+#china-workspace #dynasty-title { font-family: var(--font); font-size: 26px; font-weight: 800; color: var(--ink); }
+#china-workspace .span-label,
+#china-workspace #dynasty-span { font-family: var(--mono); font-size: 13px; color: var(--ink-3); }
+#china-workspace .seat-tag {
+  border-radius: 999px;
+  background: var(--brand-tint);
+  color: var(--brand);
+  border: 0;
+  font-weight: 600;
+}
+#china-workspace .dynasty-desc { font-size: 14px; line-height: 1.75; color: var(--ink-2); }
+#china-workspace .milestone-section h3 { font-size: 16px; font-weight: 800; color: var(--ink); }
+
+#china-workspace #milestone-list li {
+  border-radius: var(--r);
+  background: #ffffff;
+  border: 1px solid var(--line);
+}
+#china-workspace #milestone-list li:hover { background: var(--bg-soft); border-color: var(--line-strong); }
+#china-workspace #milestone-list li.is-active,
+#china-workspace #milestone-list li.active { background: var(--brand-tint); border-color: var(--brand); }
+#china-workspace #milestone-list .ev-yr,
+#china-workspace #milestone-list .year-label { color: var(--brand); font-family: var(--mono); }
+#china-workspace .disclaimer-box { color: var(--ink-3); }
+
+#china-workspace .search-input-wrap {
+  height: 44px;
+  background: #ffffff;
+  border: 1px solid var(--line-strong);
+  box-shadow: var(--shadow);
+}
+#china-workspace .search-input-wrap:focus-within {
+  background: #ffffff;
+  border-color: var(--brand);
+  box-shadow: 0 0 0 3px var(--brand-tint), var(--shadow);
+}
+#china-workspace #inp-map-search { font-size: 14px; }
+
+#china-workspace #genealogy-card,
+#china-workspace #milestone-balloon,
+#china-workspace #journey-card,
+#china-workspace #challenge-card {
+  background: #ffffff;
+  border: 0;
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-lg);
+}
+
+#china-workspace #map-key,
+#china-workspace #start-guide {
+  background: rgba(255, 255, 255, 0.96);
+  border: 0;
+  box-shadow: var(--shadow);
+}
+#china-workspace #map-key { border-radius: var(--r-lg); }
+
+#china-workspace .canvas-reset-btn {
+  background: #ffffff;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  box-shadow: var(--shadow-sm);
+}
+
+#china-workspace #scrubber-dock {
+  background: #ffffff;
+  border-top: 1px solid var(--line);
+}
+#china-workspace .round-btn {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: #ffffff;
+  box-shadow: none;
+}
+#china-workspace .round-btn:hover { background: var(--brand-hover); color: #ffffff; }
+#china-workspace .play-speed-btn { border-radius: 999px; border-color: var(--line-strong); background: #ffffff; }
+#china-workspace .year-stepper { border-radius: 999px; border-color: var(--line-strong); }
+#china-workspace .step-nav-btn { border-radius: 999px; background: var(--bg-soft); }
+#china-workspace #scrubber-Bubble { background: var(--brand-deep); color: #ffffff; border-radius: 999px; }
+#china-workspace #scrubber-handle { background: var(--brand-deep); box-shadow: 0 0 0 2px #ffffff; }
+
+#china-workspace #map-search-box.is-docked {
+  position: sticky;
+  top: -20px;
+  left: auto;
+  width: auto;
+  margin: -20px -24px 0;
+  padding: 20px 24px 12px;
+  background: #ffffff;
+  z-index: 12;
+  flex: none;
+}
+#china-workspace #map-search-box.is-docked:focus-within,
+#china-workspace #map-search-box.is-docked:has(#map-search-results:not(.is-hidden)) { width: auto; }
+#china-workspace #map-search-box.is-docked .search-input-wrap { box-shadow: none; }

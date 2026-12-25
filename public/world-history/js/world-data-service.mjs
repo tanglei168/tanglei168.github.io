@@ -1,24 +1,24 @@
 // World Atlas Data Service: deep-time/prehistory/5000-yr chronology, 60-snapshot loader,
 // 100% Chinese lexicon & academic lore/persons hydration, spatial point-in-polygon genealogy, and China sync.
 
-import { WORLD_CITIES, isCityVisibleAtYear } from './world-cities-data.mjs?v=20261225';
-import { WORLD_DINOSAURS, dinosaursForYear } from './world-dino-catalog.mjs?v=20261225';
+import { WORLD_CITIES, isCityVisibleAtYear } from './world-cities-data.mjs?v=20261226';
+import { WORLD_DINOSAURS, dinosaursForYear } from './world-dino-catalog.mjs?v=20261226';
 import {
   WORLD_ERAS,
   findWorldEra,
   getLandmarkEvents,
   setWorldLoreBundle,
-} from './world-eras-data.mjs?v=20261225';
-import { setWorldPersonsBundle } from './world-journeys-data.mjs?v=20261225';
-import { WORLD_PASSES } from './world-passes-corridors.mjs?v=20261225';
+} from './world-eras-data.mjs?v=20261226';
+import { setWorldPersonsBundle } from './world-journeys-data.mjs?v=20261226';
+import { WORLD_PASSES } from './world-passes-corridors.mjs?v=20261226';
 import {
   POLITY_LABEL_ANCHORS,
   WORLD_REGIONS,
   setPolityLexicon,
   setPolitySearchIndex,
   translatePolityName,
-} from './world-polity-names.mjs?v=20261225';
-import { CHINA_SOVEREIGN_ISLANDS } from './world-sovereign-islands.mjs?v=20261225';
+} from './world-polity-names.mjs?v=20261226';
+import { CHINA_SOVEREIGN_ISLANDS } from './world-sovereign-islands.mjs?v=20261226';
 import {
   formatWorldYear,
   greatCircleKm,
@@ -27,7 +27,7 @@ import {
   polityTint,
   regionForCoord,
   resolveChinaSyncInfo,
-} from './world-geo-utils.mjs?v=20261225';
+} from './world-geo-utils.mjs?v=20261226';
 
 export {
   formatWorldYear,

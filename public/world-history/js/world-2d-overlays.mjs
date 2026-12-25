@@ -1,12 +1,12 @@
 // D3 2D overlay renderers for World Atlas: corridors, straits, era-aware cities, milestones,
 // Mesozoic dinosaurs, statutory Chinese sovereign islands, journeys, pins, and collision-free labels.
 
-import { WORLD_CITIES, cityDisplayNameForYear, isCityVisibleAtYear } from './world-cities-data.mjs?v=20261225';
-import { dinosaursForYear } from './world-dino-catalog.mjs?v=20261225';
-import { WORLD_CORRIDORS, WORLD_PASSES } from './world-passes-corridors.mjs?v=20261225';
-import { MODERN_COUNTRY_LABELS } from './world-polity-names.mjs?v=20261225';
-import { CHINA_SOVEREIGN_ISLANDS } from './world-sovereign-islands.mjs?v=20261225';
-import { formatWorldYear } from './world-data-service.mjs?v=20261225';
+import { WORLD_CITIES, cityDisplayNameForYear, isCityVisibleAtYear } from './world-cities-data.mjs?v=20261226';
+import { dinosaursForYear } from './world-dino-catalog.mjs?v=20261226';
+import { WORLD_CORRIDORS, WORLD_PASSES } from './world-passes-corridors.mjs?v=20261226';
+import { MODERN_COUNTRY_LABELS } from './world-polity-names.mjs?v=20261226';
+import { CHINA_SOVEREIGN_ISLANDS } from './world-sovereign-islands.mjs?v=20261226';
+import { formatWorldYear } from './world-data-service.mjs?v=20261226';
 
 export function render2DCorridorsAndPasses(stage, year, visible, inQuiz) {
   stage.corridorGroup.selectAll('*').remove();
@@ -104,8 +104,8 @@ export function render2DDinosaursAndSovereignIslands(stage, year, showStatutoryC
       });
     ig.append('circle').attr('r', 2.6);
     ig.append('text')
-      .attr('dx', (d) => (d.id === 'diaoyu_dao' ? -8 : d.id === 'chiwei_yu' ? 10 : d.id === 'zhongsha_qundao' ? -10 : 0))
-      .attr('dy', (d) => (d.id === 'chiwei_yu' ? 11 : d.id === 'huangyan_dao' ? 11 : -6))
+      .attr('dx', (d) => (d.key === 'diaoyu_island' ? -8 : d.key === 'chiwei_islet' ? 10 : d.key === 'zhongsha_islands' ? -10 : 0))
+      .attr('dy', (d) => (d.key === 'chiwei_islet' ? 11 : d.key === 'huangyan_island' ? 11 : -6))
       .text((d) => d.nameZh);
     ig.append('title').text((d) => `${d.nameZh} · ${d.groupZh}`);
   }

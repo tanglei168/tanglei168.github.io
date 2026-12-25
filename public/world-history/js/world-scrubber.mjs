@@ -1,12 +1,12 @@
 // 15-Era Piecewise Nonlinear Scrubber Dock with 4 Macro-Epoch Quick Lenses
 // (全时空 2.3亿年 / 恐龙中生代 / 人类史前7万年 / 世界文明5000年), Transport Playback, and Toolbar Bindings.
 
-import { WORLD_ERAS, findWorldEra } from './world-eras-data.mjs?v=20261225';
+import { WORLD_ERAS, findWorldEra } from './world-eras-data.mjs?v=20261226';
 import {
   formatWorldYear,
   normalizeWorldYear,
   resolveChinaSyncInfo,
-} from './world-data-service.mjs?v=20261225';
+} from './world-data-service.mjs?v=20261226';
 
 const PLAY_SPEEDS = [1, 2, 0.5, 0.25];
 

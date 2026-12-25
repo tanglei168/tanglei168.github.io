@@ -1,182 +1,365 @@
-// Clade-specific anatomical profiles and 3D morphological ornaments (dorsal plates, neural sails,
-// horns/frills, duckbill crests, feather plumes, and serrated teeth) for Three.js dinosaur meshes.
+// Clade body plans for the procedural dinosaur sculptures (all values are fractions of body length L,
+// hip at x = 0, ground at y = 0). spine rows: [x, y, halfWidth, up, down] from tail tip to head joint.
+// Limb rows: [x, y, radius] from hip/shoulder to the ground contact; z: [proximal, distal] half spread.
 
-export const CLADE_PROFILES = Object.freeze({
-  sauropod: { quad: true, hipH: 0.34, torsoL: 0.24, torsoR: 0.11, neckSegs: 8, neckAng: 0.44, neckL: 0.47, tailL: 0.36 },
-  brachiosaur: { quad: true, hipH: 0.41, shoulderBoost: 1.24, torsoL: 0.24, torsoR: 0.115, neckSegs: 8, neckAng: 0.98, neckL: 0.42, tailL: 0.24 },
-  prosauropod: { quad: false, hipH: 0.33, torsoL: 0.28, torsoR: 0.105, neckSegs: 5, neckAng: 0.62, neckL: 0.25, tailL: 0.42, armScale: 0.95 },
-  stegosaur: { quad: true, hipH: 0.37, shoulderBoost: 0.74, torsoL: 0.34, torsoR: 0.145, neckSegs: 4, neckAng: -0.08, neckL: 0.17, tailL: 0.38 },
-  ceratopsian: { quad: true, hipH: 0.33, shoulderBoost: 0.92, torsoL: 0.34, torsoR: 0.15, neckSegs: 3, neckAng: 0.05, neckL: 0.11, tailL: 0.28 },
-  hadrosaur: { quad: false, hipH: 0.38, torsoL: 0.32, torsoR: 0.13, neckSegs: 4, neckAng: 0.58, neckL: 0.19, tailL: 0.41, armScale: 0.95 },
-  spinosaur: { quad: false, hipH: 0.31, torsoL: 0.32, torsoR: 0.11, neckSegs: 4, neckAng: 0.36, neckL: 0.18, tailL: 0.44, armScale: 1.0 },
-  tyrannosaur: { quad: false, hipH: 0.36, torsoL: 0.31, torsoR: 0.125, neckSegs: 3, neckAng: 0.46, neckL: 0.14, tailL: 0.44, armScale: 0.42 },
-  theropod: { quad: false, hipH: 0.35, torsoL: 0.3, torsoR: 0.115, neckSegs: 4, neckAng: 0.48, neckL: 0.16, tailL: 0.44, armScale: 0.78 },
-  feathered_theropod: { quad: false, hipH: 0.35, torsoL: 0.29, torsoR: 0.105, neckSegs: 4, neckAng: 0.56, neckL: 0.18, tailL: 0.45, armScale: 0.95 },
-  basal_saurischian: { quad: false, hipH: 0.39, torsoL: 0.28, torsoR: 0.095, neckSegs: 4, neckAng: 0.55, neckL: 0.2, tailL: 0.46, armScale: 0.85 },
-});
+const THEROPOD_SPINE = [
+  [-0.56, 0.215, 0.003, 0.003, 0.003],
+  [-0.48, 0.235, 0.009, 0.01, 0.01],
+  [-0.38, 0.258, 0.016, 0.019, 0.021],
+  [-0.27, 0.28, 0.025, 0.029, 0.033],
+  [-0.15, 0.298, 0.036, 0.04, 0.047],
+  [-0.05, 0.31, 0.047, 0.048, 0.06],
+  [0.03, 0.312, 0.056, 0.052, 0.078],
+  [0.11, 0.308, 0.06, 0.052, 0.09],
+  [0.18, 0.312, 0.052, 0.048, 0.08],
+  [0.225, 0.33, 0.036, 0.036, 0.052],
+  [0.26, 0.358, 0.027, 0.028, 0.034],
+  [0.285, 0.382, 0.024, 0.026, 0.028],
+  [0.3, 0.392, 0.024, 0.026, 0.027],
+];
 
-export function addMeshPart(THREE, parent, geo, mat, pos, rot = [0, 0, 0], scale = [1, 1, 1]) {
-  const mesh = new THREE.Mesh(geo, mat);
-  mesh.position.set(pos[0], pos[1], pos[2]);
-  mesh.rotation.set(rot[0], rot[1], rot[2]);
-  mesh.scale.set(scale[0], scale[1], scale[2]);
-  mesh.castShadow = true;
-  mesh.receiveShadow = true;
-  parent.add(mesh);
-  return mesh;
+const THEROPOD_LEG = [
+  [-0.005, 0.29, 0.064],
+  [0.03, 0.235, 0.052],
+  [0.06, 0.175, 0.028],
+  [0.035, 0.125, 0.021],
+  [-0.015, 0.072, 0.014],
+  [0.0, 0.035, 0.012],
+  [0.015, 0.014, 0.011],
+];
+
+function scaleRows(rows, sx, sw) {
+  return rows.map((r) => r.map((v, i) => (i === 0 ? v * sx : i >= 2 ? v * sw : v)));
 }
 
-export function decorateCladeFeatures(THREE, dino, mats, refs, L) {
-  const clade = dino?.clade;
-  const { root, torsoGroup, headGroup, tailGroup, neckPts, tailPts, shoulderX, shoulderY, hipY } = refs;
+export const CLADE_PROFILES = Object.freeze({
+  theropod: {
+    quad: false,
+    spine: THEROPOD_SPINE,
+    hind: THEROPOD_LEG,
+    hindZ: [0.042, 0.034],
+    foot: { kind: 'bird', len: 0.05, r: 0.009 },
+    arm: [[0.175, 0.272, 0.018], [0.168, 0.248, 0.015], [0.162, 0.224, 0.011], [0.178, 0.206, 0.009], [0.192, 0.198, 0.008]],
+    armZ: [0.052, 0.056],
+    hand: { kind: 'claw3', len: 0.026, r: 0.005 },
+    head: { type: 'theropod', len: 0.085, pitch: -0.2 },
+    neckX0: 0.21,
+    stripes: 0.4,
+    stripeFreq: 16,
+    teeth: true,
+  },
+  tyrannosaur: {
+    quad: false,
+    spine: [
+      [-0.52, 0.22, 0.004, 0.004, 0.004],
+      [-0.44, 0.25, 0.012, 0.013, 0.014],
+      [-0.34, 0.278, 0.022, 0.026, 0.029],
+      [-0.23, 0.302, 0.034, 0.039, 0.045],
+      [-0.11, 0.32, 0.048, 0.05, 0.062],
+      [-0.02, 0.33, 0.06, 0.057, 0.08],
+      [0.06, 0.33, 0.07, 0.06, 0.1],
+      [0.13, 0.33, 0.072, 0.058, 0.11],
+      [0.19, 0.335, 0.062, 0.052, 0.095],
+      [0.235, 0.35, 0.046, 0.042, 0.065],
+      [0.265, 0.37, 0.04, 0.038, 0.048],
+      [0.285, 0.385, 0.038, 0.037, 0.044],
+    ],
+    hind: [
+      [-0.01, 0.31, 0.078],
+      [0.03, 0.25, 0.062],
+      [0.06, 0.185, 0.034],
+      [0.035, 0.13, 0.025],
+      [-0.015, 0.075, 0.016],
+      [0.0, 0.035, 0.014],
+      [0.015, 0.015, 0.013],
+    ],
+    hindZ: [0.052, 0.044],
+    foot: { kind: 'bird', len: 0.05, r: 0.011 },
+    arm: [[0.19, 0.27, 0.012], [0.192, 0.248, 0.009], [0.205, 0.232, 0.007], [0.215, 0.226, 0.006]],
+    armZ: [0.064, 0.07],
+    hand: { kind: 'claw2', len: 0.018, r: 0.004 },
+    head: { type: 'tyrannosaur', len: 0.12, pitch: -0.14 },
+    neckX0: 0.22,
+    stripes: 0.3,
+    stripeFreq: 13,
+    teeth: true,
+  },
+  feathered_theropod: {
+    quad: false,
+    spine: scaleRows(THEROPOD_SPINE, 1, 1.08),
+    hind: scaleRows(THEROPOD_LEG, 1, 1.05),
+    hindZ: [0.045, 0.036],
+    foot: { kind: 'bird', len: 0.05, r: 0.01 },
+    arm: [[0.175, 0.272, 0.016], [0.162, 0.245, 0.013], [0.158, 0.218, 0.01], [0.176, 0.2, 0.008], [0.19, 0.192, 0.007]],
+    armZ: [0.054, 0.058],
+    hand: { kind: 'claw3', len: 0.032, r: 0.005 },
+    head: { type: 'tyrannosaur', len: 0.1, pitch: -0.18, crest: true },
+    neckX0: 0.21,
+    stripes: 0.12,
+    stripeFreq: 10,
+    teeth: true,
+    feathers: { count: 4600, len: 0.024, width: 0.0024 },
+    companion: 'sinosauropteryx',
+  },
+  compsognathid: {
+    quad: false,
+    spine: [
+      [-0.66, 0.17, 0.003, 0.003, 0.003],
+      [-0.55, 0.19, 0.008, 0.008, 0.008],
+      [-0.42, 0.205, 0.013, 0.014, 0.015],
+      [-0.28, 0.215, 0.019, 0.021, 0.023],
+      [-0.14, 0.222, 0.026, 0.028, 0.032],
+      [-0.04, 0.226, 0.034, 0.034, 0.042],
+      [0.04, 0.226, 0.042, 0.04, 0.06],
+      [0.1, 0.228, 0.04, 0.038, 0.058],
+      [0.15, 0.24, 0.028, 0.03, 0.038],
+      [0.19, 0.265, 0.018, 0.019, 0.02],
+      [0.22, 0.29, 0.016, 0.017, 0.017],
+      [0.24, 0.3, 0.016, 0.017, 0.017],
+    ],
+    hind: [[0, 0.215, 0.034], [0.025, 0.17, 0.028], [0.05, 0.125, 0.015], [0.03, 0.09, 0.012], [-0.01, 0.05, 0.008], [0.0, 0.025, 0.007], [0.012, 0.009, 0.006]],
+    hindZ: [0.03, 0.025],
+    foot: { kind: 'bird', len: 0.045, r: 0.006 },
+    arm: [[0.11, 0.2, 0.01], [0.1, 0.17, 0.008], [0.12, 0.15, 0.006], [0.135, 0.14, 0.005]],
+    armZ: [0.036, 0.04],
+    hand: { kind: 'claw2', len: 0.025, r: 0.004 },
+    head: { type: 'theropod', len: 0.1, pitch: -0.22, mask: true },
+    neckX0: 0.15,
+    stripes: 0,
+    teeth: true,
+    ringTail: { x0: -0.12, len: 0.05 },
+    feathers: { count: 3000, len: 0.026, width: 0.0035 },
+    palette: { primary: 0x8a4a2a, accent: 0xc98a52, belly: 0xefe6d6 },
+  },
+  sauropod: {
+    quad: true,
+    spine: [
+      [-0.41, 0.05, 0.003, 0.003, 0.003],
+      [-0.34, 0.075, 0.007, 0.007, 0.007],
+      [-0.26, 0.11, 0.013, 0.014, 0.015],
+      [-0.17, 0.145, 0.024, 0.026, 0.028],
+      [-0.08, 0.172, 0.037, 0.038, 0.044],
+      [0.0, 0.188, 0.05, 0.045, 0.058],
+      [0.07, 0.192, 0.06, 0.048, 0.078],
+      [0.13, 0.194, 0.058, 0.048, 0.078],
+      [0.185, 0.2, 0.046, 0.044, 0.062],
+      [0.225, 0.22, 0.03, 0.032, 0.04],
+      [0.28, 0.252, 0.021, 0.023, 0.026],
+      [0.35, 0.29, 0.016, 0.017, 0.018],
+      [0.43, 0.322, 0.013, 0.014, 0.014],
+      [0.5, 0.343, 0.011, 0.012, 0.012],
+      [0.545, 0.35, 0.011, 0.012, 0.011],
+    ],
+    hind: [[0.0, 0.175, 0.042], [0.008, 0.13, 0.034], [0.014, 0.095, 0.024], [0.008, 0.06, 0.02], [0.004, 0.025, 0.019], [0.006, 0.0, 0.022]],
+    hindZ: [0.037, 0.037],
+    foot: { kind: 'pad', claws: 3 },
+    fore: [[0.175, 0.175, 0.034], [0.17, 0.135, 0.026], [0.165, 0.1, 0.019], [0.17, 0.06, 0.016], [0.172, 0.025, 0.015], [0.174, 0.0, 0.017]],
+    foreZ: [0.036, 0.037],
+    hand: { kind: 'pad', claws: 1 },
+    head: { type: 'sauropod', len: 0.03, pitch: -0.3 },
+    neckX0: 0.2,
+    stripes: 0.22,
+    stripeFreq: 22,
+    motion: { neckAmpY: 0.012, neckAmpZ: 0.02 },
+  },
+  brachiosaur: {
+    quad: true,
+    spine: [
+      [-0.34, 0.1, 0.003, 0.003, 0.003],
+      [-0.28, 0.125, 0.008, 0.008, 0.008],
+      [-0.2, 0.16, 0.017, 0.018, 0.02],
+      [-0.11, 0.195, 0.03, 0.032, 0.036],
+      [-0.03, 0.222, 0.042, 0.04, 0.05],
+      [0.04, 0.24, 0.05, 0.045, 0.065],
+      [0.11, 0.262, 0.054, 0.048, 0.072],
+      [0.17, 0.288, 0.05, 0.046, 0.066],
+      [0.215, 0.315, 0.036, 0.036, 0.046],
+      [0.245, 0.36, 0.03, 0.03, 0.034],
+      [0.27, 0.42, 0.022, 0.023, 0.025],
+      [0.29, 0.48, 0.016, 0.017, 0.017],
+      [0.305, 0.52, 0.012, 0.013, 0.012],
+      [0.315, 0.535, 0.012, 0.012, 0.011],
+    ],
+    hind: [[0, 0.22, 0.04], [0.01, 0.17, 0.032], [0.014, 0.125, 0.024], [0.008, 0.08, 0.02], [0.004, 0.035, 0.018], [0.006, 0.0, 0.021]],
+    hindZ: [0.035, 0.035],
+    foot: { kind: 'pad', claws: 3 },
+    fore: [[0.18, 0.27, 0.036], [0.172, 0.21, 0.027], [0.168, 0.155, 0.02], [0.172, 0.1, 0.017], [0.174, 0.04, 0.015], [0.176, 0.0, 0.017]],
+    foreZ: [0.037, 0.037],
+    hand: { kind: 'pad', claws: 1 },
+    head: { type: 'brachiosaur', len: 0.036, pitch: -0.15 },
+    neckX0: 0.22,
+    stripes: 0.15,
+    stripeFreq: 20,
+    motion: { neckAmpY: 0.006, neckAmpZ: 0.014 },
+  },
+  prosauropod: {
+    quad: false,
+    spine: [
+      [-0.58, 0.12, 0.003, 0.003, 0.003],
+      [-0.48, 0.155, 0.009, 0.01, 0.01],
+      [-0.36, 0.195, 0.017, 0.019, 0.02],
+      [-0.23, 0.228, 0.027, 0.03, 0.033],
+      [-0.11, 0.248, 0.038, 0.04, 0.048],
+      [-0.02, 0.256, 0.046, 0.046, 0.06],
+      [0.06, 0.256, 0.052, 0.048, 0.075],
+      [0.13, 0.255, 0.05, 0.046, 0.072],
+      [0.18, 0.262, 0.038, 0.038, 0.05],
+      [0.22, 0.282, 0.024, 0.025, 0.028],
+      [0.27, 0.31, 0.018, 0.019, 0.02],
+      [0.315, 0.332, 0.015, 0.016, 0.016],
+      [0.345, 0.34, 0.015, 0.016, 0.015],
+    ],
+    hind: [[-0.005, 0.24, 0.04], [0.02, 0.19, 0.034], [0.045, 0.14, 0.02], [0.025, 0.1, 0.016], [-0.01, 0.055, 0.011], [0.0, 0.028, 0.01], [0.015, 0.011, 0.009]],
+    hindZ: [0.036, 0.031],
+    foot: { kind: 'bird', len: 0.045, r: 0.008 },
+    arm: [[0.16, 0.22, 0.017], [0.152, 0.19, 0.014], [0.146, 0.16, 0.011], [0.162, 0.14, 0.009], [0.178, 0.13, 0.008]],
+    armZ: [0.046, 0.05],
+    hand: { kind: 'thumb', len: 0.03, r: 0.005 },
+    head: { type: 'prosauropod', len: 0.05, pitch: -0.15 },
+    neckX0: 0.19,
+    stripes: 0.3,
+    stripeFreq: 18,
+  },
+  hadrosaur: {
+    quad: true,
+    spine: [
+      [-0.53, 0.19, 0.003, 0.004, 0.004],
+      [-0.44, 0.22, 0.008, 0.014, 0.016],
+      [-0.32, 0.252, 0.014, 0.026, 0.03],
+      [-0.19, 0.276, 0.024, 0.036, 0.044],
+      [-0.07, 0.29, 0.038, 0.044, 0.056],
+      [0.01, 0.293, 0.05, 0.048, 0.07],
+      [0.09, 0.282, 0.056, 0.048, 0.085],
+      [0.16, 0.26, 0.05, 0.044, 0.075],
+      [0.21, 0.24, 0.038, 0.036, 0.055],
+      [0.25, 0.245, 0.027, 0.03, 0.036],
+      [0.285, 0.268, 0.021, 0.024, 0.026],
+      [0.31, 0.29, 0.019, 0.021, 0.021],
+      [0.325, 0.3, 0.019, 0.021, 0.02],
+    ],
+    hind: [[0.0, 0.27, 0.046], [0.025, 0.215, 0.038], [0.05, 0.16, 0.022], [0.03, 0.115, 0.018], [-0.01, 0.065, 0.013], [0.0, 0.03, 0.012], [0.015, 0.011, 0.011]],
+    hindZ: [0.04, 0.034],
+    foot: { kind: 'hoof', len: 0.035, r: 0.009 },
+    fore: [[0.195, 0.2, 0.018], [0.185, 0.16, 0.014], [0.175, 0.12, 0.011], [0.185, 0.07, 0.009], [0.19, 0.03, 0.008], [0.195, 0.0, 0.009]],
+    foreZ: [0.04, 0.042],
+    hand: { kind: 'pad', claws: 3, hoof: true },
+    head: { type: 'hadrosaur', len: 0.1, pitch: -0.5 },
+    neckX0: 0.23,
+    stripes: 0.35,
+    stripeFreq: 15,
+  },
+  stegosaur: {
+    quad: true,
+    spine: [
+      [-0.5, 0.16, 0.004, 0.004, 0.004],
+      [-0.41, 0.205, 0.01, 0.011, 0.012],
+      [-0.3, 0.245, 0.02, 0.022, 0.026],
+      [-0.17, 0.275, 0.034, 0.036, 0.046],
+      [-0.05, 0.29, 0.05, 0.048, 0.066],
+      [0.04, 0.285, 0.064, 0.055, 0.09],
+      [0.12, 0.26, 0.066, 0.052, 0.092],
+      [0.19, 0.22, 0.054, 0.045, 0.074],
+      [0.24, 0.185, 0.034, 0.032, 0.044],
+      [0.28, 0.155, 0.021, 0.022, 0.025],
+      [0.31, 0.135, 0.016, 0.017, 0.018],
+      [0.325, 0.128, 0.015, 0.016, 0.016],
+    ],
+    hind: [[0.0, 0.25, 0.045], [0.012, 0.19, 0.036], [0.022, 0.135, 0.024], [0.012, 0.085, 0.02], [0.004, 0.035, 0.018], [0.008, 0.0, 0.021]],
+    hindZ: [0.046, 0.043],
+    foot: { kind: 'pad', claws: 3 },
+    fore: [[0.19, 0.17, 0.03], [0.18, 0.13, 0.024], [0.172, 0.09, 0.018], [0.178, 0.05, 0.015], [0.182, 0.022, 0.014], [0.186, 0.0, 0.016]],
+    foreZ: [0.048, 0.05],
+    hand: { kind: 'pad', claws: 3, hoof: true },
+    head: { type: 'stegosaur', len: 0.05, pitch: -0.35 },
+    neckX0: 0.24,
+    stripes: 0.2,
+    stripeFreq: 14,
+    plates: true,
+  },
+  ceratopsian: {
+    quad: true,
+    spine: [
+      [-0.43, 0.13, 0.004, 0.004, 0.004],
+      [-0.35, 0.165, 0.011, 0.012, 0.013],
+      [-0.25, 0.205, 0.022, 0.024, 0.028],
+      [-0.13, 0.24, 0.038, 0.04, 0.05],
+      [-0.02, 0.258, 0.056, 0.05, 0.072],
+      [0.07, 0.258, 0.07, 0.056, 0.095],
+      [0.15, 0.248, 0.07, 0.054, 0.095],
+      [0.21, 0.232, 0.056, 0.048, 0.075],
+      [0.25, 0.215, 0.04, 0.04, 0.05],
+      [0.28, 0.2, 0.034, 0.036, 0.04],
+      [0.295, 0.195, 0.033, 0.035, 0.038],
+    ],
+    hind: [[0, 0.235, 0.05], [0.02, 0.18, 0.04], [0.035, 0.13, 0.026], [0.02, 0.085, 0.021], [0.004, 0.035, 0.018], [0.01, 0.0, 0.021]],
+    hindZ: [0.05, 0.047],
+    foot: { kind: 'pad', claws: 3, hoof: true },
+    fore: [[0.2, 0.18, 0.034], [0.185, 0.14, 0.027], [0.172, 0.1, 0.02], [0.18, 0.06, 0.016], [0.188, 0.022, 0.015], [0.195, 0.0, 0.017]],
+    foreZ: [0.055, 0.064],
+    hand: { kind: 'pad', claws: 3, hoof: true },
+    head: { type: 'ceratopsian', len: 0.2, pitch: -0.28 },
+    neckX0: 0.27,
+    stripes: 0.25,
+    stripeFreq: 12,
+  },
+  spinosaur: {
+    quad: false,
+    spine: [
+      [-0.52, 0.17, 0.003, 0.004, 0.004],
+      [-0.42, 0.195, 0.006, 0.014, 0.016],
+      [-0.3, 0.22, 0.011, 0.024, 0.026],
+      [-0.18, 0.24, 0.02, 0.032, 0.036],
+      [-0.07, 0.255, 0.034, 0.04, 0.048],
+      [0.01, 0.26, 0.044, 0.044, 0.06],
+      [0.09, 0.262, 0.048, 0.045, 0.072],
+      [0.16, 0.268, 0.044, 0.042, 0.066],
+      [0.21, 0.285, 0.03, 0.03, 0.04],
+      [0.25, 0.31, 0.022, 0.022, 0.026],
+      [0.28, 0.326, 0.019, 0.02, 0.021],
+      [0.295, 0.332, 0.019, 0.02, 0.02],
+    ],
+    hind: [[-0.005, 0.24, 0.045], [0.025, 0.195, 0.036], [0.05, 0.15, 0.021], [0.03, 0.11, 0.017], [-0.01, 0.06, 0.012], [0.0, 0.03, 0.011], [0.015, 0.011, 0.01]],
+    hindZ: [0.038, 0.034],
+    foot: { kind: 'bird', len: 0.045, r: 0.009 },
+    arm: [[0.17, 0.235, 0.016], [0.165, 0.2, 0.013], [0.16, 0.165, 0.01], [0.18, 0.14, 0.009], [0.2, 0.128, 0.008]],
+    armZ: [0.044, 0.048],
+    hand: { kind: 'claw3', len: 0.03, r: 0.006 },
+    head: { type: 'spinosaur', len: 0.13, pitch: -0.16 },
+    neckX0: 0.2,
+    stripes: 0.3,
+    stripeFreq: 12,
+    teeth: true,
+    sail: true,
+  },
+  basal_saurischian: {
+    quad: false,
+    spine: [
+      [-0.54, 0.22, 0.003, 0.003, 0.003],
+      [-0.44, 0.245, 0.008, 0.009, 0.009],
+      [-0.32, 0.268, 0.014, 0.016, 0.017],
+      [-0.2, 0.286, 0.022, 0.024, 0.027],
+      [-0.08, 0.298, 0.032, 0.033, 0.04],
+      [0.02, 0.302, 0.04, 0.038, 0.055],
+      [0.1, 0.3, 0.04, 0.036, 0.056],
+      [0.16, 0.31, 0.03, 0.03, 0.04],
+      [0.2, 0.335, 0.02, 0.021, 0.023],
+      [0.235, 0.36, 0.017, 0.018, 0.018],
+      [0.255, 0.368, 0.017, 0.018, 0.017],
+    ],
+    hind: [[-0.005, 0.29, 0.038], [0.025, 0.235, 0.032], [0.06, 0.175, 0.018], [0.035, 0.125, 0.014], [-0.015, 0.07, 0.01], [0.0, 0.034, 0.009], [0.015, 0.012, 0.008]],
+    hindZ: [0.03, 0.026],
+    foot: { kind: 'bird', len: 0.05, r: 0.007 },
+    arm: [[0.15, 0.265, 0.011], [0.14, 0.235, 0.009], [0.13, 0.205, 0.007], [0.15, 0.185, 0.006], [0.165, 0.175, 0.005]],
+    armZ: [0.035, 0.038],
+    hand: { kind: 'claw3', len: 0.03, r: 0.004 },
+    head: { type: 'theropod', len: 0.09, pitch: -0.15 },
+    neckX0: 0.17,
+    stripes: 0.35,
+    stripeFreq: 14,
+    teeth: true,
+  },
+});
 
-  if (clade === 'stegosaur') {
-    const spine = [...neckPts.slice().reverse(), [0, hipY + L * 0.14, 0], ...tailPts.slice(1, 5)];
-    for (let i = 0; i < spine.length; i += 1) {
-      const p = spine[i];
-      const plateH = L * (0.055 + 0.065 * Math.sin((Math.PI * (i + 1)) / (spine.length + 1)));
-      const side = i % 2 === 0 ? -1 : 1;
-      addMeshPart(
-        THREE,
-        torsoGroup,
-        new THREE.ConeGeometry(plateH * 0.52, plateH, 4),
-        mats.accent,
-        [p[0], p[1] + plateH * 0.48, side * L * 0.018],
-        [side * 0.12, Math.PI * 0.25, 0],
-        [1.15, 1, 0.22],
-      );
-    }
-    const tip = tailPts[tailPts.length - 1];
-    for (const side of [-1, 1]) {
-      for (const off of [0, -L * 0.035]) {
-        addMeshPart(
-          THREE,
-          tailGroup,
-          new THREE.ConeGeometry(L * 0.013, L * 0.095, 8),
-          mats.bone,
-          [tip[0] - off, tip[1] + L * 0.02, side * L * 0.028],
-          [side * 0.72, 0, 0.3],
-        );
-      }
-    }
-  } else if (clade === 'spinosaur') {
-    for (let i = 0; i < 11; i += 1) {
-      const t = i / 10;
-      const sx = L * (0.14 - t * 0.31);
-      const sailH = L * (0.05 + 0.125 * Math.sin(Math.PI * t));
-      addMeshPart(
-        THREE,
-        torsoGroup,
-        new THREE.BoxGeometry(L * 0.034, sailH, L * 0.012),
-        i % 2 === 0 ? mats.accent : mats.primary,
-        [sx, hipY + L * 0.09 + sailH * 0.45, 0],
-      );
-    }
-    for (let i = 1; i < tailPts.length; i += 1) {
-      const p = tailPts[i];
-      addMeshPart(
-        THREE,
-        tailGroup,
-        new THREE.BoxGeometry(L * 0.065, L * 0.075 * (1 - i * 0.1), L * 0.009),
-        mats.accent,
-        [p[0], p[1] + L * 0.018, 0],
-      );
-    }
-  } else if (clade === 'ceratopsian') {
-    addMeshPart(
-      THREE,
-      headGroup,
-      new THREE.CylinderGeometry(L * 0.145, L * 0.135, L * 0.018, 16),
-      mats.accent,
-      [-L * 0.045, L * 0.065, 0],
-      [0, 0, 1.05],
-    );
-    for (const side of [-1, 1]) {
-      addMeshPart(
-        THREE,
-        headGroup,
-        new THREE.ConeGeometry(L * 0.015, L * 0.115, 10),
-        mats.bone,
-        [L * 0.06, L * 0.068, side * L * 0.038],
-        [0, side * 0.14, -1.18],
-      );
-    }
-    addMeshPart(
-      THREE,
-      headGroup,
-      new THREE.ConeGeometry(L * 0.012, L * 0.048, 8),
-      mats.bone,
-      [L * 0.125, L * 0.025, 0],
-      [0, 0, -0.55],
-    );
-  } else if (clade === 'hadrosaur') {
-    addMeshPart(
-      THREE,
-      headGroup,
-      new THREE.CylinderGeometry(L * 0.008, L * 0.014, L * 0.072, 10),
-      mats.accent,
-      [L * 0.03, L * 0.055, 0],
-      [0, 0, -0.45],
-    );
-  } else if (clade === 'feathered_theropod') {
-    addMeshPart(
-      THREE,
-      headGroup,
-      new THREE.BoxGeometry(L * 0.075, L * 0.036, L * 0.012),
-      mats.accent,
-      [L * 0.01, L * 0.042, 0],
-      [0, 0, 0.22],
-    );
-    for (const side of [-1, 1]) {
-      addMeshPart(
-        THREE,
-        root,
-        new THREE.BoxGeometry(L * 0.07, L * 0.095, L * 0.012),
-        mats.accent,
-        [shoulderX + L * 0.02, shoulderY - L * 0.07, side * L * 0.078],
-        [side * 0.22, 0, -0.35],
-      );
-    }
-    const tip = tailPts[tailPts.length - 1];
-    addMeshPart(
-      THREE,
-      tailGroup,
-      new THREE.BoxGeometry(L * 0.11, L * 0.012, L * 0.085),
-      mats.accent,
-      [tip[0], tip[1], 0],
-    );
-  } else if (clade === 'brachiosaur') {
-    addMeshPart(
-      THREE,
-      headGroup,
-      new THREE.SphereGeometry(L * 0.018, 10, 10),
-      mats.accent,
-      [L * 0.012, L * 0.024, 0],
-      [0, 0, 0],
-      [1.3, 1.15, 0.7],
-    );
-  } else if (clade === 'tyrannosaur' || clade === 'theropod') {
-    for (let t = 0; t < 5; t += 1) {
-      const tx = L * (0.04 + t * 0.019);
-      for (const side of [-1, 1]) {
-        addMeshPart(
-          THREE,
-          headGroup,
-          new THREE.ConeGeometry(L * 0.0045, L * 0.016, 6),
-          mats.bone,
-          [tx, -L * 0.016, side * L * 0.019],
-          [Math.PI, 0, 0],
-        );
-      }
-    }
-    if (clade === 'theropod') {
-      addMeshPart(
-        THREE,
-        headGroup,
-        new THREE.BoxGeometry(L * 0.06, L * 0.014, L * 0.016),
-        mats.accent,
-        [L * 0.055, L * 0.028, 0],
-      );
-    }
-  }
+export function profileForClade(clade) {
+  return CLADE_PROFILES[clade] || CLADE_PROFILES.theropod;
 }
