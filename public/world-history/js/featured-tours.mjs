@@ -1,8 +1,43 @@
 // Curated Featured Tours across World 2D/3D Globe & China 3D Topographic Sandbox + Cloud/Local Bookmarks.
 
-import { formatWorldYear } from './world-data-service.mjs?v=20261223';
+import { formatWorldYear } from './world-data-service.mjs?v=20261225';
 
 export const FEATURED_TOURS = Object.freeze([
+  {
+    id: 'prc-modern-3d',
+    title: '中国 3D 沙盘 · 现代中国法定版图与山河地形',
+    sub: '2026年 · 34省级政区、藏南/阿克赛钦、台湾钓鱼岛与南海十段线精准对齐',
+    scope: 'china',
+    dim: '3d',
+    year: 2026,
+  },
+  {
+    id: 'jurassic-mamenchi-3d',
+    title: '世界 3D 古地球 · 晚侏罗世四川合川马门溪龙',
+    sub: '1.60亿年前 · 3D 裂解古大陆与 360° 恐龙博物馆检视台（含1.70m人体参照）',
+    scope: 'world',
+    dim: '3d',
+    year: -160000000,
+    dino: 'mamenchisaurus',
+  },
+  {
+    id: 'cretaceous-jehol-3d',
+    title: '世界 3D 古地球 · 辽西热河中华龙鸟与华丽羽王龙',
+    sub: '1.25亿年前 · 改写鸟类起源教科书的中国带羽毛恐龙圣地',
+    scope: 'world',
+    dim: '3d',
+    year: -125000000,
+    dino: 'sinosauropteryx',
+  },
+  {
+    id: 'out-of-africa-70ka',
+    title: '世界 3D 地球 · 七万年前智人走出非洲与田园洞',
+    sub: '约7万—4万年前 · 东非裂谷经曼德海峡至北京周口店田园洞迁徙走廊',
+    scope: 'world',
+    dim: '3d',
+    year: -45000,
+    person: 'out_of_africa_pioneers',
+  },
   {
     id: 'tang-guanzhong-3d',
     title: '中国 3D 沙盘 · 盛唐长安与关中四塞',
@@ -24,38 +59,20 @@ export const FEATURED_TOURS = Object.freeze([
     preset: 'hexi',
   },
   {
-    id: 'dufu-three-gorges-3d',
-    title: '中国 3D 沙盘 · 杜甫出峡下襄洛路线',
-    sub: '公元763年《闻官军收河南河北》 · 即从巴峡穿巫峡',
-    scope: 'china',
-    dim: '3d',
-    year: 763,
-    place: '剑外,巴峡,巫峡,襄阳,洛阳',
-    preset: 'shudao',
-  },
-  {
-    id: 'sushi-chronicle-3d',
-    title: '中国 3D 沙盘 · 苏轼宦海万里贬谪行迹',
-    sub: '北宋眉山—汴京—黄州—杭州—惠州—儋州 3D 抛物弧线',
-    scope: 'china',
-    dim: '3d',
-    person: 'sushi',
-  },
-  {
     id: 'zhenghe-globe-3d',
     title: '世界 3D 地球 · 郑和七下西洋远航东非',
-    sub: '1405—1433 · 南京龙江至马六甲、霍尔木兹、摩加迪沙',
+    sub: '1405—1433 · 南京龙江至满剌加、忽鲁谟斯、木骨都束',
     scope: 'world',
     dim: '3d',
     person: 'zhenghe',
   },
   {
-    id: 'magellan-globe-3d',
-    title: '世界 3D 地球 · 麦哲伦人类首次环球航行',
-    sub: '1519—1522 · 跨大西洋穿麦哲伦海峡横渡太平洋归航',
+    id: 'zheng-chenggong-taiwan',
+    title: '世界 2D/3D · 1662年郑成功驱荷收复中国台湾',
+    sub: '厦门—澎湖—鹿耳门—赤嵌—热兰遮城受降复台全线',
     scope: 'world',
-    dim: '3d',
-    person: 'magellan',
+    dim: '2d',
+    person: 'zheng_chenggong',
   },
   {
     id: 'xuanzang-eurasia-3d',
@@ -66,16 +83,8 @@ export const FEATURED_TOURS = Object.freeze([
     person: 'xuanzang',
   },
   {
-    id: 'marcopolo-silkroad-3d',
-    title: '世界 3D 地球 · 马可·波罗横跨欧亚陆海',
-    sub: '1271—1295 · 威尼斯—忽里模子—上都大都—刺桐归威尼斯',
-    scope: 'world',
-    dim: '3d',
-    person: 'marcopolo',
-  },
-  {
     id: 'classical-empires-2d',
-    title: '世界 2D 舆图 · 汉与罗马双雄并立对照',
+    title: '世界 2D 舆图 · 汉与罗马双雄并立八大区对照',
     sub: '公元100年 · 东汉、罗马帝国、贵霜与安息丝路贯通',
     scope: 'world',
     dim: '2d',
@@ -123,66 +132,51 @@ export function mountFeaturedToursPopover(shellApi) {
   }
 }
 
-function isStaticPagesHost() {
-  return typeof location !== 'undefined' && /\.github\.io$/i.test(location.hostname);
-}
-
-function readLocalBookmarks() {
-  try {
-    return JSON.parse(localStorage.getItem(LOCAL_BM_FALLBACK) || '[]');
-  } catch (_) {
-    return [];
-  }
-}
-
 async function fetchBookmarks(clientKey) {
-  if (isStaticPagesHost()) return readLocalBookmarks();
   try {
     const res = await fetch(`/api/atlas/bookmarks?clientKey=${encodeURIComponent(clientKey)}`);
     if (!res.ok) throw new Error('API error');
     const json = await res.json();
     return Array.isArray(json.items) ? json.items : [];
   } catch (_) {
-    return readLocalBookmarks();
+    try {
+      return JSON.parse(localStorage.getItem(LOCAL_BM_FALLBACK) || '[]');
+    } catch (_e) {
+      return [];
+    }
   }
 }
 
 async function createBookmark(payload) {
-  if (!isStaticPagesHost()) {
-    try {
-      const res = await fetch('/api/atlas/bookmarks', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-      if (!res.ok) throw new Error('API error');
-      const json = await res.json();
-      return json.item;
-    } catch (_) {
-      // Fall through to local storage
-    }
+  try {
+    const res = await fetch('/api/atlas/bookmarks', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) throw new Error('API error');
+    const json = await res.json();
+    return json.item;
+  } catch (_) {
+    const fallback = { ...payload, id: Date.now() };
+    const prev = await fetchBookmarks(payload.clientKey);
+    localStorage.setItem(LOCAL_BM_FALLBACK, JSON.stringify([fallback, ...prev].slice(0, 30)));
+    return fallback;
   }
-  const fallback = { ...payload, id: Date.now() };
-  const prev = readLocalBookmarks();
-  localStorage.setItem(LOCAL_BM_FALLBACK, JSON.stringify([fallback, ...prev].slice(0, 30)));
-  return fallback;
 }
 
 async function deleteBookmark(clientKey, id) {
-  if (!isStaticPagesHost()) {
-    try {
-      const url = `/api/atlas/bookmarks?clientKey=${encodeURIComponent(clientKey)}&id=${encodeURIComponent(id)}`;
-      const res = await fetch(url, { method: 'DELETE' });
-      if (res.ok) return;
-    } catch (_) {
-      // Fall through to local storage
-    }
+  try {
+    const url = `/api/atlas/bookmarks?clientKey=${encodeURIComponent(clientKey)}&id=${encodeURIComponent(id)}`;
+    const res = await fetch(url, { method: 'DELETE' });
+    if (!res.ok) throw new Error('API error');
+  } catch (_) {
+    const prev = await fetchBookmarks(clientKey);
+    localStorage.setItem(
+      LOCAL_BM_FALLBACK,
+      JSON.stringify(prev.filter((item) => Number(item.id) !== Number(id)))
+    );
   }
-  const prev = readLocalBookmarks();
-  localStorage.setItem(
-    LOCAL_BM_FALLBACK,
-    JSON.stringify(prev.filter((item) => Number(item.id) !== Number(id)))
-  );
 }
 
 export function mountBookmarksPopover(shellApi) {

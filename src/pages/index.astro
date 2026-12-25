@@ -54,7 +54,9 @@ try {
         </a>
         <a
           href="/k1-k12/"
-          class="px-4 py-2 border border-gray-300 dark:border-gray-700 rounded-lg font-medium hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
+          hidden
+          data-owner-only="true"
+          class="hidden px-4 py-2 border border-gray-300 dark:border-gray-700 rounded-lg font-medium hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
           data-zh="K1-K12 项目式学习地图" data-en="K1-K12 PBL Map"
         >
           K1-K12 项目式学习地图
@@ -62,8 +64,8 @@ try {
       </div>
     </section>
 
-    <!-- Education Explorers -->
-    <section class="space-y-4">
+    <!-- Education Explorers (Owner-only) -->
+    <section id="education-explorers-section" hidden data-owner-only="true" class="hidden space-y-4">
       <h2 class="text-xl font-semibold" data-zh="教育探索" data-en="Education">教育探索</h2>
       <Card
         title="山海时序 · 世界五千年与中国历代 2D/3D 历史地图"

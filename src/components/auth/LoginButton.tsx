@@ -1,30 +1,48 @@
 import { useEffect, useState } from 'preact/hooks'
 import { supabase } from '../../lib/supabase'
+import { isOwnerUser, syncOwnerOnlyDom } from '../../lib/ownerAuth.mjs'
 
-type User = { name: string; avatar: string } | null
+type User = { name: string; avatar: string; isOwner: boolean } | null
 
 export default function LoginButton() {
   const [user, setUser] = useState<User>(null)
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session?.user) {
+    const applySession = (session: any) => {
+      const authUser = session?.user ?? null
+      const owner = Boolean(authUser && isOwnerUser(authUser))
+      syncOwnerOnlyDom(owner)
+      if (authUser) {
         setUser({
-          name: session.user.user_metadata?.user_name || session.user.user_metadata?.name || '',
-          avatar: session.user.user_metadata?.avatar_url || '',
+          name: authUser.user_metadata?.user_name || authUser.user_metadata?.name || authUser.email || '',
+          avatar: authUser.user_metadata?.avatar_url || '',
+          isOwner: owner,
         })
+      } else {
+        setUser(null)
+      }
+    }
+
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      applySession(session)
+      if (session?.user && isOwnerUser(session.user)) {
+        supabase.auth.getUser().then(({ data, error }) => {
+          if (error) {
+            const msg = String(error.message || '').toLowerCase()
+            if (!msg.includes('fetch') && !msg.includes('network')) {
+              syncOwnerOnlyDom(false)
+            }
+            return
+          }
+          if (!data?.user || !isOwnerUser(data.user)) {
+            syncOwnerOnlyDom(false)
+          }
+        }).catch(() => {})
       }
     })
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_, session) => {
-      setUser(
-        session?.user
-          ? {
-              name: session.user.user_metadata?.user_name || session.user.user_metadata?.name || '',
-              avatar: session.user.user_metadata?.avatar_url || '',
-            }
-          : null
-      )
+      applySession(session)
     })
 
     return () => subscription.unsubscribe()
@@ -33,11 +51,12 @@ export default function LoginButton() {
   const signIn = async (provider: 'github' | 'google') => {
     await supabase.auth.signInWithOAuth({
       provider,
-      options: { redirectTo: window.location.origin + window.location.pathname },
+      options: { redirectTo: window.location.href },
     })
   }
 
   const signOut = async () => {
+    syncOwnerOnlyDom(false)
     await supabase.auth.signOut()
   }
 

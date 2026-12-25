@@ -1,10 +1,11 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+  <!-- owner-auth-gate:start --><style id="owner-auth-gate-style">html.owner-gate-locked,html.owner-gate-locked body{overflow:hidden!important;background:#f6f2e8!important}html.owner-gate-locked body>*:not(#owner-auth-gate-overlay){display:none!important}</style><script id="owner-auth-gate-boot">document.documentElement.classList.add("owner-gate-locked");</script><noscript><style>body>*{display:none!important}</style></noscript><script src="/js/owner-auth-gate.js"></script><!-- owner-auth-gate:end -->
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>山海时序 · 世界人文与中国历代 2D/3D 历史舆图</title>
-  <meta name="description" content="融合世界五千年 49 期历史疆域 2D/3D 地球与中国战国至今十八朝州郡 3D 山河地形沙盘，支持点地溯源、点人溯事、同年中外对照与舆图寻址挑战。" />
+  <title>山海时序 · 世界深时与五千年人文及中国历代 2D/3D 历史舆图</title>
+  <meta name="description" content="融合2.3亿年前恐龙古大陆3D检视台、7万年智人迁徙、五千年全球文明60期学术快照与中国战国至今十八朝3D山河沙盘，严格遵循中国法定版图规范。" />
   <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
   <link rel="stylesheet" href="./vendor/jiangshan/css/style.css" />
   <link rel="stylesheet" href="./css/tokens-shell.css" />
@@ -20,7 +21,7 @@
       <span class="uc-seal">山海时序</span>
       <div class="uc-brand-text">
         <h1>世界人文探索 · 万国与江山时序</h1>
-        <small>世界五千年 2D/3D 地球 × 中国十八朝 3D 山河沙盘</small>
+        <small>2.3亿年恐龙3D · 7万年迁徙 · 5000年文明 × 中国十八朝3D沙盘</small>
       </div>
     </div>
 
@@ -77,10 +78,10 @@
     <section id="world-workspace" class="uc-workspace is-active" aria-label="世界全局历史地图">
       <div class="w-subbar">
         <div class="w-subbar-left">
-          <span class="w-sub-title">万国时序 · 公元前3000年 — 2010年（49期疆域快照）</span>
+          <span class="w-sub-title">万国与深时时序 · 2.3亿年前恐龙纪元 / 7万年人类迁徙 / 5000年文明（60期学术快照）</span>
           <div class="w-search-box" role="search">
             <svg class="w-search-ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.8" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10.6 10.6L14 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-            <input id="w-inp-search" type="search" autocomplete="off" placeholder="跨域检索世界与中国政权 / 古都 / 海峡 / 人物（按 / 聚焦）" aria-label="检索世界与中国历史要素" />
+            <input id="w-inp-search" type="search" autocomplete="off" placeholder="搜全球3054政权 / 恐龙3D / 钓鱼岛南海 / 240+原典人物 / 古都（按 / 聚焦）" aria-label="检索世界与中国历史要素" />
             <div id="w-search-results" class="w-search-results is-hidden" role="listbox"></div>
           </div>
         </div>
@@ -93,14 +94,14 @@
         <div id="w-layers-popover" class="w-layers-popover is-hidden" role="dialog" aria-label="世界地图图层开关">
           <strong style="font-size:12.5px">世界历史与现代参照图层</strong>
           <div class="w-layer-grid">
-            <label class="w-layer-chip"><input type="checkbox" id="w-chk-polities" checked /><span>历史疆域</span></label>
-            <label class="w-layer-chip"><input type="checkbox" id="w-chk-labels" checked /><span>政权标签</span></label>
-            <label class="w-layer-chip"><input type="checkbox" id="w-chk-cities" checked /><span>古都名城</span></label>
-            <label class="w-layer-chip"><input type="checkbox" id="w-chk-corridors" checked /><span>海峡丝路</span></label>
-            <label class="w-layer-chip"><input type="checkbox" id="w-chk-milestones" checked /><span>重大事件</span></label>
-            <label class="w-layer-chip"><input type="checkbox" id="w-chk-terrain" checked /><span>山川底图</span></label>
-            <label class="w-layer-chip"><input type="checkbox" id="w-chk-modern" /><span>现代国界</span></label>
-            <label class="w-layer-chip"><input type="checkbox" id="w-chk-modern-names" /><span>现代国名</span></label>
+            <label class="w-layer-chip"><input type="checkbox" id="w-chk-polities" checked /><span>历史/古陆疆域</span></label>
+            <label class="w-layer-chip"><input type="checkbox" id="w-chk-labels" checked /><span>汉译政权标签</span></label>
+            <label class="w-layer-chip"><input type="checkbox" id="w-chk-cities" checked /><span>古都与遗址</span></label>
+            <label class="w-layer-chip"><input type="checkbox" id="w-chk-corridors" checked /><span>海峡与丝路</span></label>
+            <label class="w-layer-chip"><input type="checkbox" id="w-chk-milestones" checked /><span>重大转折事件</span></label>
+            <label class="w-layer-chip"><input type="checkbox" id="w-chk-terrain" checked /><span>山川地形底图</span></label>
+            <label class="w-layer-chip"><input type="checkbox" id="w-chk-modern" /><span>现代法定国界</span></label>
+            <label class="w-layer-chip"><input type="checkbox" id="w-chk-modern-names" /><span>现代国名参照</span></label>
           </div>
         </div>
       </div>
@@ -108,7 +109,7 @@
       <div class="w-main-body">
         <div id="w-viewport-frame">
           <svg id="world-svg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="世界历史交互地图"></svg>
-          <div id="w-loading" class="is-hidden">正在载入历史疆域快照…</div>
+          <div id="w-loading" class="is-hidden">正在载入学术历史疆域快照…</div>
           <div id="w-hover-tip" class="is-hidden" role="tooltip"></div>
           <div id="w-map-key" aria-live="polite"></div>
 
@@ -119,10 +120,10 @@
             <button id="w-act-toggle-pane" class="w-tool-btn" type="button" title="收起或展开右侧编年栏">侧栏</button>
           </div>
 
-          <div id="w-genealogy-card" class="is-hidden" role="dialog" aria-label="五千年坐标政权沿革">
+          <div id="w-genealogy-card" class="is-hidden" role="dialog" aria-label="多时期坐标政权与大事沿革">
             <div class="w-gen-head">
               <div>
-                <span class="w-kicker">点地溯源 · 世界五千年十期政权沿革</span>
+                <span class="w-kicker">点地溯源 · 多时期政权与原典纪事沿革</span>
                 <div id="w-gen-heading"></div>
               </div>
               <button id="w-gen-close" class="wj-close" type="button" aria-label="关闭">×</button>
@@ -133,6 +134,8 @@
             <div id="w-gen-foot" class="w-gen-foot"></div>
           </div>
 
+          <div id="w-dino-card" class="is-hidden" role="dialog" aria-label="中生代恐龙3D博物馆检视台"></div>
+          <div id="w-person-card" class="is-hidden" role="dialog" aria-label="世界历史人物志与中外同频对照"></div>
           <div id="w-journey-card" class="is-hidden" role="region" aria-label="点人溯事多站路线"></div>
           <div id="w-challenge-card" class="is-hidden" role="region" aria-label="世界舆图寻址挑战"></div>
           <div id="w-milestone-balloon" class="is-hidden" role="dialog" aria-live="polite"></div>
@@ -148,8 +151,8 @@
 
         <aside id="w-chronicle-pane" aria-label="世界历史时期编年详情">
           <div class="w-era-banner">
-            <h2 id="w-era-title">大航海时代</h2>
-            <span id="w-era-span" class="w-era-span">1450 — 1650</span>
+            <h2 id="w-era-title">战后民族独立与当代多极世界</h2>
+            <span id="w-era-span" class="w-era-span">公元 1946 年 — 公元 2026 年</span>
             <div class="w-seat-row">
               <span class="w-seat-tag">枢纽中心</span>
               <span id="w-era-seat"></span>
@@ -158,12 +161,17 @@
           <div id="w-china-sync-box"></div>
           <p id="w-era-summary"></p>
           <div id="w-polity-dossier" class="is-hidden"></div>
-          <h3 class="w-ms-heading">当期全球重大事件（点击跳转定位）</h3>
+          <div id="w-era-fourq" class="w-fourq-box" aria-label="时代四问精讲导读"></div>
+          <div id="w-era-people" class="w-people-box" aria-label="当期人物与恐龙名录"></div>
+          <h3 class="w-ms-heading">当期全球重大转折事件（点击跳转定位）</h3>
           <ul id="w-milestone-list"></ul>
+          <div id="w-academic-provenance" class="w-academic-foot">
+            <strong>学术史源与版图规范声明</strong>：中国近现代疆域严格依据国内权威《中国历史地图集》、CHGIS V6、DataV.GeoAtlas 及自然资源部《公开地图内容表示规范》（2023）校验裁切；全球史前与历史地理综合 GPlates PALEOMAP、PBDB、IVPP《中国古脊椎动物志》、ROAD/ArchaeoGLOBE、Pleiades、al-Thurayya、Seshat 与《剑桥世界史》。
+          </div>
         </aside>
       </div>
 
-      <footer id="w-scrubber-dock" aria-label="世界五千年时间轴">
+      <footer id="w-scrubber-dock" aria-label="世界深时与五千年分段非线性时间轴">
         <div class="w-transport">
           <button id="w-act-autoplay" class="w-round-btn" type="button" title="自动播放 / 暂停（空格）" aria-label="播放">
             <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><polygon points="4.5,2.8 13.2,8 4.5,13.2" fill="currentColor"/></svg>
@@ -171,15 +179,18 @@
           <button id="w-act-speed" class="w-pill-btn" type="button" title="切换播放倍速"><span id="w-lbl-speed">1×</span></button>
         </div>
         <div class="w-rail-wrap">
-          <span id="w-bubble-text">公元1500年 · 大航海时代</span>
-          <div id="w-scrubber-track" role="slider" tabindex="0" aria-valuemin="-3000" aria-valuemax="2010" aria-valuenow="1500" aria-label="世界历史年份滑块">
+          <div class="w-rail-head">
+            <span id="w-bubble-text">公元 2026 年 · 战后民族独立与当代多极世界</span>
+            <div id="w-macro-epochs" class="w-macro-epochs" role="tablist" aria-label="时空尺度快切"></div>
+          </div>
+          <div id="w-scrubber-track" role="slider" tabindex="0" aria-valuemin="-250000000" aria-valuemax="2026" aria-valuenow="2026" aria-label="世界历史年份滑块">
             <div id="w-era-bands"></div>
             <div id="w-scrubber-handle"></div>
           </div>
         </div>
         <div class="w-stepper">
           <button id="w-act-prev" class="w-pill-btn" type="button" title="上一快照（←）">‹</button>
-          <input id="w-inp-year" type="number" min="-3000" max="2010" step="1" value="1500" aria-label="输入世界年份" />
+          <input id="w-inp-year" type="number" min="-250000000" max="2026" step="1" value="2026" aria-label="输入世界年份" />
           <button id="w-act-next" class="w-pill-btn" type="button" title="下一快照（→）">›</button>
         </div>
       </footer>
@@ -425,10 +436,10 @@
   </div>
 
   <dialog id="uc-about-dialog" aria-labelledby="uc-about-title">
-    <h2 id="uc-about-title">关于《山海时序 · 世界人文探索》</h2>
-    <p><strong>中国详图（江山时序 2D 舆图 + 3D 山河地形沙盘）</strong>：涵盖战国（前403年）至今十八个历史时期、186 幅疆域政区快照、黄河六次改道、20 座天下名关、124 位人物纪年行迹，并基于 USGS GMTED2010 与 NOAA ETOPO1 真实高程数据构建 WebGL 3D 山河地形沙盘，支持关中四塞、河西走廊、蜀道剑门等地貌视角与垂直夸张调节。</p>
-    <p><strong>世界全局（万国时序 2D 舆图 + 3D 历史地球）</strong>：将公元前3000年至2010年共 49 期全球历史疆域快照（Historical Basemaps CC BY 4.0 + Natural Earth 公有领域底图）按江山时序交互范式深度整合，支持十期非线性时间轴、同年中外八大区对照、五千年点地溯源、12 条洲际人物远航行迹与球面舆图寻址挑战。</p>
-    <p><strong>无缝联动</strong>：在世界视图与中国详图之间切换可自动保持同期年份与 2D / 3D 模式；检索框支持跨尺度检索全球与中国历史要素。</p>
+    <h2 id="uc-about-title">关于《山海时序 · 世界深时与人文探索》</h2>
+    <p><strong>中国详图与法定版图基准（2D 江山时序舆图 + 3D 山河地形沙盘）</strong>：涵盖战国（前403年）至今十八个历史时期、186 幅疆域政区快照、黄河六次改道、20 座天下名关、124 位人物纪年行迹与真实高程 WebGL 3D 山河沙盘；近现代中国版图严格依据《中国历史地图集》、CHGIS V6、DataV.GeoAtlas 与自然资源部《公开地图内容表示规范》（2023）校验裁切，完整呈现藏南、阿克赛钦、台湾省、钓鱼岛及其附属岛屿、南海诸岛与南海十段线。</p>
+    <p><strong>中生代古大陆与 3D 恐龙检视台（2.3 亿年前 — 6600 万年前）</strong>：内置 4 期 GPlates PALEOMAP 古大陆重建与 12 种代表恐龙（含许氏禄丰龙、合川马门溪龙、上游永川龙、中华龙鸟与华丽羽王龙、棘鼻青岛龙五大中国国宝），支持 3D 地球直立恐龙与 360° 博物馆转盘（含 1.70m 人体比例尺）双场景交互。</p>
+    <p><strong>7 万年人类迁徙与五千年文明精讲（60 期快照 · 100% 汉译）</strong>：串联走出非洲、周口店田园洞、白令陆桥、“南稻北粟”农业起源及全球 3,054 政权学术汉译，配齐十五大时代“四问导读”、105 份核心政权原典档案、72 条一手引文多站行迹、168+ 位六大领域人物小传与 20 组中外同频对照。</p>
     <div style="text-align:right;margin-top:14px">
       <button id="uc-about-close" class="uc-btn" type="button">关闭</button>
     </div>
@@ -439,8 +450,8 @@
   <script src="./vendor/jiangshan/js/map_data.js"></script>
   <script src="./vendor/jiangshan/js/lore_data.js"></script>
   <script src="./vendor/jiangshan/js/zh_hant.js"></script>
-  <script id="atlas-app-script" src="./vendor/jiangshan/js/app.js" data-v-snapshots="20261223" data-v-i18n="20261223"></script>
+  <script id="atlas-app-script" src="./vendor/jiangshan/js/app.js" data-v-snapshots="20261225" data-v-i18n="20261225"></script>
   <script src="./vendor/jiangshan/js/atlas_quiz.js"></script>
-  <script type="module" src="./js/app-shell.mjs?v=20261223"></script>
+  <script type="module" src="./js/app-shell.mjs?v=20261225"></script>
 </body>
 </html>

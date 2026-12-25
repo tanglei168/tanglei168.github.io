@@ -1,9 +1,12 @@
-// D3 2D overlay renderers for World Atlas: corridors, straits, cities, milestones, journeys, pins, and labels.
+// D3 2D overlay renderers for World Atlas: corridors, straits, era-aware cities, milestones,
+// Mesozoic dinosaurs, statutory Chinese sovereign islands, journeys, pins, and collision-free labels.
 
-import { WORLD_CITIES } from './world-cities-data.mjs?v=20261223';
-import { WORLD_CORRIDORS, WORLD_PASSES } from './world-passes-corridors.mjs?v=20261223';
-import { MODERN_COUNTRY_LABELS } from './world-polity-names.mjs?v=20261223';
-import { formatWorldYear } from './world-data-service.mjs?v=20261223';
+import { WORLD_CITIES, cityDisplayNameForYear, isCityVisibleAtYear } from './world-cities-data.mjs?v=20261225';
+import { dinosaursForYear } from './world-dino-catalog.mjs?v=20261225';
+import { WORLD_CORRIDORS, WORLD_PASSES } from './world-passes-corridors.mjs?v=20261225';
+import { MODERN_COUNTRY_LABELS } from './world-polity-names.mjs?v=20261225';
+import { CHINA_SOVEREIGN_ISLANDS } from './world-sovereign-islands.mjs?v=20261225';
+import { formatWorldYear } from './world-data-service.mjs?v=20261225';
 
 export function render2DCorridorsAndPasses(stage, year, visible, inQuiz) {
   stage.corridorGroup.selectAll('*').remove();
@@ -38,19 +41,19 @@ export function render2DCitiesAndMilestones(stage, year, era, layers, inQuiz) {
   stage.milestoneGroup.selectAll('*').remove();
   if (inQuiz) return;
 
-  if (layers.cities) {
-    const cities = WORLD_CITIES.filter((c) => year >= c.appear);
+  if (layers.cities && year > -1000000) {
+    const cities = WORLD_CITIES.filter((c) => isCityVisibleAtYear(c, year));
     const cg = stage.cityGroup
       .selectAll('g')
       .data(cities, (c) => c.key)
       .join('g')
-      .attr('class', 'w2d-city')
+      .attr('class', (c) => `w2d-city${c.capitals?.some((cy) => Math.abs(cy - year) <= 220 || (year >= 1949 && cy === 1949 && c.key === 'beijing')) ? ' is-capital' : ''}`)
       .on('click', (ev, c) => {
         ev.stopPropagation();
         stage.cb.onSelectCity(c);
       });
     cg.append('circle').attr('r', 4.2);
-    cg.append('text').attr('dy', -7).text((c) => c.nameZh.split('（')[0]);
+    cg.append('text').attr('dy', -7).text((c) => cityDisplayNameForYear(c, year));
   }
 
   if (layers.milestones && era && Array.isArray(era.milestones)) {
@@ -68,6 +71,46 @@ export function render2DCitiesAndMilestones(stage, year, era, layers, inQuiz) {
   }
 }
 
+export function render2DDinosaursAndSovereignIslands(stage, year, showStatutoryChina, inQuiz) {
+  stage.dinoGroup.selectAll('*').remove();
+  stage.sovereignIslandGroup.selectAll('*').remove();
+  if (inQuiz) return;
+
+  if (year <= -65000000) {
+    const dinos = dinosaursForYear(year);
+    const dg = stage.dinoGroup
+      .selectAll('g.w2d-dino')
+      .data(dinos, (d) => d.id)
+      .join('g')
+      .attr('class', (d) => `w2d-dino${d.isChinaTreasure ? ' is-china-dino' : ''}`)
+      .on('click', (ev, d) => {
+        ev.stopPropagation();
+        stage.cb.onSelectDino?.(d);
+      });
+    dg.append('circle').attr('r', 6.8);
+    dg.append('path').attr('d', 'M-3.2,1.8 L0,-3.8 L3.2,1.8 Z').attr('fill', '#fff8eb');
+    dg.append('text').attr('dy', -10).text((d) => d.nameZh);
+  }
+
+  if (showStatutoryChina) {
+    const ig = stage.sovereignIslandGroup
+      .selectAll('g.w2d-sov-island')
+      .data(CHINA_SOVEREIGN_ISLANDS, (d) => d.key)
+      .join('g')
+      .attr('class', 'w2d-sov-island')
+      .on('click', (ev, d) => {
+        ev.stopPropagation();
+        stage.cb.onSelectIsland?.(d);
+      });
+    ig.append('circle').attr('r', 2.6);
+    ig.append('text')
+      .attr('dx', (d) => (d.id === 'diaoyu_dao' ? -8 : d.id === 'chiwei_yu' ? 10 : d.id === 'zhongsha_qundao' ? -10 : 0))
+      .attr('dy', (d) => (d.id === 'chiwei_yu' ? 11 : d.id === 'huangyan_dao' ? 11 : -6))
+      .text((d) => d.nameZh);
+    ig.append('title').text((d) => `${d.nameZh} · ${d.groupZh}`);
+  }
+}
+
 export function render2DJourney(stage, journey) {
   stage.journeyGroup.selectAll('*').remove();
   if (!journey || !Array.isArray(journey.stops) || journey.stops.length === 0) return;
@@ -75,19 +118,14 @@ export function render2DJourney(stage, journey) {
   for (let i = 0; i < stops.length - 1; i += 1) {
     const p1 = stage.projection(stops[i].coord);
     const p2 = stage.projection(stops[i + 1].coord);
-    if (!p1 || !p2) continue;
-    if (Math.abs(stops[i + 1].coord[0] - stops[i].coord[0]) > 195) continue;
+    if (!p1 || !p2 || Math.abs(stops[i + 1].coord[0] - stops[i].coord[0]) > 195) continue;
     const mx = (p1[0] + p2[0]) * 0.5;
-    const my =
-      (p1[1] + p2[1]) * 0.5 - Math.min(48, Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) * 0.18);
+    const my = (p1[1] + p2[1]) * 0.5 - Math.min(48, Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) * 0.18);
     const isCur = journey.activeIdx === i + 1 || (journey.activeIdx < 0 && i === 0);
     stage.journeyGroup
       .append('path')
       .attr('class', `w2d-journey-arc${isCur ? ' is-active' : ''}`)
-      .attr(
-        'd',
-        `M${p1[0].toFixed(1)},${p1[1].toFixed(1)} Q${mx.toFixed(1)},${my.toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`
-      );
+      .attr('d', `M${p1[0].toFixed(1)},${p1[1].toFixed(1)} Q${mx.toFixed(1)},${my.toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`);
   }
   const sg = stage.journeyGroup
     .selectAll('g.w2d-stop')
@@ -102,45 +140,32 @@ export function render2DJourney(stage, journey) {
   sg.append('text').attr('dy', '0.35em').text((_, idx) => String(idx + 1));
 }
 
-export function render2DPins(stage, activeTrace, quiz) {
+export function render2DPins(stage, activeTrace, quiz, focusedPersonProfile = null) {
   stage.pinGroup.selectAll('*').remove();
   if (Array.isArray(activeTrace)) {
     const g = stage.pinGroup.append('g').attr('class', 'w2d-trace-pin').datum(activeTrace);
     g.append('circle').attr('r', 6);
   }
+  if (focusedPersonProfile && Array.isArray(focusedPersonProfile.coord)) {
+    const pg = stage.pinGroup.append('g').attr('class', 'w2d-person-pin').datum(focusedPersonProfile.coord);
+    pg.append('circle').attr('r', 7);
+    pg.append('text').attr('dy', -10).text(focusedPersonProfile.nameZh);
+  }
   if (!quiz) return;
   if (Array.isArray(quiz.pendingCoord)) {
-    const g = stage.pinGroup.append('g').attr('class', 'w2d-quiz-guess').datum(quiz.pendingCoord);
-    g.append('circle').attr('r', 6.5);
+    stage.pinGroup.append('g').attr('class', 'w2d-quiz-guess').datum(quiz.pendingCoord).append('circle').attr('r', 6.5);
   }
   if (quiz.answered && quiz.currentItem) {
     const ans = quiz.currentItem.coord;
     const [ax, ay] = stage.projection(ans);
     for (const km of [1200, 600, 200]) {
       const [ex] = stage.projection([ans[0] + km / 111, ans[1]]);
-      const r = Math.max(4, Math.abs(ex - ax));
-      stage.pinGroup
-        .append('circle')
-        .attr('class', 'w2d-quiz-ring')
-        .attr('cx', ax)
-        .attr('cy', ay)
-        .attr('r', r);
+      stage.pinGroup.append('circle').attr('class', 'w2d-quiz-ring').attr('cx', ax).attr('cy', ay).attr('r', Math.max(4, Math.abs(ex - ax)));
     }
     if (Array.isArray(quiz.lastGuessCoord)) {
       const [gx, gy] = stage.projection(quiz.lastGuessCoord);
-      stage.pinGroup
-        .append('line')
-        .attr('class', 'w2d-quiz-err')
-        .attr('x1', gx)
-        .attr('y1', gy)
-        .attr('x2', ax)
-        .attr('y2', ay);
-      stage.pinGroup
-        .append('g')
-        .attr('class', 'w2d-quiz-guess')
-        .datum(quiz.lastGuessCoord)
-        .append('circle')
-        .attr('r', 5);
+      stage.pinGroup.append('line').attr('class', 'w2d-quiz-err').attr('x1', gx).attr('y1', gy).attr('x2', ax).attr('y2', ay);
+      stage.pinGroup.append('g').attr('class', 'w2d-quiz-guess').datum(quiz.lastGuessCoord).append('circle').attr('r', 5);
     }
     const ag = stage.pinGroup.append('g').attr('class', 'w2d-quiz-ans').datum(ans);
     ag.append('circle').attr('r', 6.5);
@@ -150,21 +175,17 @@ export function render2DPins(stage, activeTrace, quiz) {
 
 export function rescale2DZoomOverlays(stage, t) {
   const inv = 1 / t.k;
-  stage.cityGroup
-    .selectAll('g')
-    .attr('transform', (c) => `translate(${stage.projection(c.coord)}) scale(${inv})`);
-  stage.corridorGroup
-    .selectAll('g.w2d-pass')
-    .attr('transform', (p) => `translate(${stage.projection(p.coord)}) scale(${inv}) rotate(45)`);
-  stage.milestoneGroup
-    .selectAll('g')
-    .attr('transform', (m) => `translate(${stage.projection(m.coord)}) scale(${inv})`);
-  stage.journeyGroup
-    .selectAll('g.w2d-stop')
-    .attr('transform', (s) => `translate(${stage.projection(s.coord)}) scale(${inv})`);
-  stage.pinGroup
-    .selectAll('g')
-    .attr('transform', (coord) => `translate(${stage.projection(coord)}) scale(${inv})`);
+  stage.cityGroup.selectAll('g').attr('transform', (c) => `translate(${stage.projection(c.coord)}) scale(${inv})`);
+  stage.dinoGroup.selectAll('g.w2d-dino').attr('transform', (d) => `translate(${stage.projection(d.paleoCoord)}) scale(${inv})`);
+  stage.sovereignIslandGroup
+    .selectAll('g.w2d-sov-island')
+    .attr('transform', (d) => `translate(${stage.projection(d.coord)}) scale(${inv})`)
+    .selectAll('text')
+    .style('display', (d) => (t.k >= (d.minZoomLabel || 1.8) ? null : 'none'));
+  stage.corridorGroup.selectAll('g.w2d-pass').attr('transform', (p) => `translate(${stage.projection(p.coord)}) scale(${inv}) rotate(45)`);
+  stage.milestoneGroup.selectAll('g').attr('transform', (m) => `translate(${stage.projection(m.coord)}) scale(${inv})`);
+  stage.journeyGroup.selectAll('g.w2d-stop').attr('transform', (s) => `translate(${stage.projection(s.coord)}) scale(${inv})`);
+  stage.pinGroup.selectAll('g').attr('transform', (coord) => `translate(${stage.projection(coord)}) scale(${inv})`);
 
   const st = stage.lastState;
   if (!st || !st.layers.polities || !st.layers.labels || st.quiz) {
@@ -177,20 +198,14 @@ export function rescale2DZoomOverlays(stage, t) {
       .filter((f) => {
         if (!f._rawName || seen.has(f._rawName) || f._area * t.k * t.k < 0.0014) return false;
         const p = t.apply(stage.projection(f._center));
-        const bw = Math.min(165, f._zhName.length * fontPx + 14);
-        if (p[0] < 12 || p[0] > stage.width - 12 || p[1] < 12 || p[1] > stage.height - 12) {
-          return false;
-        }
-        if (
-          occupied.some((o) => Math.abs(p[0] - o.x) < (bw + o.w) * 0.5 && Math.abs(p[1] - o.y) < 22)
-        ) {
-          return false;
-        }
+        const bw = Math.min(180, f._zhName.length * fontPx + 14);
+        if (p[0] < 12 || p[0] > stage.width - 12 || p[1] < 12 || p[1] > stage.height - 12) return false;
+        if (occupied.some((o) => Math.abs(p[0] - o.x) < (bw + o.w) * 0.5 && Math.abs(p[1] - o.y) < 22)) return false;
         occupied.push({ x: p[0], y: p[1], w: bw });
         seen.add(f._rawName);
         return true;
       })
-      .slice(0, 85);
+      .slice(0, 90);
 
     stage.labelGroup
       .selectAll('text')
@@ -201,10 +216,10 @@ export function rescale2DZoomOverlays(stage, t) {
       .attr('y', (f) => stage.projection(f._center)[1])
       .attr('font-size', fontPx / t.k)
       .attr('stroke-width', 3 / t.k)
-      .text((f) => (f._zhName.length > 16 ? `${f._zhName.slice(0, 15)}…` : f._zhName));
+      .text((f) => (f._zhName.length > 18 ? `${f._zhName.slice(0, 17)}…` : f._zhName));
   }
 
-  if (!st || !st.layers.modernNames || st.quiz) {
+  if (!st || st.year <= -1000000 || !st.layers.modernNames || st.quiz) {
     stage.modernLabelGroup.selectAll('text').remove();
   } else {
     stage.modernLabelGroup

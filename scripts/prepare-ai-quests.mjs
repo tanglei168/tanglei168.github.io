@@ -444,15 +444,17 @@ async function main() {
 `;
   writeFileSync(join(root, 'public/404.html'), spa404);
 
-  // Patch AI Quests index to restore deep link after 404 redirect
+  // Patch AI Quests index to restore deep link after 404 redirect + enforce owner auth gate
+  const { injectOwnerGateHtml } = await import('./prepare-owner-auth-gate.mjs');
   const restoreSnippet = `<script>(function(){try{var r=sessionStorage.getItem('aiq-redirect');if(r&&r.indexOf('/ai-quests/')===0){sessionStorage.removeItem('aiq-redirect');if(r!==location.pathname+location.search+location.hash)history.replaceState(null,'',r);}}catch(e){}})();</script>`;
   for (const dir of SPA_DIRS) {
     const dest = dir ? join(out, dir, 'index.html') : join(out, 'index.html');
     let html = readFileSync(dest, 'utf8');
     if (!html.includes('aiq-redirect')) {
       html = html.replace('<head>', '<head>' + restoreSnippet);
-      writeFileSync(dest, html);
     }
+    html = injectOwnerGateHtml(html);
+    writeFileSync(dest, html);
   }
 
   console.log(`AI Quests mirrored to ${relative(root, out)} (snapshot ${snapshotId})`);

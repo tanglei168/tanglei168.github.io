@@ -1,48 +1,23 @@
-// Dynamic 2D-to-3D historical canvas texture compositor for China 3D Terrain Sandbox.
+// Dynamic 2D-to-3D historical canvas texture compositor for China 3D Terrain Sandbox,
+// strictly aligned with Jiangshan Atlas (江山时序) 2D across all 18 eras (including ROC & PRC).
 
 import * as THREE from '../vendor/three/three.module.min.js';
-import { STAGE_RECT, geoToStage } from './china-3d-dem.mjs?v=20261223';
+import {
+  TEX_H,
+  TEX_W,
+  drawPolitySurfaceLabels,
+  drawPrcSurfaceProvinceLabels,
+  paintSurfaceCaptionList,
+  strokeSegmentBatch,
+  traceRing,
+  traceShape,
+} from './china-3d-labels.mjs?v=20261225';
+import { classifyProvinceBoundaries, sortChinaPolitiesForRender } from './china-3d-topo.mjs?v=20261225';
 
-const TEX_W = 2320;
-const TEX_H = 1560;
-const SCALE_X = TEX_W / STAGE_RECT.width;
-const SCALE_Y = TEX_H / STAGE_RECT.height;
-
-function toTexX(sx) {
-  return (sx - STAGE_RECT.x) * SCALE_X;
-}
-
-function toTexY(sy) {
-  return (sy - STAGE_RECT.y) * SCALE_Y;
-}
-
-function geoToTex(lng, lat) {
-  const [sx, sy] = geoToStage(lng, lat);
-  return [toTexX(sx), toTexY(sy)];
-}
-
-function traceRing(ctx, ring) {
-  if (!Array.isArray(ring) || ring.length < 2) return;
-  for (let i = 0; i < ring.length; i += 1) {
-    const [tx, ty] = geoToTex(ring[i][0], ring[i][1]);
-    if (i === 0) ctx.moveTo(tx, ty);
-    else ctx.lineTo(tx, ty);
-  }
-}
-
-function traceShape(ctx, shape) {
-  if (!shape || !shape.coordinates) return;
-  const polys = shape.type === 'Polygon' ? [shape.coordinates] : shape.coordinates;
-  ctx.beginPath();
-  for (const rings of polys) {
-    for (const ring of rings) {
-      traceRing(ctx, ring);
-      ctx.closePath();
-    }
-  }
-}
+export { classifyProvinceBoundaries, sortChinaPolitiesForRender };
 
 function isChecked(id, fallback = true) {
+  if (typeof document === 'undefined' || typeof document.getElementById !== 'function') return fallback;
   const el = document.getElementById(id);
   return el ? Boolean(el.checked) : fallback;
 }
@@ -61,6 +36,7 @@ export class China3DTextureCompositor {
   }
 
   _loadReliefImage() {
+    if (typeof Image === 'undefined') return;
     const img = new Image();
     img.onload = () => {
       this.reliefImg = img;
@@ -74,7 +50,9 @@ export class China3DTextureCompositor {
     const ctx = this.ctx;
     ctx.clearRect(0, 0, TEX_W, TEX_H);
 
-    // 1. Warm daylight cartographic base & shaded relief
+    const curDynasty = Array.isArray(app.dynasties) ? app.dynasties[app.dynastyIdx] : null;
+    const isPrc = Boolean(curDynasty && curDynasty.key === 'prc');
+
     ctx.fillStyle = '#e7eef2';
     ctx.fillRect(0, 0, TEX_W, TEX_H);
     const showTerrain = isChecked('chk-terrain', true);
@@ -88,13 +66,12 @@ export class China3DTextureCompositor {
       ctx.fillRect(0, 0, TEX_W, TEX_H);
     }
 
-    // 2. Context neighbor landmasses
     const neighbors = app.snapshots && app.snapshots.neighbors;
     if (Array.isArray(neighbors)) {
       ctx.save();
-      ctx.fillStyle = showTerrain ? 'rgba(241, 236, 225, 0.36)' : '#ebe6da';
-      ctx.strokeStyle = 'rgba(150, 141, 126, 0.45)';
-      ctx.lineWidth = 1.2;
+      ctx.fillStyle = showTerrain ? 'rgba(241, 236, 225, 0.28)' : '#ebe6da';
+      ctx.strokeStyle = 'rgba(150, 141, 126, 0.42)';
+      ctx.lineWidth = 1.1;
       for (const n of neighbors) {
         if (!n.shape) continue;
         traceShape(ctx, n.shape);
@@ -105,88 +82,180 @@ export class China3DTextureCompositor {
     }
 
     const snap = app.lastRenderedSnap;
-    const focusedTitle =
-      typeof app._eraFocusTitle === 'function' ? app._eraFocusTitle() : null;
+    const focusedTitle = typeof app._eraFocusTitle === 'function' ? app._eraFocusTitle() : null;
+    const showPolities = isChecked('chk-polities', true);
+    const showPrefectures = isChecked('chk-prefectures', true);
+    const showProvinces = isChecked('chk-provinces', true);
+    const showProvNames = isChecked('chk-prov-names', false);
 
-    // 3. Historical polities (dynasty / multi-regime territories)
-    if (snap && Array.isArray(snap.polities) && isChecked('chk-polities', true)) {
-      this._drawPolities(ctx, snap.polities, focusedTitle, showTerrain);
+    if (isPrc) {
+      this._drawPrcBenchmarkTerritory(ctx, app, showTerrain, showPolities, showPrefectures || showProvinces);
+    } else {
+      if (snap && Array.isArray(snap.polities) && showPolities) {
+        this._drawPolities(ctx, snap.polities, focusedTitle, showTerrain);
+      }
+      if (snap && showPrefectures) this._drawPrefectures(ctx, snap);
     }
 
-    // 4. Prefectures & macro-regions
-    if (snap && isChecked('chk-prefectures', true)) {
-      this._drawPrefectures(ctx, snap);
-    }
-
-    // 5. Historical rivers & ancient lakes for app.year
     this._drawHydrography(ctx, app);
 
-    // 6. Modern provincial boundaries ("古今透视镜")
-    if (isChecked('chk-provinces', true)) {
-      this._drawModernProvinces(ctx, app, isChecked('chk-prov-names', false));
+    if (!isPrc && showProvinces) {
+      this._drawModernProvinces(ctx, app, showProvNames);
+    } else if (isPrc && showProvNames && !showPrefectures) {
+      drawPrcSurfaceProvinceLabels(ctx, app, snap, []);
     }
 
-    // 7. Previous-phase ghost diff
     if (ghostSnap && Array.isArray(ghostSnap.polities)) {
       this._drawGhostDiff(ctx, ghostSnap.polities);
     }
 
-    // 8. Crisp cartographic regime labels on surface
-    if (snap && Array.isArray(snap.polities) && isChecked('chk-polities', true)) {
-      this._drawPolityLabels(ctx, app, snap.polities, focusedTitle);
+    const occupied = [];
+    if (isPrc) {
+      if (showPolities) paintSurfaceCaptionList(ctx, app, neighbors || [], occupied, 17, 'rgba(92, 83, 70, 0.84)', false);
+      if (showPrefectures || showProvNames) drawPrcSurfaceProvinceLabels(ctx, app, snap, occupied);
+    } else {
+      if (snap && Array.isArray(snap.polities) && showPolities) {
+        drawPolitySurfaceLabels(ctx, app, snap.polities, focusedTitle, occupied);
+      }
+      if (snap && showPrefectures && Array.isArray(snap.regions)) {
+        paintSurfaceCaptionList(ctx, app, snap.regions, occupied, 17, 'rgba(92, 68, 46, 0.84)', true);
+      }
     }
 
     this.texture.needsUpdate = true;
   }
 
+  _drawPrcBenchmarkTerritory(ctx, app, showTerrain, showPolities, showAdminLines) {
+    const topo = classifyProvinceBoundaries(app.provinces || []);
+    if (topo.landProvinces.length === 0) return;
+
+    if (showPolities) {
+      ctx.save();
+      ctx.beginPath();
+      for (const prov of topo.landProvinces) {
+        for (const poly of prov.rings) {
+          if (!Array.isArray(poly)) continue;
+          for (const ring of poly) traceRing(ctx, ring, true);
+        }
+      }
+      ctx.fillStyle = showTerrain ? 'rgba(182, 46, 43, 0.22)' : 'rgba(196, 52, 46, 0.34)';
+      ctx.fill('evenodd');
+      ctx.restore();
+    }
+
+    if (showAdminLines || showPolities) {
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = 'rgba(250, 244, 232, 0.84)';
+      ctx.lineWidth = 4.2;
+      if (showPolities) strokeSegmentBatch(ctx, topo.outerSegments);
+      if (showAdminLines) {
+        ctx.lineWidth = 2.8;
+        strokeSegmentBatch(ctx, topo.interiorSegments);
+      }
+      ctx.restore();
+    }
+
+    if (showAdminLines) {
+      ctx.save();
+      ctx.strokeStyle = '#732b1b';
+      ctx.globalAlpha = 0.82;
+      ctx.lineWidth = 1.45;
+      ctx.setLineDash([7, 4]);
+      strokeSegmentBatch(ctx, topo.interiorSegments);
+      ctx.restore();
+    }
+
+    if (showPolities) {
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = '#a43535';
+      ctx.lineWidth = 2.7;
+      strokeSegmentBatch(ctx, topo.outerSegments);
+      if (topo.maritimeDashRings.length > 0) {
+        ctx.strokeStyle = '#9e2a2b';
+        ctx.fillStyle = '#9e2a2b';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        for (const ring of topo.maritimeDashRings) traceRing(ctx, ring, true);
+        ctx.fill('evenodd');
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+
   _drawPolities(ctx, polities, focusedTitle, showTerrain) {
-    for (const p of polities) {
-      if (!p.shape) continue;
+    for (const p of sortChinaPolitiesForRender(polities)) {
+      if (!p || !p.shape) continue;
+      const isNeighbor = p.role === 'neighbor';
+      const isProt = p.role === 'protectorate';
       const isDimmed = Boolean(focusedTitle && p.title !== focusedTitle);
       const isFocused = Boolean(focusedTitle && p.title === focusedTitle);
+
       ctx.save();
       traceShape(ctx, p.shape);
-      ctx.fillStyle = p.tint || '#d89c60';
-      ctx.globalAlpha = isDimmed ? 0.16 : isFocused ? 0.68 : showTerrain ? 0.48 : 0.64;
+      if (isNeighbor) {
+        ctx.fillStyle = isFocused
+          ? 'rgba(168, 122, 76, 0.34)'
+          : showTerrain
+            ? 'rgba(168, 122, 76, 0.12)'
+            : 'rgba(216, 206, 190, 0.34)';
+        ctx.globalAlpha = isDimmed ? 0.35 : 1;
+        ctx.fill('evenodd');
+        ctx.strokeStyle = isFocused ? 'rgba(122, 75, 42, 0.72)' : 'rgba(148, 134, 116, 0.34)';
+        ctx.lineWidth = isFocused ? 2.0 : 1.0;
+        if (isFocused) ctx.setLineDash([6, 4]);
+        ctx.stroke();
+        ctx.restore();
+        continue;
+      }
+
+      const tint = p.tint || '#c87d4b';
+      ctx.fillStyle = tint;
+      ctx.globalAlpha = isDimmed ? 0.14 : isFocused ? 0.68 : isProt ? (showTerrain ? 0.24 : 0.34) : showTerrain ? 0.46 : 0.62;
       ctx.fill('evenodd');
 
-      // Parchment outer casing + crisp regime stroke
       ctx.globalAlpha = isDimmed ? 0.25 : 0.92;
-      ctx.strokeStyle = 'rgba(248, 243, 232, 0.85)';
-      ctx.lineWidth = isFocused ? 5.2 : 3.4;
       ctx.lineJoin = 'round';
+      if (isProt) ctx.setLineDash([8, 5]);
+      ctx.strokeStyle = 'rgba(248, 243, 232, 0.85)';
+      ctx.lineWidth = isFocused ? 5.2 : isProt ? 2.6 : 3.4;
       ctx.stroke();
 
-      ctx.strokeStyle = isFocused ? '#8f2418' : p.tint || '#7a4b2a';
-      ctx.lineWidth = isFocused ? 2.6 : 1.7;
+      ctx.strokeStyle = isFocused ? '#8f2418' : tint;
+      ctx.lineWidth = isFocused ? 2.6 : isProt ? 1.5 : 1.8;
       ctx.stroke();
       ctx.restore();
     }
   }
 
   _drawPrefectures(ctx, snap) {
-    const regions = snap.regions || [];
-    const prefs = snap.prefectures || [];
+    if (snap._skipRegionBoundaryStroke) return;
     ctx.save();
     ctx.lineJoin = 'round';
-    if (prefs.length > 0) {
-      ctx.strokeStyle = 'rgba(112, 92, 68, 0.34)';
+    if ((snap.prefectures || []).length > 0) {
+      ctx.strokeStyle = 'rgba(112, 92, 68, 0.32)';
       ctx.lineWidth = 0.9;
       ctx.setLineDash([4, 3]);
-      for (const pf of prefs) {
-        if (!pf.shape) continue;
-        traceShape(ctx, pf.shape);
-        ctx.stroke();
+      for (const pf of snap.prefectures) {
+        if (pf.shape) {
+          traceShape(ctx, pf.shape);
+          ctx.stroke();
+        }
       }
     }
-    if (regions.length > 0) {
-      ctx.strokeStyle = 'rgba(92, 68, 45, 0.55)';
+    if ((snap.regions || []).length > 0) {
+      ctx.strokeStyle = 'rgba(92, 68, 45, 0.54)';
       ctx.lineWidth = 1.5;
       ctx.setLineDash([8, 4]);
-      for (const rg of regions) {
-        if (!rg.shape) continue;
-        traceShape(ctx, rg.shape);
-        ctx.stroke();
+      for (const rg of snap.regions) {
+        if (rg.shape) {
+          traceShape(ctx, rg.shape);
+          ctx.stroke();
+        }
       }
     }
     ctx.restore();
@@ -195,16 +264,12 @@ export class China3DTextureCompositor {
   _drawHydrography(ctx, app) {
     const hydro = app.hydroData;
     if (!hydro) return;
-    const isVis = (item) =>
-      typeof app._isHydroVisible === 'function' ? app._isHydroVisible(item, app.year) : true;
+    const isVis = (it) => (typeof app._isHydroVisible === 'function' ? app._isHydroVisible(it, app.year) : true);
     ctx.save();
     for (const lake of hydro.lakes || []) {
       if (!isVis(lake) || !Array.isArray(lake.rings)) continue;
       ctx.beginPath();
-      for (const ring of lake.rings) {
-        traceRing(ctx, ring);
-        ctx.closePath();
-      }
+      for (const ring of lake.rings) traceRing(ctx, ring, true);
       ctx.fillStyle = 'rgba(94, 152, 186, 0.65)';
       ctx.fill('evenodd');
     }
@@ -217,7 +282,7 @@ export class China3DTextureCompositor {
       ctx.lineWidth = river.major ? 2.4 : 1.4;
       for (const seg of segs) {
         ctx.beginPath();
-        traceRing(ctx, seg);
+        traceRing(ctx, seg, false);
         ctx.stroke();
       }
     }
@@ -225,36 +290,30 @@ export class China3DTextureCompositor {
   }
 
   _drawModernProvinces(ctx, app, showNames) {
-    const provinces = app.provinces || [];
+    const topo = classifyProvinceBoundaries(app.provinces || []);
     ctx.save();
-    ctx.strokeStyle = 'rgba(85, 95, 108, 0.42)';
-    ctx.lineWidth = 1.15;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = 'rgba(85, 95, 108, 0.40)';
+    ctx.lineWidth = 1.1;
     ctx.setLineDash([5, 5]);
-    for (const prov of provinces) {
-      if (!Array.isArray(prov.rings)) continue;
+    strokeSegmentBatch(ctx, topo.interiorSegments);
+
+    ctx.setLineDash([]);
+    ctx.strokeStyle = 'rgba(85, 95, 108, 0.50)';
+    ctx.lineWidth = 1.25;
+    strokeSegmentBatch(ctx, topo.outerSegments);
+
+    if (topo.maritimeDashRings.length > 0) {
+      ctx.strokeStyle = 'rgba(78, 61, 46, 0.72)';
+      ctx.fillStyle = 'rgba(78, 61, 46, 0.72)';
+      ctx.lineWidth = 1.5;
       ctx.beginPath();
-      for (const group of prov.rings) {
-        const ring = Array.isArray(group[0]) && typeof group[0][0] === 'number' ? group : group[0];
-        if (Array.isArray(ring)) traceRing(ctx, ring);
-      }
+      for (const ring of topo.maritimeDashRings) traceRing(ctx, ring, true);
+      ctx.fill('evenodd');
       ctx.stroke();
     }
-    ctx.setLineDash([]);
-    if (showNames) {
-      ctx.font = '500 18px "PingFang SC", "Noto Sans SC", sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.lineWidth = 3.5;
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.82)';
-      ctx.fillStyle = 'rgba(72, 80, 90, 0.82)';
-      for (const prov of provinces) {
-        if (!Array.isArray(prov.hub)) continue;
-        const [tx, ty] = geoToTex(prov.hub[0], prov.hub[1]);
-        const shortName = String(prov.title || '').replace(/(?:省|市|壮族自治区|回族自治区|维吾尔自治区|自治区|特别行政区)$/, '');
-        ctx.strokeText(shortName, tx, ty);
-        ctx.fillText(shortName, tx, ty);
-      }
-    }
+    if (showNames) drawPrcSurfaceProvinceLabels(ctx, app, null, []);
     ctx.restore();
   }
 
@@ -264,31 +323,10 @@ export class China3DTextureCompositor {
     ctx.lineWidth = 2.6;
     ctx.setLineDash([10, 7]);
     for (const p of ghostPolities) {
-      if (!p.shape) continue;
-      traceShape(ctx, p.shape);
-      ctx.stroke();
-    }
-    ctx.restore();
-  }
-
-  _drawPolityLabels(ctx, app, polities, focusedTitle) {
-    ctx.save();
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    const seen = new Set();
-    for (const p of polities) {
-      if (!p.title || !Array.isArray(p.anchor) || seen.has(p.title)) continue;
-      if (focusedTitle && p.title !== focusedTitle) continue;
-      seen.add(p.title);
-      const [tx, ty] = geoToTex(p.anchor[0], p.anchor[1]);
-      const label = app.locale === 'en' && typeof app.trTerm === 'function' ? app.trTerm(p.title) : p.title;
-      const fontPx = p.role === 'minor' ? 22 : 30;
-      ctx.font = `700 ${fontPx}px "Noto Serif SC", "Songti SC", "PingFang SC", serif`;
-      ctx.lineWidth = 5;
-      ctx.strokeStyle = 'rgba(250, 246, 238, 0.9)';
-      ctx.fillStyle = '#2b231c';
-      ctx.strokeText(label, tx, ty);
-      ctx.fillText(label, tx, ty);
+      if (p?.shape && p.role !== 'neighbor') {
+        traceShape(ctx, p.shape);
+        ctx.stroke();
+      }
     }
     ctx.restore();
   }

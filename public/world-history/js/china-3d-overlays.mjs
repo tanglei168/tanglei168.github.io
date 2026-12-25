@@ -3,7 +3,10 @@
 // 3D parabolic person journey & custom poetry arcs, and 3D locate-quiz pins.
 
 import * as THREE from '../vendor/three/three.module.min.js';
-import { geoToWorld3D, stageToWorld3D } from './china-3d-dem.mjs?v=20261223';
+import { geoToWorld3D, stageToWorld3D } from './china-3d-dem.mjs?v=20261225';
+import { selectVisible3DSettlementsAndPasses } from './china-3d-topo.mjs?v=20261225';
+
+export { selectVisible3DSettlementsAndPasses };
 
 function isChecked(id, fallback = true) {
   const el = document.getElementById(id);
@@ -97,20 +100,13 @@ export class China3DOverlayManager {
   }
 
   _buildSettlementsAndPasses(app, dynasty, dem, exaggeration) {
-    const year = app.year;
-    const settlements = (dynasty && dynasty.settlements) || [];
+    const { settlements, passes } = selectVisible3DSettlementsAndPasses(app, dynasty);
     const capGeom = new THREE.CylinderGeometry(0.11, 0.28, 1.35, 8);
-    const cityGeom = new THREE.CylinderGeometry(0.09, 0.14, 0.55, 8);
+    const cityGeom = new THREE.CylinderGeometry(0.085, 0.135, 0.52, 8);
 
-    for (const s of settlements) {
-      if (!Array.isArray(s.coord)) continue;
-      if (s.appear !== undefined && year < s.appear) continue;
-      if (s.vanish !== undefined && year > s.vanish) continue;
-      const isCap =
-        typeof app._isSettlementCapital === 'function'
-          ? app._isSettlementCapital(s, year)
-          : Boolean(s.isCapital);
-      const pos = geoToWorld3D(dem, s.coord[0], s.coord[1], exaggeration, isCap ? 0.68 : 0.28);
+    for (const item of settlements) {
+      const { coord, isCap, label, showLabel } = item;
+      const pos = geoToWorld3D(dem, coord[0], coord[1], exaggeration, isCap ? 0.68 : 0.26);
       const mat = new THREE.MeshStandardMaterial({
         color: isCap ? 0xb53826 : 0x2c3036,
         emissive: isCap ? 0x4c120a : 0x000000,
@@ -119,43 +115,29 @@ export class China3DOverlayManager {
       });
       const mesh = new THREE.Mesh(isCap ? capGeom.clone() : cityGeom.clone(), mat);
       mesh.position.copy(pos);
-      const name =
-        typeof app._settlementAncient === 'function'
-          ? app._settlementAncient(s, year)
-          : s.ancient;
-      mesh.userData = { kind: 'place', lng: s.coord[0], lat: s.coord[1], label: name };
+      mesh.userData = { kind: 'place', lng: coord[0], lat: coord[1], label };
       this.markerGroup.add(mesh);
       this.interactiveMeshes.push(mesh);
-      if (isCap || settlements.length <= 48) {
-        this._registerLabel(pos, name, isCap ? 'cap' : 'city', s.coord);
-      }
+      if (showLabel) this._registerLabel(pos, label, isCap ? 'cap' : 'city', coord);
     }
     capGeom.dispose();
     cityGeom.dispose();
 
-    const passes = (window.ATLAS_LORE_DATA && window.ATLAS_LORE_DATA.STRATEGIC_PASSES) || [];
-    const passGeom = new THREE.BoxGeometry(0.42, 0.52, 0.42);
-    for (const p of passes) {
-      if (!Array.isArray(p.coord)) continue;
-      if (p.appear !== undefined && year < p.appear) continue;
-      if (p.vanish !== undefined && year > p.vanish) continue;
-      const pos = geoToWorld3D(dem, p.coord[0], p.coord[1], exaggeration, 0.28);
-      const mat = new THREE.MeshStandardMaterial({
-        color: 0x7c4a1d,
-        roughness: 0.42,
-        metalness: 0.22,
-      });
-      const mesh = new THREE.Mesh(passGeom.clone(), mat);
-      mesh.position.copy(pos);
-      mesh.rotation.y = Math.PI * 0.25;
-      const pName =
-        typeof app._passName === 'function' ? app._passName(p, year, app.locale) : p.ancientZh;
-      mesh.userData = { kind: 'pass', lng: p.coord[0], lat: p.coord[1], label: pName };
-      this.markerGroup.add(mesh);
-      this.interactiveMeshes.push(mesh);
-      this._registerLabel(pos, pName, 'pass', p.coord);
+    if (passes.length > 0) {
+      const passGeom = new THREE.BoxGeometry(0.4, 0.5, 0.4);
+      for (const p of passes) {
+        const pos = geoToWorld3D(dem, p.coord[0], p.coord[1], exaggeration, 0.28);
+        const mat = new THREE.MeshStandardMaterial({ color: 0x7c4a1d, roughness: 0.42, metalness: 0.22 });
+        const mesh = new THREE.Mesh(passGeom.clone(), mat);
+        mesh.position.copy(pos);
+        mesh.rotation.y = Math.PI * 0.25;
+        mesh.userData = { kind: 'pass', lng: p.coord[0], lat: p.coord[1], label: p.label };
+        this.markerGroup.add(mesh);
+        this.interactiveMeshes.push(mesh);
+        this._registerLabel(pos, p.label, 'pass', p.coord);
+      }
+      passGeom.dispose();
     }
-    passGeom.dispose();
   }
 
   _buildMilestones(app, dynasty, dem, exaggeration) {

@@ -1,9 +1,9 @@
-// Jiangshan-mode Gameplay for World Atlas: Person Chronicles & Multi-Stop Routes (点人溯事)
+// Jiangshan-mode Gameplay for World Atlas: 72 Primary-Quoted Person Chronicles & Multi-Stop Routes (点人溯事)
 // composed with WorldQuizRunner (舆图寻址挑战).
 
-import { WORLD_JOURNEYS } from './world-journeys-data.mjs?v=20261223';
-import { formatWorldYear, greatCircleKm } from './world-data-service.mjs?v=20261223';
-import { WorldQuizRunner } from './world-quiz.mjs?v=20261223';
+import { WORLD_JOURNEYS } from './world-journeys-data.mjs?v=20261225';
+import { formatWorldYear, greatCircleKm } from './world-data-service.mjs?v=20261225';
+import { WorldQuizRunner } from './world-quiz.mjs?v=20261225';
 
 function el(tag, className = '', text = '') {
   const n = document.createElement(tag);
@@ -49,16 +49,16 @@ export class WorldGameplayController {
       WORLD_JOURNEYS.find(
         (j) =>
           j.key === q ||
+          j.key.toLowerCase() === q ||
           j.nameZh.toLowerCase().includes(q) ||
-          j.nameEn.toLowerCase().includes(q) ||
-          j.titleZh.toLowerCase().includes(q)
+          (j.nameEn && j.nameEn.toLowerCase().includes(q)) ||
+          j.titleZh.toLowerCase().includes(q),
       ) || null
     );
   }
 
   openPerson(personOrKey, stopIdx = 0) {
-    const profile =
-      typeof personOrKey === 'string' ? this.findPerson(personOrKey) : personOrKey;
+    const profile = typeof personOrKey === 'string' ? this.findPerson(personOrKey) : personOrKey;
     if (!profile) return null;
     this.stopQuiz();
     this.stopJourneyAutoplay();
@@ -70,10 +70,13 @@ export class WorldGameplayController {
     this.journey = {
       kind: 'person',
       key: profile.key,
+      role: profile.role || '',
       titleZh: profile.titleZh,
       nameZh: profile.nameZh,
       spanZh: profile.spanZh,
       bio: profile.bio,
+      quoteZh: profile.quoteZh || '',
+      primarySource: profile.primarySource || '',
       chinaPersonKey: profile.chinaPersonKey || null,
       stops: profile.stops,
       activeIdx: clampedIdx,
@@ -95,10 +98,13 @@ export class WorldGameplayController {
     this.journey = {
       kind: 'custom',
       key: 'custom',
+      role: '',
       titleZh,
       nameZh: '多站路线',
       spanZh: `${formatWorldYear(stops[0].year)} — ${formatWorldYear(stops[stops.length - 1].year)}`,
       bio: `共 ${stops.length} 站 · 球面大圆折算总里程约 ${Math.round(totalKm).toLocaleString()} 公里`,
+      quoteZh: '',
+      primarySource: '',
       chinaPersonKey: null,
       stops,
       activeIdx: 0,
@@ -132,9 +138,7 @@ export class WorldGameplayController {
       return;
     }
     this.journey.playing = true;
-    if (this.journey.activeIdx >= this.journey.stops.length - 1) {
-      this.journey.activeIdx = 0;
-    }
+    if (this.journey.activeIdx >= this.journey.stops.length - 1) this.journey.activeIdx = 0;
     this._renderJourneyCard();
     this.journeyTimer = setInterval(() => {
       if (!this.journey || this.journey.activeIdx >= this.journey.stops.length - 1) {
@@ -159,8 +163,7 @@ export class WorldGameplayController {
   closeJourney() {
     this.stopJourneyAutoplay();
     this.journey = null;
-    const card = document.getElementById('w-journey-card');
-    if (card) card.classList.add('is-hidden');
+    document.getElementById('w-journey-card')?.classList.add('is-hidden');
     this.hooks.onStateChanged();
   }
 
@@ -182,9 +185,10 @@ export class WorldGameplayController {
 
     const top = el('div', 'wj-head');
     const meta = el('div', 'wj-title-wrap');
+    const rolePrefix = j.role ? `${j.role} · ` : '';
     meta.append(
-      el('span', 'wj-kicker', `点人溯事 · 全程约 ${j.totalKm.toLocaleString()} km`),
-      el('strong', 'wj-title', j.titleZh)
+      el('span', 'wj-kicker', `点人溯事 · ${rolePrefix}全程约 ${j.totalKm.toLocaleString()} km`),
+      el('strong', 'wj-title', j.titleZh),
     );
     const close = el('button', 'wj-close', '×');
     close.type = 'button';
@@ -198,7 +202,7 @@ export class WorldGameplayController {
       const b = el(
         'button',
         `wj-stop-pill${idx === j.activeIdx ? ' is-active' : ''}`,
-        `${idx + 1}. ${item.siteZh.split('·')[0]}`
+        `${idx + 1}. ${item.siteZh.split('·')[0]}`,
       );
       b.type = 'button';
       b.onclick = () => this.selectStop(idx, true);
@@ -209,9 +213,12 @@ export class WorldGameplayController {
     const body = el('div', 'wj-body');
     body.append(
       el('div', 'wj-stop-meta', `${formatWorldYear(st.year)} · ${st.siteZh}（今 ${st.modernZh || st.siteZh}）`),
-      el('p', 'wj-story', st.story || j.bio)
+      el('p', 'wj-story', st.story || j.bio),
     );
     if (st.quote) body.append(el('blockquote', 'wj-quote', st.quote));
+    if (j.quoteZh && j.primarySource) {
+      body.append(el('div', 'w-cite-item', `原典铭记：“${j.quoteZh}” — ${j.primarySource}`));
+    }
     card.append(body);
 
     const nav = el('div', 'wj-nav');

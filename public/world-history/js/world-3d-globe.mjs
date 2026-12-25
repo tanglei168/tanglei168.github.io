@@ -11,7 +11,7 @@ import {
   paintWorldGlobeTexture,
   rebuildWorldGlobeOverlays,
   vec3ToLngLat,
-} from './world-3d-painter.mjs?v=20261223';
+} from './world-3d-painter.mjs?v=20261225';
 
 export class World3DGlobe {
   constructor(d3, hostEl, callbacks) {
@@ -205,10 +205,11 @@ export class World3DGlobe {
     }
   }
 
-  setStaticData(worldLand, modernCountries, nineDash) {
+  setStaticData(worldLand, modernCountries, nineDash, chinaModernFeature = null) {
     this.worldLand = worldLand;
     this.modernCountries = modernCountries;
     this.nineDash = nineDash;
+    this.chinaModernFeature = chinaModernFeature;
   }
 
   render(state) {
@@ -238,7 +239,7 @@ export class World3DGlobe {
     const rect = this.canvasEl.getBoundingClientRect();
     const ndc = new THREE.Vector2(
       ((e.clientX - rect.left) / rect.width) * 2 - 1,
-      -((e.clientY - rect.top) / rect.height) * 2 + 1
+      -((e.clientY - rect.top) / rect.height) * 2 + 1,
     );
     this.raycaster.setFromCamera(ndc, this.camera);
 
@@ -246,7 +247,9 @@ export class World3DGlobe {
       const mHits = this.raycaster.intersectObjects(this.interactiveMeshes, false);
       if (mHits.length > 0) {
         const d = mHits[0].object.userData;
-        if (d.kind === 'city') this.cb.onSelectCity(d.city);
+        if (d.kind === 'dino') this.cb.onSelectDino?.(d.dino);
+        else if (d.kind === 'island') this.cb.onSelectIsland?.(d.island);
+        else if (d.kind === 'city') this.cb.onSelectCity(d.city);
         else if (d.kind === 'pass') this.cb.onSelectPass(d.pass);
         else if (d.kind === 'journey-stop') this.cb.onSelectJourneyStop(d.idx);
         return;
@@ -306,6 +309,12 @@ export class World3DGlobe {
         const ease = 1 - Math.pow(1 - u, 3);
         this.camera.position.lerpVectors(this.tween.start, this.tween.end, ease);
         if (u >= 1) this.tween = null;
+      }
+      const elapsedSec = (now - this.clockStart) * 0.001;
+      if (Array.isArray(this.dinoIdleTargets)) {
+        for (const dg of this.dinoIdleTargets) {
+          dg.userData?.animateIdle?.(elapsedSec);
+        }
       }
       if (this.activeArcCurve && this.travelSpark) {
         const t = ((now - this.clockStart) * 0.00032) % 1;

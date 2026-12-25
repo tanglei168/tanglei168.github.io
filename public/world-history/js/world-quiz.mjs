@@ -1,7 +1,7 @@
 // 10-Round Blind-Pin World Locate Challenge (舆图寻址挑战) matching Jiangshan quiz mechanics.
 
-import { WORLD_QUIZ_BANK } from './world-passes-corridors.mjs?v=20261223';
-import { formatWorldYear, greatCircleKm } from './world-data-service.mjs?v=20261223';
+import { WORLD_QUIZ_BANK } from './world-passes-corridors.mjs?v=20261225';
+import { formatWorldYear, greatCircleKm } from './world-data-service.mjs?v=20261225';
 
 function el(tag, className = '', text = '') {
   const n = document.createElement(tag);
@@ -98,7 +98,6 @@ export class WorldQuizRunner {
   }
 
   async _submitScore(q) {
-    if (typeof location !== 'undefined' && /\.github\.io$/i.test(location.hostname)) return;
     const avg = q.distances.reduce((acc, v) => acc + v, 0) / Math.max(1, q.distances.length);
     try {
       await fetch('/api/atlas/quiz-scores', {
@@ -114,8 +113,8 @@ export class WorldQuizRunner {
         }),
         signal: AbortSignal.timeout(5000),
       });
-    } catch (_) {
-      // Optional telemetry endpoint
+    } catch (err) {
+      console.warn('Quiz score save skipped:', err.message);
     }
   }
 

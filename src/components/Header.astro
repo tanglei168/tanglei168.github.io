@@ -15,7 +15,7 @@ const navItems = [
   { href: '/sports', label: '运动', labelEn: 'Sports' },
   { href: '/gallery', label: '相册', labelEn: 'Gallery' },
   { href: '/links', label: '链接', labelEn: 'Links' },
-  { href: '/k1-k12/', label: '教育', labelEn: 'Education' },
+  { href: '/k1-k12/', label: '教育', labelEn: 'Education', ownerOnly: true },
   { href: '/dashboard', label: '看板', labelEn: 'Dashboard' },
 ]
 
@@ -34,8 +34,11 @@ const currentPath = Astro.url.pathname
         {navItems.map((item) => (
           <a
             href={item.href}
+            hidden={item.ownerOnly ? true : undefined}
+            data-owner-only={item.ownerOnly ? 'true' : undefined}
             class:list={[
               'text-sm hover:text-blue-600 dark:hover:text-blue-400 transition-colors nav-item',
+              item.ownerOnly && 'hidden',
               currentPath === item.href || (item.href !== '/' && currentPath.startsWith(item.href))
                 ? 'text-blue-600 dark:text-blue-400 font-medium'
                 : 'text-gray-600 dark:text-gray-400'
@@ -121,8 +124,11 @@ const currentPath = Astro.url.pathname
         {navItems.map((item) => (
           <a
             href={item.href}
+            hidden={item.ownerOnly ? true : undefined}
+            data-owner-only={item.ownerOnly ? 'true' : undefined}
             class:list={[
               'px-4 py-2 rounded-lg transition-colors nav-item',
+              item.ownerOnly && 'hidden',
               currentPath === item.href || (item.href !== '/' && currentPath.startsWith(item.href))
                 ? 'bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 font-medium'
                 : 'text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-800'

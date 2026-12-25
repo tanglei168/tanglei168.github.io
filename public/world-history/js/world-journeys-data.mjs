@@ -1,216 +1,85 @@
-// World & Cross-Eurasian Historical Person Chronicles (点人溯事) matching Jiangshan trajectory schema.
+// 3-Tier Academic Historical Person Runtime (CBDB / MIT Pantheon 1.0 / Jiangshan parity):
+// Tier 1: 72 multi-stop primary-quoted WORLD_JOURNEYS (点人溯事)
+// Tier 2: 170+ settled thinkers/scientists/reformers WORLD_PERSON_PROFILES across 6 roles
+// Tier 3: 20 contemporaneous East-West WORLD_DUAL_COMPARISONS
 
-export const WORLD_JOURNEYS = Object.freeze([
-  {
-    key: 'alexander',
-    nameZh: '亚历山大大帝',
-    nameEn: 'Alexander the Great',
-    titleZh: '亚历山大东征欧亚非万里行迹',
-    spanZh: '公元前 334 年 — 公元前 323 年',
-    color: '#9c2d1f',
-    bio: '二十岁继马其顿王位，十年间渡赫勒斯滂海峡横扫小亚细亚、埃及、两河流域、波斯高原直至中亚锡尔河与南亚印度河，促成东西方文化交融的希腊化时代。',
-    stops: [
-      { year: -334, siteZh: '佩拉（渡赫勒斯滂）', modernZh: '希腊马其顿 / 土耳其恰纳卡莱', coord: [22.52, 40.76], story: '率马其顿与希腊联军东渡达达尼尔海峡，于格拉尼库斯河首破波斯军。', quote: '「把我的疆域留给最强大的人。」' },
-      { year: -333, siteZh: '伊苏斯', modernZh: '土耳其伊斯肯德伦湾', coord: [36.17, 36.84], story: '伊苏斯战役以少胜多击溃大流士三世御驾亲征大军，南下腓尼基海岸。', quote: '《亚历山大远征记》载其冲锋直指波斯中军。' },
-      { year: -331, siteZh: '亚历山大港', modernZh: '埃及亚历山大', coord: [29.92, 31.2], story: '进入埃及并在尼罗河口亲自规划新港城，日后成为地中海学术与航海中心。', quote: '以麦粉在海滨划定城郭街区轮廓。' },
-      { year: -331, siteZh: '高加米拉', modernZh: '伊拉克埃尔比勒附近', coord: [43.25, 36.36], story: '高加米拉决战彻底瓦解波斯阿契美尼德主力，随即入主巴比伦与苏萨。', quote: '两河平原尘沙蔽日，铁骑楔形突入。' },
-      { year: -330, siteZh: '波斯波利斯', modernZh: '伊朗设拉子东北', coord: [52.89, 29.93], story: '夺取波斯帝国礼仪王都波斯波利斯，继而北追至里海与中亚巴克特里亚。', quote: '翻越扎格罗斯雪隘进入波斯腹地。' },
-      { year: -329, siteZh: '马拉坎达（撒马尔罕）', modernZh: '乌兹别克斯坦撒马尔罕', coord: [66.97, 39.65], story: '越兴都库什山进入河中粟特地区，并在锡尔河畔建立极东亚历山大城。', quote: '希腊化城邦自此植根中亚丝路要冲。' },
-      { year: -326, siteZh: '希达斯皮斯河', modernZh: '巴基斯坦旁遮普杰赫勒姆河', coord: [73.48, 32.8], story: '经开伯尔山口进入印度河流域，雨季激战波鲁斯战象军团后顺流南下至印度洋口。', quote: '将士思乡止步比亚斯河畔。' },
-      { year: -323, siteZh: '巴比伦', modernZh: '伊拉克希拉', coord: [44.42, 32.54], story: '返抵巴比伦筹备阿拉伯海航探险时染疾骤逝，年仅三十二岁。', quote: '希腊城邦与东方古老文明自此深度交汇。' },
-    ],
-  },
-  {
-    key: 'zhangqian',
-    nameZh: '张骞',
-    nameEn: 'Zhang Qian',
-    titleZh: '张骞凿空西域与欧亚丝路开辟',
-    spanZh: '公元前 138 年 — 公元前 126 年',
-    color: '#b53826',
-    chinaPersonKey: 'zhangqian',
-    bio: '奉汉武帝命出使西域联络大月氏，身陷匈奴十余载持汉节不失，远涉费尔干纳、康居与阿姆河流域大夏，首次将中亚、南亚与西亚地理实情带回中原，史称「凿空」。',
-    stops: [
-      { year: -138, siteZh: '长安', modernZh: '中国陕西西安', coord: [108.94, 34.26], story: '汉武帝建元三年应募率百余人自长安西出陇西。', quote: '《史记·大宛列传》：「骞以郎应募，使月氏。」' },
-      { year: -138, siteZh: '河西（匈奴王庭）', modernZh: '中国甘肃武威至漠南', coord: [102.64, 37.93], story: '途经匈奴控制下的河西走廊被扣留十余年，娶妻生子仍谨守汉节。', quote: '「留骞十余岁，然骞持汉节不失。」' },
-      { year: -129, siteZh: '大宛（贰师城）', modernZh: '费尔干纳盆地', coord: [71.78, 40.38], story: '乘隙西走数十日翻越葱岭抵大宛，见汗血宝马与葡萄苜蓿良种。', quote: '大宛闻汉之饶财，欲通不得，见骞喜。' },
-      { year: -128, siteZh: '康居', modernZh: '锡尔河中游（塔什干一带）', coord: [69.24, 41.3], story: '由大宛驿送经康居南下寻找已迁往阿姆河流域的大月氏。', quote: '横穿锡尔河草原绿洲通道。' },
-      { year: -128, siteZh: '大夏（蓝氏城）', modernZh: '阿富汗北部巴尔赫', coord: [66.9, 36.76], story: '在巴克特里亚故地见四川蜀布与邛竹杖经身毒（印度）转贩至此，首倡西南通身毒之道。', quote: '「臣在大夏时，见邛竹杖、蜀布，云贾人往市之身毒。」' },
-      { year: -126, siteZh: '于阗（南道归途）', modernZh: '中国新疆和田', coord: [79.92, 37.11], story: '为避匈奴改循昆仑山北麓塔里木南道东归，复遭扣留一年后趁乱返国。', quote: '「初，骞行时百余人，去十三岁，唯二人得还。」' },
-      { year: -126, siteZh: '长安（归汉封博望侯）', modernZh: '中国陕西西安', coord: [108.94, 34.26], story: '归朝详述西域三十六国及安息、条支形势，直接开启汉通西域与丝绸之路新纪元。', quote: '「于是西北国始通于汉矣。然张骞凿空。」' },
-    ],
-  },
-  {
-    key: 'hannibal',
-    nameZh: '汉尼拔',
-    nameEn: 'Hannibal Barca',
-    titleZh: '汉尼拔翻越阿尔卑斯远征罗马',
-    spanZh: '公元前 218 年 — 公元前 202 年',
-    color: '#7a3f28',
-    bio: '古迦太基军事统帅，第二次布匿战争中率步骑与战象自西班牙横渡罗讷河、奇袭翻越冰雪覆盖的阿尔卑斯山直捣意大利腹地，在坎尼会战创下古典军事包夹典范。',
-    stops: [
-      { year: -218, siteZh: '新迦太基', modernZh: '西班牙卡塔赫纳', coord: [-0.98, 37.6], story: '集结九万步骑与三十七头战象自伊比利亚基地北上。', quote: '避开罗马海上优势，决意以陆路长驱入意。' },
-      { year: -218, siteZh: '阿尔卑斯山口', modernZh: '法意边境阿尔卑斯山', coord: [6.88, 45.25], story: '秋雪严寒中耗时十五日劈石开路翻越阿尔卑斯天险，突入波河平原。', quote: '「要么找到一条路，要么踏出一条路。」' },
-      { year: -217, siteZh: '特拉西梅诺湖', modernZh: '意大利佩鲁贾省', coord: [12.1, 43.14], story: '借晨雾设伏全歼罗马执政官弗拉米尼乌斯军团。', quote: '世界军事史上最大规模的伏击战之一。' },
-      { year: -216, siteZh: '坎尼', modernZh: '意大利普利亚大区巴列塔', coord: [16.15, 41.31], story: '以新月形弹性凹阵两翼合围，重创八万罗马大军，震动整个地中海世界。', quote: '古典时代双翼包围战术的最高杰作。' },
-      { year: -202, siteZh: '扎马（迦太基）', modernZh: '突尼斯锡勒亚奈', coord: [9.38, 36.1], story: '回援北非本土与大西庇阿决战于扎马，战败后迦太基失去西地中海霸权。', quote: '布匿争霸落幕，罗马由此迈向环地中海帝国。' },
-    ],
-  },
-  {
-    key: 'xuanzang',
-    nameZh: '玄奘',
-    nameEn: 'Xuanzang',
-    titleZh: '玄奘万里西行求法全线（长安—天竺）',
-    spanZh: '公元 627 年 — 公元 645 年',
-    color: '#a8431f',
-    chinaPersonKey: 'xuanzang',
-    bio: '唐贞观初孤身西出玉门，涉莫贺延碛，越凌山雪隘，经中亚碎叶、缚喝与巴米扬遍历印度百余国，入那烂陀寺研习瑜伽唯识，誉满曲女城无遮大会，携佛典六百五十七部归长安并口述《大唐西域记》。',
-    stops: [
-      { year: 627, siteZh: '长安', modernZh: '中国陕西西安', coord: [108.94, 34.26], story: '贞观元年自长安启程西行求取《瑜伽师地论》原典。', quote: '「宁可就西而死，岂归东而生！」' },
-      { year: 628, siteZh: '瓜州·高昌', modernZh: '中国甘肃瓜州 / 新疆吐鲁番', coord: [89.53, 42.85], story: '夜渡瓠芦河孤身穿八百里莫贺延碛，获高昌王麴文泰结为兄弟资助通关文牒。', quote: '四夜五日滴水未沾，唯望星辰西进。' },
-      { year: 629, siteZh: '碎叶城', modernZh: '吉尔吉斯斯坦托克马克', coord: [75.3, 42.83], story: '翻越天山勃达岭雪隘抵碎叶川，会见西突厥统叶护可汗获护送南下。', quote: '《大唐西域记》详载中亚诸胡商镇风貌。' },
-      { year: 630, siteZh: '梵衍那（巴米扬）', modernZh: '阿富汗巴米扬河谷', coord: [67.82, 34.83], story: '穿铁门关、渡阿姆河越兴都库什雪山，亲睹巴米扬摩崖立佛金光璀璨。', quote: '「王城东北山阿有立佛石像，高百四五十尺。」' },
-      { year: 631, siteZh: '那烂陀寺', modernZh: '印度比哈尔邦那烂陀', coord: [85.44, 25.14], story: '抵印度佛学最高学府那烂陀寺，师从百岁戒贤论师潜心研习五年。', quote: '僧徒万余，通大小乘及天文医方因明之学。' },
-      { year: 642, siteZh: '曲女城', modernZh: '印度北方邦卡瑙季', coord: [79.92, 27.05], story: '应戒日王之邀主讲十八国无遮大会，十八日无人能难，获尊「大乘天」。', quote: '成为中印文明交流史上最璀璨的学术盛会。' },
-      { year: 644, siteZh: '于阗', modernZh: '中国新疆和田', coord: [79.92, 37.11], story: '携经像越帕米尔高原经喀什噶尔、于阗上表唐太宗获诏迎归。', quote: '《大唐西域记》成为今日南亚与中亚考古的指路明灯。' },
-      { year: 645, siteZh: '长安（译经十九载）', modernZh: '中国陕西西安', coord: [108.94, 34.26], story: '贞观十九年返抵长安朱雀街万众迎奉，主持弘福寺与大慈恩寺译场译经七十五部。', quote: '历十九载，行程五万里，亲践百一十国。' },
-    ],
-  },
-  {
-    key: 'marcopolo',
-    nameZh: '马可·波罗',
-    nameEn: 'Marco Polo',
-    titleZh: '马可·波罗横跨欧亚陆去海归廿四载',
-    spanZh: '公元 1271 年 — 公元 1295 年',
-    color: '#2c5f8a',
-    bio: '十七岁随父叔自威尼斯启程，经阿卡、忽鲁谟斯、帕米尔与河西走廊抵达元上都与大都，在华游历十七载，后护送阔阔真公主自泉州乘海船经马六甲、锡兰返抵威尼斯，口述《马可·波罗游记》激起欧洲对东方的无限向往。',
-    stops: [
-      { year: 1271, siteZh: '威尼斯', modernZh: '意大利威尼斯', coord: [12.32, 45.44], story: '随父亲尼科洛与叔父马泰奥自威尼斯扬帆东赴地中海东岸阿卡港。', quote: '开启中世纪欧洲人最著名的一场东方远行。' },
-      { year: 1272, siteZh: '忽鲁谟斯', modernZh: '伊朗霍尔木兹海峡', coord: [56.27, 27.08], story: '穿安纳托利亚与两河抵波斯湾口忽鲁谟斯，弃海从陆北上呼罗珊与巴达克山。', quote: '见印度洋香料珍珠商船云集。' },
-      { year: 1274, siteZh: '喀什噶尔·敦煌', modernZh: '中国新疆喀什 / 甘肃敦煌', coord: [94.66, 40.14], story: '翻越帕米尔高原（「世界屋脊」），循塔里木南道入沙州敦煌与河西走廊。', quote: '详载绿洲城邦与大漠驼铃奇观。' },
-      { year: 1275, siteZh: '元上都·大都', modernZh: '中国内蒙古正蓝旗 / 北京', coord: [116.4, 39.9], story: '于上都觐见元世祖忽必烈，惊叹汗八里（大都）方正棋盘街道、纸币流通与四通八达的驿站。', quote: '「百物输入之众，世界诸城无能与比。」' },
-      { year: 1285, siteZh: '行在（杭州）', modernZh: '中国浙江杭州', coord: [120.15, 30.28], story: '游历江南故宋都城杭州，盛赞其一万二千座石桥、西湖舟楫与市井繁华，誉为「天城」。', quote: '「此城庄严华丽，确为世界最美最贵之城。」' },
-      { year: 1291, siteZh: '刺桐港（泉州）', modernZh: '中国福建泉州', coord: [118.59, 24.91], story: '自世界大港刺桐（泉州）登十四桅大木帆船护送蒙古公主远嫁波斯伊儿汗国。', quote: '「亚历山大港有一船胡椒，刺桐港则有百船。」' },
-      { year: 1293, siteZh: '苏门答腊·锡兰·忽鲁谟斯', modernZh: '印尼苏门答腊 / 斯里兰卡 / 伊朗', coord: [80.2, 6.9], story: '候季风穿马六甲海峡、越孟加拉湾经锡兰平安抵波斯湾，完成海上丝路全程。', quote: '陆去海归，贯通欧亚大陆南北双环。' },
-      { year: 1295, siteZh: '威尼斯', modernZh: '意大利威尼斯', coord: [12.32, 45.44], story: '阔别二十四年返乡，其《寰宇记》后成为亨利王子与哥伦布随身批注的航海指南。', quote: '「我所讲述的，尚不及亲眼所见之一半。」' },
-    ],
-  },
-  {
-    key: 'ibnbattuta',
-    nameZh: '伊本·白图泰',
-    nameEn: 'Ibn Battuta',
-    titleZh: '伊本·白图泰三洲七海十二万公里游历',
-    spanZh: '公元 1325 年 — 公元 1354 年',
-    color: '#2b6f56',
-    bio: '摩洛哥丹吉尔学者，二十一岁启程赴麦加朝圣，此后二十九年间足迹遍及北非、埃及、东非摩加迪沙、君士坦丁堡、钦察草原、印度德里、马尔代夫、中国泉州杭州以及西非马里帝国，总行程逾十一万公里，远超前近代任何旅行家。',
-    stops: [
-      { year: 1325, siteZh: '丹吉尔', modernZh: '摩洛哥丹吉尔', coord: [-5.81, 35.76], story: '自直布罗陀海峡南岸故乡丹吉尔独骑东行，开启横跨旧大陆三十年的壮游。', quote: '「我决意尽可能不走同一条重复的道路。」' },
-      { year: 1326, siteZh: '开罗·麦加', modernZh: '埃及开罗 / 沙特麦加', coord: [31.24, 30.04], story: '赞叹马穆鲁克都城开罗万千商旅，随后赴麦加完成首次朝觐并游历巴格达。', quote: '称开罗为「万城之母」。' },
-      { year: 1331, siteZh: '木骨都束·基尔瓦', modernZh: '索马里摩加迪沙 / 坦桑尼亚基尔瓦', coord: [45.32, 2.05], story: '乘阿拉伯三角帆船顺季风南下东非斯瓦希里海岸诸珊瑚石港城。', quote: '记录印度洋西部繁荣的黄金象牙棉布贸易。' },
-      { year: 1332, siteZh: '君士坦丁堡·萨莱', modernZh: '伊斯坦布尔 / 俄罗斯伏尔加河下游', coord: [28.97, 41.01], story: '北游钦察汗国草原并护送拜占庭公主入访君士坦丁堡，亲见圣索菲亚大教堂。', quote: '自黑海草原折向中亚河中与阿富汗。' },
-      { year: 1334, siteZh: '德里', modernZh: '印度新德里', coord: [77.21, 28.61], story: '越兴都库什山抵德里苏丹国，任大法官七年，后奉命率使团出使元朝中国。', quote: '详录十四世纪北印度宫廷、邮政与市集百态。' },
-      { year: 1346, siteZh: '刺桐（泉州）·杭州', modernZh: '中国福建泉州 / 浙江杭州', coord: [118.59, 24.91], story: '经古里、马尔代夫与苏门答腊抵泉州港，惊叹其为世界最大海港，并循运河北游杭州。', quote: '「刺桐港是世界最大之港，大船百艘，小船不可胜数。」' },
-      { year: 1352, siteZh: '廷巴克图（马里帝国）', modernZh: '马里廷巴克图', coord: [-3.0, 16.77], story: '返摩洛哥后再度随驼队南越撒哈拉沙漠，考察西非马里帝国尼日尔河诸城。', quote: '口述成书《异境奇观：伊本·白图泰游记》。' },
-    ],
-  },
-  {
-    key: 'zhenghe',
-    nameZh: '郑和',
-    nameEn: 'Zheng He',
-    titleZh: '郑和七下西洋横跨太平洋印度洋远航',
-    spanZh: '公元 1405 年 — 公元 1433 年',
-    color: '#8f2418',
-    bio: '明成祖永乐三年起统率两百余艘海船、两万七千将士七下西洋，运用牵星过洋术与罗盘针路，遍历东南亚、孟加拉湾、阿拉伯海、波斯湾、红海直至东非赤道以南海岸，创下大航海时代前人类最大规模远洋航行纪录。',
-    stops: [
-      { year: 1405, siteZh: '南京龙江·太仓刘家港', modernZh: '中国江苏南京 / 苏州太仓', coord: [118.78, 32.06], story: '永乐三年宝船队自南京龙江起锚，经太仓刘家港集结出长江口候东北季风南航。', quote: '《天妃灵应之记》碑载：「统领舟师，往诸番国，开读赏赐。」' },
-      { year: 1406, siteZh: '占城·旧港', modernZh: '越南归仁 / 印尼巨港', coord: [104.76, -2.99], story: '首抵占城，继下爪哇与苏门答腊旧港，平定海盗陈祖义，保障南洋航道畅通。', quote: '设旧港宣慰司，南洋航路为之廓清。' },
-      { year: 1409, siteZh: '满剌加', modernZh: '马来西亚马六甲', coord: [102.25, 2.19], story: '封满剌加西山，立排栅城垣设官厂货栈，作为船队分航印度洋各线的总枢纽。', quote: '扼海峡咽喉，候季风分棕远赴西洋诸国。' },
-      { year: 1411, siteZh: '锡兰山·古里', modernZh: '斯里兰卡加勒 / 印度科泽科德', coord: [75.78, 11.25], story: '越孟加拉湾于锡兰立三语布施碑，抵西洋大国古里立亭刻石，和平互市。', quote: '「去中国十万余里，民物咸若，熙皞同风。」' },
-      { year: 1414, siteZh: '忽鲁谟斯', modernZh: '伊朗霍尔木兹岛', coord: [56.46, 27.06], story: '第四次下西洋西抵波斯湾口忽鲁谟斯，各国使臣携麒麟（长颈鹿）等珍兽随船访明。', quote: '随行马欢、费信、巩珍著《瀛涯胜览》《星槎胜览》。' },
-      { year: 1418, siteZh: '阿丹·天方（红海线）', modernZh: '也门亚丁 / 沙特吉达·麦加', coord: [45.03, 12.78], story: '第五至七次远航分遣洪保船队入红海抵天方外港，绘入《郑和航海图》。', quote: '《郑和航海图》精准标注过洋牵星高度与针路更数。' },
-      { year: 1418, siteZh: '木骨都束·麻林迪', modernZh: '索马里摩加迪沙 / 肯尼亚马林迪', coord: [40.12, -3.22], story: '横渡西印度洋直达东非赤道以南木骨都束、卜剌哇与麻林迪，架起中非海上桥梁。', quote: '「涉沧溟十万余里，孤帆高张，昼夜星驰。」' },
-    ],
-  },
-  {
-    key: 'columbus',
-    nameZh: '哥伦布',
-    nameEn: 'Christopher Columbus',
-    titleZh: '哥伦布横渡大西洋首航新大陆',
-    spanZh: '公元 1492 年 — 公元 1493 年',
-    color: '#285a84',
-    bio: '热那亚航海家，深信地球球形可西行抵东亚，获西班牙双王资助率三艘帆船借东北信风横渡大西洋三十六天抵达巴哈马与古巴、海地，永久连接了东半球与美洲新大陆。',
-    stops: [
-      { year: 1492, siteZh: '帕洛斯港', modernZh: '西班牙韦尔瓦帕洛斯', coord: [-6.89, 37.23], story: '1492年8月3日率旗舰「圣玛利亚号」等三船八十七名水手启航。', quote: '《航海日记》逐日记录大西洋未知海况。' },
-      { year: 1492, siteZh: '加那利群岛', modernZh: '西班牙大加那利岛', coord: [-15.43, 28.12], story: '修整帆具补给淡水后，沿北纬28度乘东北信风驶入浩瀚未知大洋。', quote: '巧妙利用大西洋亚热带环流顺风西航。' },
-      { year: 1492, siteZh: '圣萨尔瓦多（巴哈马）', modernZh: '巴哈马瓜纳哈尼岛', coord: [-74.53, 24.05], story: '10月12日凌晨瞭望手高呼见陆，首次踏足美洲加勒比海岛屿。', quote: '新旧大陆物种、农作物与人口的「哥伦布大交换」由此开启。' },
-      { year: 1492, siteZh: '古巴·伊斯帕尼奥拉岛', modernZh: '古巴东部 / 海地北部', coord: [-72.2, 19.76], story: '考察古巴北海岸并在海地岛建立圣诞节堡据点。', quote: '误认所抵为亚洲外围群岛而称当地居民为印第安人。' },
-      { year: 1493, siteZh: '亚速尔·里斯本·巴塞罗那', modernZh: '葡萄牙里斯本 / 西班牙', coord: [-9.14, 38.72], story: '返航北上捕捉中纬度西风带成功横渡大西洋归欧，奠定此后数百年帆船往返大西洋的双风带航法。', quote: '一去一返摸清大西洋信风与西风环流规律。' },
-    ],
-  },
-  {
-    key: 'dagama',
-    nameZh: '达·伽马',
-    nameEn: 'Vasco da Gama',
-    titleZh: '达·伽马绕好望角开辟欧印直航海路',
-    spanZh: '公元 1497 年 — 公元 1499 年',
-    color: '#3c6e47',
-    bio: '葡萄牙航海家，率四艘帆船在南大西洋划出巨大弧线避开逆风，绕过非洲南端好望角沿东非北上，在马林迪借印度洋领航员顺西南季风直达印度古里，首次以纯海路连通西欧与亚洲。',
-    stops: [
-      { year: 1497, siteZh: '里斯本贝伦港', modernZh: '葡萄牙里斯本', coord: [-9.21, 38.69], story: '1497年7月奉葡王曼努埃尔一世命率船队自特茹河口扬帆南下。', quote: '追寻绕过非洲直达东方香料产地之梦。' },
-      { year: 1497, siteZh: '好望角', modernZh: '南非开普敦西南', coord: [18.47, -34.36], story: '在南大西洋远离陆岸航行九十余日后精准折东，于11月绕过风暴角（好望角）。', quote: '创当时欧洲航海史上最长连续不见陆地纪录。' },
-      { year: 1498, siteZh: '麻林迪（马林迪）', modernZh: '肯尼亚马林迪', coord: [40.12, -3.22], story: '沿东非海岸北抵八十年前郑和曾到访的麻林迪，聘请熟悉季风的印度洋领航员。', quote: '东西两大航海传统在东非港口隔代交接。' },
-      { year: 1498, siteZh: '卡利卡特（古里）', modernZh: '印度喀拉拉邦科泽科德', coord: [75.78, 11.25], story: '乘西南季风二十三天横渡阿拉伯海直抵印度胡椒之都古里，欧洲至亚洲直航航线正式贯通。', quote: '世界贸易重心开始由地中海转向大西洋与印度洋。' },
-      { year: 1499, siteZh: '里斯本', modernZh: '葡萄牙里斯本', coord: [-9.14, 38.72], story: '满载胡椒肉桂返抵里斯本，航程逾四万公里，改写近代欧亚海权格局。', quote: '里斯本一跃成为十六世纪初欧洲香料之都。' },
-    ],
-  },
-  {
-    key: 'magellan',
-    nameZh: '麦哲伦—埃尔卡诺',
-    nameEn: 'Magellan & Elcano',
-    titleZh: '麦哲伦船队人类首次环球航行',
-    spanZh: '公元 1519 年 — 公元 1522 年',
-    color: '#6b438b',
-    bio: '麦哲伦率五艘帆船自塞维利亚西行，穿南美南端海峡横渡浩瀚太平洋百日抵菲律宾；麦哲伦阵亡后，埃尔卡诺驾仅存的「维多利亚号」经香料群岛、印度洋与好望角返抵西班牙，以实践证明地球球体与世界海洋连通一体。',
-    stops: [
-      { year: 1519, siteZh: '塞维利亚·圣卢卡尔', modernZh: '西班牙塞维利亚', coord: [-6.35, 36.78], story: '率五船二百七十名多国水手启航，寻找绕过美洲大陆通往香料群岛的海峡。', quote: '随船学者皮加费塔全程记下《首次环球航行记》。' },
-      { year: 1520, siteZh: '圣胡利安港·麦哲伦海峡', modernZh: '智利南部麦哲伦海峡', coord: [-70.9, -53.16], story: '南半球越冬后发现长五百余公里的曲折海峡，耗时三十八天驶入风平浪静的新大洋，命名为「太平洋」。', quote: '人类首次由大西洋直接航入太平洋。' },
-      { year: 1521, siteZh: '关岛·宿务（菲律宾）', modernZh: '关岛 / 菲律宾宿务', coord: [123.89, 10.3], story: '苦渡太平洋九十九天抵关岛与菲律宾群岛；4月麦哲伦在马克坦岛冲突中阵亡。', quote: '太平洋之辽阔远超当时一切欧洲地图估算。' },
-      { year: 1521, siteZh: '蒂多雷（摩鹿加香料群岛）', modernZh: '印尼北马鲁古蒂多雷', coord: [127.4, 0.68], story: '仅存两船抵丁香原产地香料群岛装满香料，「维多利亚号」由埃尔卡诺率领继续西航。', quote: '横越帝汶海直入开阔南印度洋以避葡军拦截。' },
-      { year: 1522, siteZh: '好望角', modernZh: '南非好望角', coord: [18.47, -34.36], story: '克服坏血病与风暴绕过非洲好望角北返大西洋。', quote: '船员发现航海日志比岸上历法少了一整天，首次实证国际日期变更效应。' },
-      { year: 1522, siteZh: '塞维利亚（完成环球）', modernZh: '西班牙塞维利亚', coord: [-5.99, 37.39], story: '1522年9月仅十八名幸存者驾「维多利亚号」归港，历时三年航程近七万公里，完成人类首次环球壮举。', quote: '地球获赠纹章铭文：「汝首先环绕于我（Primus circumdedisti me）。」' },
-    ],
-  },
-  {
-    key: 'napoleon',
-    nameZh: '拿破仑',
-    nameEn: 'Napoleon Bonaparte',
-    titleZh: '拿破仑欧陆与埃及征战行迹',
-    spanZh: '公元 1796 年 — 公元 1815 年',
-    color: '#344b6e',
-    bio: '自法国大革命军旅崛起，远征埃及随军携百余学者发现罗塞塔石碑，执政称帝后颁布《拿破仑法典》传播现代民法原则，奥斯特里茨登顶欧陆，终折戟于1812俄国严冬与1815滑铁卢。',
-    stops: [
-      { year: 1796, siteZh: '巴黎·北意大利', modernZh: '法国巴黎 / 意大利米兰', coord: [9.19, 45.46], story: '二十六岁任法兰西意大利方面军司令，闪电迂回击败奥萨联军声名鹊起。', quote: '以机动分进合击打破十八世纪线式战术传统。' },
-      { year: 1798, siteZh: '开罗（金字塔之战）', modernZh: '埃及开罗', coord: [31.13, 29.98], story: '远征埃及，随军科学艺术委员会在尼罗河口发现三语对照「罗塞塔石碑」，开启现代埃及学。', quote: '「士兵们，四千年的历史正从金字塔顶俯视着你们！」' },
-      { year: 1800, siteZh: '圣伯纳德山口·马伦哥', modernZh: '瑞意边境 / 意大利亚历山德里亚', coord: [7.17, 45.87], story: '任第一执政后率军翻越积雪的大圣伯纳德山口突入北意，赢下马伦哥战役并主持编纂《民法典》。', quote: '「我真正的光荣并非四十次胜仗，而是永不磨灭的《民法典》。」' },
-      { year: 1805, siteZh: '奥斯特里茨', modernZh: '捷克布尔诺以东斯拉夫科夫', coord: [16.88, 49.15], story: '三皇会战精准攻破俄奥联军普拉岑高地，神圣罗马帝国次年正式解体。', quote: '拿破仑军事指挥生涯的战术巅峰。' },
-      { year: 1812, siteZh: '莫斯科', modernZh: '俄罗斯莫斯科', coord: [37.62, 55.75], story: '率大军远征俄国进入空城大火后的莫斯科，严冬撤退途中补给崩溃全军覆没大部。', quote: '欧陆霸权自莫斯科寒冬由盛转衰。' },
-      { year: 1815, siteZh: '滑铁卢', modernZh: '比利时布鲁塞尔以南滑铁卢', coord: [4.41, 50.68], story: '百日王朝复出后在滑铁卢败于威灵顿与布吕歇尔英普联军，流放南大西洋圣赫勒拿岛。', quote: '维也纳会议重塑十九世纪欧洲均势秩序。' },
-    ],
-  },
-  {
-    key: 'darwin',
-    nameZh: '达尔文',
-    nameEn: 'Charles Darwin',
-    titleZh: '达尔文「小猎犬号」环球博物考察',
-    spanZh: '公元 1831 年 — 公元 1836 年',
-    color: '#2e6b40',
-    bio: '二十二岁随皇家海军测绘舰「小猎犬号」展开近五年的环球自然历史考察，采集南美古生物化石、亲历智利地震海岸抬升、观察加拉帕戈斯群岛不同岛屿的地雀与象龟差异，最终孕育出改变现代生命科学的自然选择演化论。',
-    stops: [
-      { year: 1831, siteZh: '普利茅斯港', modernZh: '英国德文郡普利茅斯', coord: [-4.14, 50.37], story: '1831年12月27日携赖尔《地质学原理》登「小猎犬号」启航南下大西洋。', quote: '「小猎犬号的航行是我一生中最重要的一件事。」' },
-      { year: 1832, siteZh: '萨尔瓦多·里约热内卢', modernZh: '巴西巴伊亚 / 里约热内卢', coord: [-43.17, -22.91], story: '初入南美热带雨林，细致记录惊人的物种多样性与昆虫拟态共生现象。', quote: '热带森林繁盛的生命层次令年轻博物学家震撼。' },
-      { year: 1833, siteZh: '巴塔哥尼亚·火地岛', modernZh: '阿根廷布兰卡港 / 火地岛', coord: [-68.3, -54.8], story: '发掘灭绝巨型大地懒与雕齿兽化石，发现其与现存南美犰狳树懒具有显著骨骼亲缘。', quote: '古今物种在地理空间上的连续性引发对物种不变论的怀疑。' },
-      { year: 1835, siteZh: '瓦尔迪维亚·安第斯山', modernZh: '智利康塞普西翁 / 安第斯山', coord: [-73.05, -36.82], story: '亲历智利大地震后海岸贻贝床抬升数英尺，并在安第斯高山发现海洋贝类化石，确证沧海桑田的漫长地质时间。', quote: '漫长地质演变为生物渐变演化提供了时间尺度。' },
-      { year: 1835, siteZh: '加拉帕戈斯群岛', modernZh: '厄瓜多尔加拉帕戈斯群岛', coord: [-90.35, -0.63], story: '考察赤道火山群岛五周，采集各岛喙形各异的地雀、嘲鸫与陆龟标本，成为自然选择学说的关键钥匙。', quote: '「在这里，我们在空间与时间上都仿佛走近了新物种诞生的现场。」' },
-      { year: 1836, siteZh: '塔希提·悉尼·好望角·法尔茅斯', modernZh: '澳大利亚悉尼 / 英国法尔茅斯', coord: [151.21, -33.87], story: '横渡太平洋研究珊瑚礁环岛沉降成因，经澳大利亚与好望角于1836年10月返英，二十三年后出版《物种起源》。', quote: '「生命如此壮丽，由最初几种或一种形态演化出无穷最美最奇之物。」' },
-    ],
-  },
+export const WORLD_PERSON_ROLES = Object.freeze([
+  '思想与哲学',
+  '科学、数学与医学',
+  '制度、改革与国家治理',
+  '文学、史学与艺术',
+  '航海、地理与考古探索',
+  '近代独立、反法西斯与当代科创',
 ]);
+
+// Live arrays populated synchronously via setWorldPersonsBundle() once world-persons.json loads
+export const WORLD_JOURNEYS = [];
+export const WORLD_PERSON_PROFILES = [];
+export const WORLD_DUAL_COMPARISONS = [];
+
+export function setWorldPersonsBundle(bundle) {
+  if (!bundle || typeof bundle !== 'object') return;
+  if (Array.isArray(bundle.journeys)) {
+    WORLD_JOURNEYS.splice(0, WORLD_JOURNEYS.length, ...bundle.journeys);
+  }
+  if (Array.isArray(bundle.personProfiles)) {
+    WORLD_PERSON_PROFILES.splice(0, WORLD_PERSON_PROFILES.length, ...bundle.personProfiles);
+  }
+  if (Array.isArray(bundle.dualComparisons)) {
+    WORLD_DUAL_COMPARISONS.splice(0, WORLD_DUAL_COMPARISONS.length, ...bundle.dualComparisons);
+  }
+}
+
+export function findJourneyByKey(keyOrName) {
+  if (!keyOrName) return null;
+  const q = String(keyOrName).trim().toLowerCase();
+  return (
+    WORLD_JOURNEYS.find(
+      (j) =>
+        j.key === keyOrName ||
+        j.key.toLowerCase() === q ||
+        j.nameZh === keyOrName ||
+        j.nameZh.toLowerCase().includes(q) ||
+        j.nameEn.toLowerCase().includes(q),
+    ) || null
+  );
+}
+
+export function findPersonProfileById(idOrName) {
+  if (!idOrName) return null;
+  const q = String(idOrName).trim().toLowerCase();
+  return (
+    WORLD_PERSON_PROFILES.find(
+      (p) =>
+        p.id === idOrName ||
+        p.nameZh === idOrName ||
+        p.nameZh.toLowerCase().includes(q) ||
+        (p.nameEn && p.nameEn.toLowerCase().includes(q)),
+    ) || null
+  );
+}
+
+export function findDualComparisonById(id) {
+  return WORLD_DUAL_COMPARISONS.find((d) => d.id === id) || null;
+}
+
+export function personsActiveNearYear(year, windowYears = 80) {
+  const y = Number(year);
+  if (!Number.isFinite(y) || y < -1000000) return { journeys: [], profiles: [], duals: [] };
+  const win = y < -3000 ? 15000 : windowYears;
+
+  const journeys = WORLD_JOURNEYS.filter((j) => {
+    const firstY = j.stops?.[0]?.year ?? j.birthYear ?? 0;
+    const lastY = j.stops?.[j.stops.length - 1]?.year ?? j.deathYear ?? firstY;
+    return y >= firstY - win && y <= lastY + win;
+  });
+
+  const profiles = WORLD_PERSON_PROFILES.filter((p) => {
+    const b = Number.isFinite(p.birthYear) ? p.birthYear : p.activeYear - 30;
+    const d = Number.isFinite(p.deathYear) ? p.deathYear : p.activeYear + 30;
+    return y >= b - win * 0.6 && y <= d + win * 0.6;
+  });
+
+  const duals = WORLD_DUAL_COMPARISONS.filter((d) => Math.abs(d.eraYear - y) <= Math.max(win * 1.5, 120));
+  return { journeys, profiles, duals };
+}

@@ -4,7 +4,9 @@
 
 #world-workspace {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr) auto;
+  overflow: hidden;
   background: var(--bg);
 }
 
@@ -18,12 +20,14 @@
   border-bottom: 1px solid var(--line);
   position: relative;
   z-index: 30;
+  min-width: 0;
 }
 
 .w-subbar-left {
   display: flex;
   align-items: center;
   gap: 10px;
+  flex: 1 1 auto;
   min-width: 0;
 }
 
@@ -32,6 +36,9 @@
   font-weight: 600;
   color: var(--ink-2);
   white-space: nowrap;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .w-search-box {

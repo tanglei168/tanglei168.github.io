@@ -31,8 +31,7 @@ public/china-map/
 public/jiangshan-map/
 
 
-# Generated global atlas snapshots and pinned vendor bundles
-public/world-history/data/world/snapshots/
+# Generated pinned vendor bundles for world-history
 public/world-history/vendor/
 public/world-history/assets/terrain_relief.webp
 public/world-history/DATA-LICENSE.txt

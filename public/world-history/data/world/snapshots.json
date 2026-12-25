@@ -1,250 +1,420 @@
 {
   "commit": "da7a4b735ecef70aebdc9c73e409d8a2500d50f3",
+  "paleoModel": "GPlates-PALEOMAP-Scotese",
+  "chinaAuthority": "Jiangshan-CHGIS-Alibaba-DataV-GeoAtlas-100000",
   "snapshots": [
+    {
+      "year": -220000000,
+      "filename": "world_m220m.geojson",
+      "sha256": "df5e1cf12fe05fb9e9ac8ad63f111d0407d958fd580188e410fa091d35a118cd",
+      "kind": "paleo"
+    },
+    {
+      "year": -160000000,
+      "filename": "world_m160m.geojson",
+      "sha256": "a29d3e39c8a43312fce87d326a9d6b38fafd804e0f4c7f5e406783b21a5ebc63",
+      "kind": "paleo"
+    },
+    {
+      "year": -125000000,
+      "filename": "world_m125m.geojson",
+      "sha256": "bc7676eae3a09cd1238b59a667bde91e0c5cee59cdf6cbe3ec6e1283db843b79",
+      "kind": "paleo"
+    },
+    {
+      "year": -68000000,
+      "filename": "world_m68m.geojson",
+      "sha256": "cf40d6b5b4f3cf7e4cee35a5d364828450e94dce3e93f43739ba24d1a290bdbc",
+      "kind": "paleo"
+    },
+    {
+      "year": -70000,
+      "filename": "world_bc70000.geojson",
+      "sha256": "78898c4b4d88ea3c2ca7668e57b20ef4a65c4e86c1f0045d98af83d68d737b99",
+      "kind": "prehistory"
+    },
+    {
+      "year": -45000,
+      "filename": "world_bc45000.geojson",
+      "sha256": "fd653f620adef66e1b48d894be710b849900d022e540cad243bf07a8c20b7b92",
+      "kind": "prehistory"
+    },
+    {
+      "year": -20000,
+      "filename": "world_bc20000.geojson",
+      "sha256": "570c01bf74c2d2c3189b6f7e7192ef2aa41708dd96afa82429b973ef8eda2013",
+      "kind": "prehistory"
+    },
+    {
+      "year": -10000,
+      "filename": "world_bc10000.geojson",
+      "sha": "457d2eca5bad3fcf9ddd3280a3f63cb58758d01e",
+      "sha256": "a82398222aa959cfe7ce4e936f6330ee68adf3727d38a653eb5d0a65ef474db5",
+      "kind": "prehistory"
+    },
+    {
+      "year": -8000,
+      "filename": "world_bc8000.geojson",
+      "sha": "e6e68769e4cd98f31ec294ca42b938d20c0dd25f",
+      "sha256": "f1984b1b212a06019a9c6dc059fded1e11ab7829cd0af440e270001e941fab60",
+      "kind": "prehistory"
+    },
+    {
+      "year": -5000,
+      "filename": "world_bc5000.geojson",
+      "sha": "14f62f5e8bfc930eb5cb665d6864f28b584dc6e4",
+      "sha256": "eb1957edbb92db7df9504453eef2459ad15bd6b3c53ae873ac72e81fe393d143",
+      "kind": "prehistory"
+    },
+    {
+      "year": -4000,
+      "filename": "world_bc4000.geojson",
+      "sha": "4323e981c869b8536dd486e0705aea86792c0bf7",
+      "sha256": "de889a6e10d75f5c23cdff93bc2ce544a41e3484fb9e63ac5ae078a972412ac2",
+      "kind": "prehistory"
+    },
     {
       "year": -3000,
       "filename": "world_bc3000.geojson",
-      "sha": "f526d020f9994379312c6bafb827996d00c9d88c"
+      "sha": "f526d020f9994379312c6bafb827996d00c9d88c",
+      "sha256": "71b068ab57e6aacbab01af5a2a2e8d118811a8d613eedfab154dd4c4fbdc9e14",
+      "kind": "historical"
     },
     {
       "year": -2000,
       "filename": "world_bc2000.geojson",
-      "sha": "2371095bd723c90ec19301cf82eac9ff2c07453a"
+      "sha": "2371095bd723c90ec19301cf82eac9ff2c07453a",
+      "sha256": "716c84a615a2129623fa9e449b652e406c64bbcbbd4f19d3bbe25da51f38616d",
+      "kind": "historical"
     },
     {
       "year": -1500,
       "filename": "world_bc1500.geojson",
-      "sha": "89bd098b3c5fd48c70031e97c05a8ea82824d476"
+      "sha": "89bd098b3c5fd48c70031e97c05a8ea82824d476",
+      "sha256": "907b3834549168fb06e78b615cf671acef0957ae21c495d4259f02f656e428e6",
+      "kind": "historical"
     },
     {
       "year": -1000,
       "filename": "world_bc1000.geojson",
-      "sha": "92bd5242fce7bb973cfcb2e75003ba19b650f673"
+      "sha": "92bd5242fce7bb973cfcb2e75003ba19b650f673",
+      "sha256": "f9e5574f92a1bbb6fcc561870dac917c8a45ba68a37081a417cfb353b17ede8f",
+      "kind": "historical"
     },
     {
       "year": -700,
       "filename": "world_bc700.geojson",
-      "sha": "d6303f72176ec21cc7762c536225bf5da3cb2612"
+      "sha": "d6303f72176ec21cc7762c536225bf5da3cb2612",
+      "sha256": "9e889dcad660c50253e3c25dbbc5d5e56dd72238e28ec74b330770a1f9e3cecf",
+      "kind": "historical"
     },
     {
       "year": -500,
       "filename": "world_bc500.geojson",
-      "sha": "2b60d392c22f25cc006ba6b73770dbaf9f915e97"
+      "sha": "2b60d392c22f25cc006ba6b73770dbaf9f915e97",
+      "sha256": "62719ab908c62adf1c81d4c6d1c2ed7ede3d9beec64a33ccb80f6e11420d72c6",
+      "kind": "historical"
     },
     {
       "year": -400,
       "filename": "world_bc400.geojson",
-      "sha": "7605f63fab39dd0f8c1f8e2c8a93886ff34a9fd9"
+      "sha": "7605f63fab39dd0f8c1f8e2c8a93886ff34a9fd9",
+      "sha256": "0aa9951743ef845e29baa133aec8c1f04ed71002d6ca6899904e5ee173e7c923",
+      "kind": "historical"
     },
     {
       "year": -323,
       "filename": "world_bc323.geojson",
-      "sha": "2f0474308fb3ce3a0f6cef89653c941876bdb43d"
+      "sha": "2f0474308fb3ce3a0f6cef89653c941876bdb43d",
+      "sha256": "b24c20f619895ee4b2ed00973395343cff29847bfb30758e52fbb1dc851d3adf",
+      "kind": "historical"
     },
     {
       "year": -300,
       "filename": "world_bc300.geojson",
-      "sha": "bc84cfebc6b78ff0589d481f3253d27986716620"
+      "sha": "bc84cfebc6b78ff0589d481f3253d27986716620",
+      "sha256": "8214a252baedabee684cb8b03c8169b00ab59b79a94a382855f6c64c4f803315",
+      "kind": "historical"
     },
     {
       "year": -200,
       "filename": "world_bc200.geojson",
-      "sha": "c0b624c4df0b74fac50c1736e65f8c41666846df"
+      "sha": "c0b624c4df0b74fac50c1736e65f8c41666846df",
+      "sha256": "5fa5e33cb780fcd0fbc62ce208118769374b7fea092de8fb4af78d683e6c619e",
+      "kind": "historical"
     },
     {
       "year": -100,
       "filename": "world_bc100.geojson",
-      "sha": "74cc5b5c4a1412b3ceb5179b8c3875ed2035e5e7"
+      "sha": "74cc5b5c4a1412b3ceb5179b8c3875ed2035e5e7",
+      "sha256": "18e64661abf0186f1887746d28f1f6f6a208533f290e695fd84ffcba042a7021",
+      "kind": "historical"
     },
     {
       "year": -1,
       "filename": "world_bc1.geojson",
-      "sha": "fb014dbd41d0a86f73de57efdbbe9952341653d4"
+      "sha": "fb014dbd41d0a86f73de57efdbbe9952341653d4",
+      "sha256": "01519f094fe04ef30df603101b3ab744ba3dde8d80a77ae9b54e73dc2c641cbb",
+      "kind": "historical"
     },
     {
       "year": 100,
       "filename": "world_100.geojson",
-      "sha": "64bc1d9800e25c707382d00aaea48215d195367f"
+      "sha": "64bc1d9800e25c707382d00aaea48215d195367f",
+      "sha256": "bc0d1e64168deac197d8d287f837c2c1a7b8cc28a3244abfe56dc7acd1c4b055",
+      "kind": "historical"
     },
     {
       "year": 200,
       "filename": "world_200.geojson",
-      "sha": "8a2fe3fee3524d776c4ea235215f9449264ee540"
+      "sha": "8a2fe3fee3524d776c4ea235215f9449264ee540",
+      "sha256": "c34921aecf0f8d3037e4184b200206c38fb78de3c3628db9ff5a4cd5d2be68f6",
+      "kind": "historical"
     },
     {
       "year": 300,
       "filename": "world_300.geojson",
-      "sha": "3095be508179342384e1cec2c79d0b8168ad4aa0"
+      "sha": "3095be508179342384e1cec2c79d0b8168ad4aa0",
+      "sha256": "2240a9622d762c6e34509343d37117b571c77fa9b16dd8a76e7f4a8b1fac39de",
+      "kind": "historical"
     },
     {
       "year": 400,
       "filename": "world_400.geojson",
-      "sha": "f1ee4b8a7b7327a39e70f919b146471bc473ef04"
+      "sha": "f1ee4b8a7b7327a39e70f919b146471bc473ef04",
+      "sha256": "8870e79c16a88d9b3b3e3c1e96493eb0917c65cc2a76ac67b84b74606b641090",
+      "kind": "historical"
     },
     {
       "year": 500,
       "filename": "world_500.geojson",
-      "sha": "9583a0c3fbbb5454664f5a05814b5d7866fc8282"
+      "sha": "9583a0c3fbbb5454664f5a05814b5d7866fc8282",
+      "sha256": "af029c5a0bac2359ca1ae55506303e2f04e3c84b39858777c514e4aeae085368",
+      "kind": "historical"
     },
     {
       "year": 600,
       "filename": "world_600.geojson",
-      "sha": "a677b61865c3888b6c136eb2c96f5a3fe0738695"
+      "sha": "a677b61865c3888b6c136eb2c96f5a3fe0738695",
+      "sha256": "79d2d7ccf63d12891e6946a4734f82ac01496747752bf87e09767a2793698ee2",
+      "kind": "historical"
     },
     {
       "year": 700,
       "filename": "world_700.geojson",
-      "sha": "7a061dc13aa9ea6dc2f0a47fe225c624b2b42029"
+      "sha": "7a061dc13aa9ea6dc2f0a47fe225c624b2b42029",
+      "sha256": "3a951cc1b4d41f53d50dcb39395046eb1f891a594ab6f6edce30b10fe76c1ec0",
+      "kind": "historical"
     },
     {
       "year": 800,
       "filename": "world_800.geojson",
-      "sha": "3bc0394a066bae9b39e0c8ca0dc5ec15d422d179"
+      "sha": "3bc0394a066bae9b39e0c8ca0dc5ec15d422d179",
+      "sha256": "beb92262e049e32d1a1b95d6b7bc6462371bf2e1d736320b3502c057261c6bd0",
+      "kind": "historical"
     },
     {
       "year": 900,
       "filename": "world_900.geojson",
-      "sha": "7278850058019e30979e6cb3374c8eb191eeb71c"
+      "sha": "7278850058019e30979e6cb3374c8eb191eeb71c",
+      "sha256": "38d779227b18d6a2bd17c979505b36e9ecc650c3068da2035eca4e28c57c8235",
+      "kind": "historical"
     },
     {
       "year": 1000,
       "filename": "world_1000.geojson",
-      "sha": "c0cd99f28d0b490a7147c391f2d2ac72c0434015"
+      "sha": "c0cd99f28d0b490a7147c391f2d2ac72c0434015",
+      "sha256": "d54212740a8442074e40a0c1a4c1d1fc2c8ac834670a169d5bcb5178ca2c6e7e",
+      "kind": "historical"
     },
     {
       "year": 1100,
       "filename": "world_1100.geojson",
-      "sha": "91bf7f8ccf391a3c7cdbfc903df26601f7c5771b"
+      "sha": "91bf7f8ccf391a3c7cdbfc903df26601f7c5771b",
+      "sha256": "f8097da93b730a08eb6f60713937e88b13b180f2810d62639ab6da78f1596799",
+      "kind": "historical"
     },
     {
       "year": 1200,
       "filename": "world_1200.geojson",
-      "sha": "bc10a1689d3de3a84ea88ccedf5a7bbc066431b0"
+      "sha": "bc10a1689d3de3a84ea88ccedf5a7bbc066431b0",
+      "sha256": "1f4a88f7dd751a598fa64ab5d4ec42583a53b0068051bce78a544434bff6262b",
+      "kind": "historical"
     },
     {
       "year": 1279,
       "filename": "world_1279.geojson",
-      "sha": "a2d1bcc0ca4c487adf1cfdf34bfb5ccac10509a4"
+      "sha": "a2d1bcc0ca4c487adf1cfdf34bfb5ccac10509a4",
+      "sha256": "225dbb8856a4beeeccf66b45fd6d845206341d4747eb2c36fbf31ac4cf13a916",
+      "kind": "historical"
     },
     {
       "year": 1300,
       "filename": "world_1300.geojson",
-      "sha": "a6cce36670aa365898624546a1a9879ec9aa51fd"
+      "sha": "a6cce36670aa365898624546a1a9879ec9aa51fd",
+      "sha256": "47f9a438e5e2c599d88ecf75c014409140b604065523e09838a130c4554785fa",
+      "kind": "historical"
     },
     {
       "year": 1400,
       "filename": "world_1400.geojson",
-      "sha": "290b30d8a1d4936ea94f61583fb52559e057d50a"
+      "sha": "290b30d8a1d4936ea94f61583fb52559e057d50a",
+      "sha256": "ce002cd063f5f2a1c5ae19fbe19306980490717507895b47dc4a5908c86f843b",
+      "kind": "historical"
     },
     {
       "year": 1492,
       "filename": "world_1492.geojson",
-      "sha": "7a415ea2f68aa2f010fff3830cab76203699e6a9"
+      "sha": "7a415ea2f68aa2f010fff3830cab76203699e6a9",
+      "sha256": "0fc2f0845009a690b0444f42ac57691ceda434a9d9342056d5cff91d032a3e0e",
+      "kind": "historical"
     },
     {
       "year": 1500,
       "filename": "world_1500.geojson",
-      "sha": "8fc8290dc64ff384a55a50528c20e652c16b1977"
+      "sha": "8fc8290dc64ff384a55a50528c20e652c16b1977",
+      "sha256": "8b2321f98371d2dc114833ff42fcda356b4daccb1495fb80ed7ce8e793bcb0c9",
+      "kind": "historical"
     },
     {
       "year": 1530,
       "filename": "world_1530.geojson",
-      "sha": "743b3db1fd414891e5d9e9eb868c2aaf2b04810e"
+      "sha": "743b3db1fd414891e5d9e9eb868c2aaf2b04810e",
+      "sha256": "478903aabffbd5bd321d2c8e69fc45d0be243ef8356f8390da61d2d644b19e07",
+      "kind": "historical"
     },
     {
       "year": 1600,
       "filename": "world_1600.geojson",
-      "sha": "ea95bd8fcfb7cdf889739aa6222cbc62329d93ec"
+      "sha": "ea95bd8fcfb7cdf889739aa6222cbc62329d93ec",
+      "sha256": "c580d25d868e16cf3e7b616a6bc87929499de8a4eb4b91b8c573d20bd10f4719",
+      "kind": "historical"
     },
     {
       "year": 1650,
       "filename": "world_1650.geojson",
-      "sha": "aa7eeaf7af87481d751866728054c2f26e3c0417"
+      "sha": "aa7eeaf7af87481d751866728054c2f26e3c0417",
+      "sha256": "3048ecbc19aa00f441b67774a9b393a319883c231900bb6ccd0c4f0549041722",
+      "kind": "historical"
     },
     {
       "year": 1700,
       "filename": "world_1700.geojson",
-      "sha": "0b920146a9d929389b0ac9f0272dad9b42479469"
+      "sha": "0b920146a9d929389b0ac9f0272dad9b42479469",
+      "sha256": "05b8739519793a1f7bbb488ffaa899f532e613886706aa1e93b257bbd6432279",
+      "kind": "historical"
     },
     {
       "year": 1715,
       "filename": "world_1715.geojson",
-      "sha": "52c432274ede6a1d6cd92b3ad65a63a3a452e140"
+      "sha": "52c432274ede6a1d6cd92b3ad65a63a3a452e140",
+      "sha256": "8d3908d38c5d5a10ace9a621e7022ce31827172517e38bdf58a9a4037b3167ec",
+      "kind": "historical"
     },
     {
       "year": 1783,
       "filename": "world_1783.geojson",
-      "sha": "ed2c0ba43e1f57cd027b41950dc87f3d2fc5b010"
+      "sha": "ed2c0ba43e1f57cd027b41950dc87f3d2fc5b010",
+      "sha256": "9791c508ddcf3c5e26b49cabed6c0aa7268137e2b62b83d62cfac5c3df3963be",
+      "kind": "historical"
     },
     {
       "year": 1800,
       "filename": "world_1800.geojson",
-      "sha": "88cdb14b75acc2d5f4cdd3f4582adef21b6ae7ee"
+      "sha": "88cdb14b75acc2d5f4cdd3f4582adef21b6ae7ee",
+      "sha256": "ba508d178490beb8b7ce043b1718885ca0efc1a39cffabdddc6f359668f80f29",
+      "kind": "historical"
     },
     {
       "year": 1815,
       "filename": "world_1815.geojson",
-      "sha": "4aac1a9d1fa0ab1271b23dcf24eff8ba8298e48d"
+      "sha": "4aac1a9d1fa0ab1271b23dcf24eff8ba8298e48d",
+      "sha256": "551ffce6c8f938b89e548d3abaa42f839714988b5bdac892d6ff5df55e92cc9e",
+      "kind": "historical"
     },
     {
       "year": 1878,
       "filename": "world_1878.geojson",
-      "sha": "e7b4d0c6115f97dd541a32ac2f2d1f8663ddf999"
+      "sha": "e7b4d0c6115f97dd541a32ac2f2d1f8663ddf999",
+      "sha256": "dcdc7b19e01168b5e106edb5d8bbad5fecea20b37427903df0bdedb1246074ae",
+      "kind": "historical"
     },
     {
       "year": 1880,
       "filename": "world_1880.geojson",
-      "sha": "2234cfa861fc0546029e8530675fa46aa6aa3810"
+      "sha": "2234cfa861fc0546029e8530675fa46aa6aa3810",
+      "sha256": "3288734c7982c32786ac9e1e870cd22629e4cd2ed43ffdafc363716a9eb62f1a",
+      "kind": "historical"
     },
     {
       "year": 1900,
       "filename": "world_1900.geojson",
-      "sha": "805712b9a5ad91b35362960b251a8a5707f02071"
+      "sha": "805712b9a5ad91b35362960b251a8a5707f02071",
+      "sha256": "6433d0877eee3d256c702eb0ecaad4b9cf74314fa0b8461cfe3d45eee0dfa840",
+      "kind": "historical"
     },
     {
       "year": 1914,
       "filename": "world_1914.geojson",
-      "sha": "75d7fdfbe7b365efdd703908860b4fe4985ca176"
+      "sha": "75d7fdfbe7b365efdd703908860b4fe4985ca176",
+      "sha256": "c5106c12395db97f5e77424ad56c54e688c87193773a7fae45d276c1d558a51f",
+      "kind": "historical"
     },
     {
       "year": 1920,
       "filename": "world_1920.geojson",
-      "sha": "be6722f403fc64af4f584b67a17ac59af617fa1e"
+      "sha": "be6722f403fc64af4f584b67a17ac59af617fa1e",
+      "sha256": "379bf1ef3f9af92bf37682749b84fbd2eeb1f38dfd5da25a1467c3d1070e9777",
+      "kind": "historical"
     },
     {
       "year": 1930,
       "filename": "world_1930.geojson",
-      "sha": "8300e2b5fdd2a8c24de699847c6dd15ec7d794d9"
+      "sha": "8300e2b5fdd2a8c24de699847c6dd15ec7d794d9",
+      "sha256": "167f39522c0e7226437f7b6811779cb315554a40a583bf23d5058941db6257eb",
+      "kind": "historical"
     },
     {
       "year": 1938,
       "filename": "world_1938.geojson",
-      "sha": "27fa58024df898bfdc0e530ac6b856e0fa560cb4"
+      "sha": "27fa58024df898bfdc0e530ac6b856e0fa560cb4",
+      "sha256": "6523d62d1f6fdceccac44d8036330ea2cb62dfb89e9bcc030a4da9a48249c7e2",
+      "kind": "historical"
     },
     {
       "year": 1945,
       "filename": "world_1945.geojson",
-      "sha": "08b7fb87faf31e534fc31cc7d8cc9e3d415fa133"
+      "sha": "08b7fb87faf31e534fc31cc7d8cc9e3d415fa133",
+      "sha256": "6b2f9b202fe15cde2383c235bf1c59286bd3b3926cfbddadffeca00bf97049f9",
+      "kind": "historical"
     },
     {
       "year": 1960,
       "filename": "world_1960.geojson",
-      "sha": "ee10df0ad424fdaab567ee768279d0c10b6c1c7b"
+      "sha": "ee10df0ad424fdaab567ee768279d0c10b6c1c7b",
+      "sha256": "dad812157cb8de324eb027e17d5dc9eb931d5d02aee4bb444cd8793d0bdabf4c",
+      "kind": "historical"
     },
     {
       "year": 1994,
       "filename": "world_1994.geojson",
-      "sha": "931b7ed93d8c4fcf23a4e9a351b4e179d00ba451"
+      "sha": "931b7ed93d8c4fcf23a4e9a351b4e179d00ba451",
+      "sha256": "f2a32de89bd36a0028e7f11e36b1b5afad213459b20587e478ca8c36e73576ce",
+      "kind": "historical"
     },
     {
       "year": 2000,
       "filename": "world_2000.geojson",
-      "sha": "30859c6562dc15cdd6138e1f064b1801d6fb3e1b"
+      "sha": "30859c6562dc15cdd6138e1f064b1801d6fb3e1b",
+      "sha256": "a033771bd01e8e641675402689863a09f74663b876615320126b320ce47bd6ae",
+      "kind": "historical"
     },
     {
       "year": 2010,
       "filename": "world_2010.geojson",
-      "sha": "6d068f008340baebf292d367c5d2305e31c47010"
+      "sha": "6d068f008340baebf292d367c5d2305e31c47010",
+      "sha256": "a033771bd01e8e641675402689863a09f74663b876615320126b320ce47bd6ae",
+      "kind": "historical"
     }
   ]
 }

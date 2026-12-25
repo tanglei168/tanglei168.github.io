@@ -67,6 +67,11 @@
   stroke-opacity: 0.25;
 }
 
+.w2d-polity.is-fuzzy-border {
+  stroke-dasharray: 4 3;
+  fill-opacity: 0.56;
+}
+
 .w2d-ghost-path {
   fill: none;
   stroke: var(--brand);
@@ -85,10 +90,18 @@
   pointer-events: none;
 }
 
+.w2d-china-statutory-border {
+  fill: none;
+  stroke: #a43535;
+  stroke-width: 1.55;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
 .w2d-nine-dash-line {
   fill: none;
-  stroke: var(--brand);
-  stroke-width: 1.8;
+  stroke: #a43535;
+  stroke-width: 2.0;
   stroke-dasharray: 7 5;
   vector-effect: non-scaling-stroke;
   pointer-events: none;
@@ -114,21 +127,58 @@
 }
 
 .w2d-city circle {
-  fill: var(--brand-deep);
+  fill: #394048;
   stroke: #ffffff;
   stroke-width: 1.5;
   cursor: pointer;
 }
 
-.w2d-city text {
+.w2d-city.is-capital circle {
+  fill: var(--brand-deep);
+  r: 5.2px;
+}
+
+.w2d-city text,
+.w2d-dino text,
+.w2d-sov-island text,
+.w2d-person-pin text {
   font-size: 11px;
   font-weight: 600;
   text-anchor: middle;
   fill: #241e18;
-  stroke: rgba(255, 255, 255, 0.9);
+  stroke: rgba(255, 255, 255, 0.92);
   stroke-width: 2.8px;
   paint-order: stroke;
   pointer-events: none;
+}
+
+.w2d-dino circle {
+  fill: #2f6b55;
+  stroke: #ffffff;
+  stroke-width: 1.8;
+  cursor: pointer;
+}
+
+.w2d-dino.is-china-dino circle {
+  fill: #a43535;
+}
+
+.w2d-sov-island circle {
+  fill: #a43535;
+  stroke: #ffffff;
+  stroke-width: 1.2;
+  cursor: pointer;
+}
+
+.w2d-sov-island text {
+  font-size: 10.5px;
+  fill: #8f2018;
+}
+
+.w2d-person-pin circle {
+  fill: #1f5578;
+  stroke: #ffffff;
+  stroke-width: 2;
 }
 
 .w2d-ms polygon {

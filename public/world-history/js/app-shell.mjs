@@ -1,9 +1,9 @@
 // Unified Daylight Shell orchestrating World Global (2D + 3D Globe) & China Detail (2D + 3D Topographic Sandbox).
 
-import { installChinaBridge } from './china-bridge.mjs?v=20261223';
-import { WorldAtlasController } from './world-controller.mjs?v=20261223';
-import { formatWorldYear } from './world-data-service.mjs?v=20261223';
-import { mountBookmarksPopover, mountFeaturedToursPopover } from './featured-tours.mjs?v=20261223';
+import { installChinaBridge } from './china-bridge.mjs?v=20261225';
+import { WorldAtlasController } from './world-controller.mjs?v=20261225';
+import { formatWorldYear } from './world-data-service.mjs?v=20261225';
+import { mountBookmarksPopover, mountFeaturedToursPopover } from './featured-tours.mjs?v=20261225';
 
 function resolveInitialScope(q) {
   if (q.get('scope') === 'china' || q.get('view') === 'china') return 'china';
@@ -70,7 +70,10 @@ async function applyWorldOptions(opts = {}) {
     await worldCtrl.jumpToYear(opts.year, false);
   }
   await worldCtrl.setDimension(activeDim);
-  if (opts.person) {
+  if (opts.dino) {
+    const hit = worldCtrl.data.resolvePlace(opts.dino, worldCtrl.features);
+    if (hit?.dino) await worldCtrl.openDinosaur(hit.dino);
+  } else if (opts.person) {
     worldCtrl.gameplay.openPerson(opts.person, typeof opts.stop === 'number' ? opts.stop : 0);
   } else if (opts.place) {
     await worldCtrl.locate({ year: opts.year ?? worldCtrl.year, place: opts.place });
@@ -81,7 +84,7 @@ async function applyWorldOptions(opts = {}) {
     worldCtrl.panels.toggleCompare(true);
     worldCtrl.panels.renderMeanwhileModal(
       worldCtrl.features,
-      worldCtrl.snapshot ? worldCtrl.snapshot.year : worldCtrl.year
+      worldCtrl.snapshot ? worldCtrl.snapshot.year : worldCtrl.year,
     );
   }
   worldCtrl.resize();
@@ -199,22 +202,6 @@ function injectChinaBackToWorldButton() {
       e.preventDefault();
       if (window.atlasApp) window.atlasApp.resetCamera();
     });
-  }
-  const ucBrand = document.querySelector('#uc-topbar .uc-brand');
-  if (
-    ucBrand &&
-    location.pathname !== '/' &&
-    location.pathname !== '/index.html' &&
-    !ucBrand.querySelector('.uc-site-home')
-  ) {
-    const backSite = document.createElement('a');
-    backSite.href = '/';
-    backSite.className = 'uc-btn uc-site-home';
-    backSite.style.height = '30px';
-    backSite.style.padding = '0 10px';
-    backSite.style.textDecoration = 'none';
-    backSite.textContent = '← 首页';
-    ucBrand.prepend(backSite);
   }
 }
 

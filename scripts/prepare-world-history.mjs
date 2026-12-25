@@ -1,7 +1,6 @@
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
@@ -65,12 +64,35 @@ function patchJiangshanDir(dir) {
 }
 patchJiangshanDir(vendorJsDir);
 
-// 2. Download & SHA-1 verify 49 Historical Basemaps GeoJSON snapshots
+// 2. Verify all 60 pre-built K12-sanitized deep-time, prehistory, and civilization GeoJSON snapshots
+// and academic JSON bundles synced from worldCulture (never overwrite with raw upstream snapshots).
 const manifest = JSON.parse(
   await readFile(path.join(output, 'data/world/snapshots.json'), 'utf8')
 );
-const base = 'https://raw.githubusercontent.com/aourednik/historical-basemaps/' + manifest.commit + '/';
-await mkdir(snapshotsDir, { recursive: true });
+const snapshots = Array.isArray(manifest) ? manifest : manifest.snapshots;
+if (!Array.isArray(snapshots) || snapshots.length < 60) {
+  throw new Error(`Expected >= 60 sanitized snapshots in snapshots.json, got ${snapshots?.length}`);
+}
+for (const item of snapshots) {
+  const target = path.join(snapshotsDir, item.filename);
+  if (!existsSync(target)) {
+    throw new Error(`Missing sanitized snapshot file: ${target}`);
+  }
+}
+for (const bundle of [
+  'modern-countries.geojson',
+  'nine-dash.json',
+  'polity-lexicon.json',
+  'polity-index.json',
+  'world-lore.json',
+  'world-persons.json',
+]) {
+  const bundlePath = path.join(output, 'data/world', bundle);
+  if (!existsSync(bundlePath)) {
+    throw new Error(`Missing required worldCulture academic bundle: ${bundlePath}`);
+  }
+}
+
 await mkdir(path.join(output, 'vendor/d3'), { recursive: true });
 await mkdir(path.join(output, 'vendor/three'), { recursive: true });
 
@@ -86,66 +108,33 @@ async function fetchBytes(url) {
   }
 }
 
-async function downloadSnapshot(url, destPath, sha) {
-  let bytes = await fetchBytes(url);
-  if (sha) {
-    const hash = createHash('sha1')
-      .update('blob ' + bytes.length)
-      .update(Buffer.from([0]))
-      .update(bytes)
-      .digest('hex');
-    if (hash !== sha) throw new Error('Upstream integrity mismatch: ' + destPath);
-  }
-  if (destPath.endsWith('.geojson')) {
-    const geo = JSON.parse(bytes.toString('utf8'));
-    if (geo.type !== 'FeatureCollection' || !geo.features?.length) {
-      throw new Error('Invalid GeoJSON FeatureCollection: ' + destPath);
-    }
-    bytes = Buffer.from(JSON.stringify(geo));
-  }
-  await writeFile(destPath, bytes);
+// 3. Vendor pinned D3 7.9.0 and Three.js 0.170.0 (+ patched OrbitControls) if not already copied
+if (!existsSync(path.join(output, 'vendor/d3/d3.min.js'))) {
+  await writeFile(
+    path.join(output, 'vendor/d3/d3.min.js'),
+    await fetchBytes('https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js')
+  );
+  await writeFile(
+    path.join(output, 'vendor/d3/LICENSE'),
+    await fetchBytes('https://cdn.jsdelivr.net/npm/d3@7.9.0/LICENSE')
+  );
+}
+if (!existsSync(path.join(output, 'vendor/three/three.module.min.js'))) {
+  await writeFile(
+    path.join(output, 'vendor/three/three.module.min.js'),
+    await fetchBytes('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js')
+  );
+  await writeFile(
+    path.join(output, 'vendor/three/LICENSE'),
+    await fetchBytes('https://cdn.jsdelivr.net/npm/three@0.170.0/LICENSE')
+  );
+  const orbitRaw = (
+    await fetchBytes('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/controls/OrbitControls.js')
+  ).toString('utf8');
+  await writeFile(
+    path.join(output, 'vendor/three/orbit-controls.js'),
+    orbitRaw.replace("from 'three'", "from './three.module.min.js'")
+  );
 }
 
-const queue = [...manifest.snapshots];
-await Promise.all(
-  Array.from({ length: 4 }, async () => {
-    while (queue.length) {
-      const item = queue.shift();
-      const target = path.join(snapshotsDir, item.filename);
-      if (!existsSync(target)) {
-        await downloadSnapshot(base + 'geojson/' + item.filename, target, item.sha);
-        console.log('World snapshot: ' + item.year);
-      }
-    }
-  })
-);
-
-await writeFile(path.join(output, 'DATA-LICENSE.txt'), await fetchBytes(base + 'LICENSE'));
-await writeFile(path.join(output, 'DATA-README.md'), await fetchBytes(base + 'README.md'));
-
-// 3. Vendor pinned D3 7.9.0 and Three.js 0.170.0 (+ patched OrbitControls)
-await writeFile(
-  path.join(output, 'vendor/d3/d3.min.js'),
-  await fetchBytes('https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js')
-);
-await writeFile(
-  path.join(output, 'vendor/d3/LICENSE'),
-  await fetchBytes('https://cdn.jsdelivr.net/npm/d3@7.9.0/LICENSE')
-);
-await writeFile(
-  path.join(output, 'vendor/three/three.module.min.js'),
-  await fetchBytes('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js')
-);
-await writeFile(
-  path.join(output, 'vendor/three/LICENSE'),
-  await fetchBytes('https://cdn.jsdelivr.net/npm/three@0.170.0/LICENSE')
-);
-const orbitRaw = (
-  await fetchBytes('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/controls/OrbitControls.js')
-).toString('utf8');
-await writeFile(
-  path.join(output, 'vendor/three/orbit-controls.js'),
-  orbitRaw.replace("from 'three'", "from './three.module.min.js'")
-);
-
-console.log('Prepared unified World & China 2D/3D Historical Atlas at /world-history/');
+console.log(`Prepared unified World (${snapshots.length} sanitized snapshots) & China 2D/3D Historical Atlas at /world-history/`);

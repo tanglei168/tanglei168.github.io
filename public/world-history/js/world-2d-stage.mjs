@@ -1,15 +1,17 @@
-// D3 2D World Cartographic Stage supporting terrain relief, historical territories, ghost diff,
-// 1945+ nine-dash line, modern country borders, and interactive pan/zoom/flyTo.
+// D3 2D World Cartographic Stage supporting Mesozoic paleogeography, 70ka prehistory,
+// BORDERPRECISION fuzzy/crisp boundaries, Alibaba L7Plot-style Top-Layer China Statutory Border,
+// 10-segment DataV 100000_JD line, and interactive pan/zoom/flyTo.
 
 import {
   render2DCitiesAndMilestones,
   render2DCorridorsAndPasses,
+  render2DDinosaursAndSovereignIslands,
   render2DJourney,
   render2DPins,
   rescale2DZoomOverlays,
-} from './world-2d-overlays.mjs?v=20261223';
+} from './world-2d-overlays.mjs?v=20261225';
 
-const NINE_DASH_SINCE = 1945;
+const TEN_DASH_SINCE = 1945;
 
 export class World2DStage {
   constructor(d3, svgEl, stageEl, callbacks) {
@@ -40,12 +42,15 @@ export class World2DStage {
     this.polityGroup = this.rig.append('g').attr('class', 'w2d-polities');
     this.ghostGroup = this.rig.append('g').attr('class', 'w2d-ghost');
     this.modernGroup = this.rig.append('g').attr('class', 'w2d-modern');
+    this.chinaStatutoryGroup = this.rig.append('g').attr('class', 'w2d-china-statutory');
     this.nineDashGroup = this.rig.append('g').attr('class', 'w2d-nine-dash');
     this.corridorGroup = this.rig.append('g').attr('class', 'w2d-corridors');
     this.labelGroup = this.rig.append('g').attr('class', 'w2d-labels');
     this.modernLabelGroup = this.rig.append('g').attr('class', 'w2d-modern-labels');
+    this.sovereignIslandGroup = this.rig.append('g').attr('class', 'w2d-sovereign-islands');
     this.cityGroup = this.rig.append('g').attr('class', 'w2d-cities');
     this.milestoneGroup = this.rig.append('g').attr('class', 'w2d-milestones');
+    this.dinoGroup = this.rig.append('g').attr('class', 'w2d-dinos');
     this.journeyGroup = this.rig.append('g').attr('class', 'w2d-journeys');
     this.pinGroup = this.rig.append('g').attr('class', 'w2d-pins');
 
@@ -72,7 +77,7 @@ export class World2DStage {
   _initZoom() {
     this.zoom = this.d3
       .zoom()
-      .scaleExtent([1, 12])
+      .scaleExtent([1, 16])
       .on('zoom', (event) => {
         this.rig.attr('transform', event.transform);
         if (this.lastState) rescale2DZoomOverlays(this, event.transform);
@@ -80,7 +85,7 @@ export class World2DStage {
     this.svg.call(this.zoom).on('dblclick.zoom', null);
 
     this.svg.on('click', (event) => {
-      if (this.lastState && this.lastState.quiz && !this.lastState.quiz.answered) {
+      if (this.lastState?.quiz && !this.lastState.quiz.answered) {
         const coord = this._clientToGeo(event.clientX, event.clientY);
         if (coord) this.cb.onQuizGuess(coord);
         return;
@@ -108,7 +113,7 @@ export class World2DStage {
     return coord;
   }
 
-  setStaticLayers(worldLand, modernCountries, nineDash) {
+  setStaticLayers(worldLand, modernCountries, nineDash, chinaModernFeature = null) {
     if (worldLand) {
       this.landGroup
         .selectAll('path')
@@ -125,6 +130,7 @@ export class World2DStage {
         .attr('class', 'w2d-modern-border')
         .attr('d', this.geoPath);
     }
+    this.chinaModernFeature = chinaModernFeature;
     this.nineDashFeature = nineDash;
   }
 
@@ -144,10 +150,13 @@ export class World2DStage {
       quiz,
     } = state;
     const inQuiz = Boolean(quiz);
+    const isPaleo = year <= -1000000;
 
-    this.reliefImg.style('display', layers.terrain ? null : 'none');
-    this.modernGroup.style('display', layers.modernBorders ? null : 'none');
-    this.modernLabelGroup.style('display', layers.modernNames && !inQuiz ? null : 'none');
+    // Suppress modern topography and modern national outlines during continental-drift Mesozoic snapshots
+    this.reliefImg.style('display', !isPaleo && layers.terrain ? null : 'none');
+    this.landGroup.style('display', !isPaleo ? null : 'none');
+    this.modernGroup.style('display', !isPaleo && layers.modernBorders ? null : 'none');
+    this.modernLabelGroup.style('display', !isPaleo && layers.modernNames && !inQuiz ? null : 'none');
 
     this.polityGroup.style('display', layers.polities ? null : 'none');
     const paths = this.polityGroup
@@ -155,6 +164,17 @@ export class World2DStage {
       .data(layers.polities ? features : [], (_, idx) => idx)
       .join('path')
       .attr('class', 'w2d-polity')
+      .classed(
+        'is-fuzzy-border',
+        (f) =>
+          !isPaleo &&
+          (year < -3000 ||
+            (year < 1800 &&
+              f._borderPrecision <= 1 &&
+              !/(?:Empire|Dynasty|Kingdom|Republic|Caliphate|Sultanate|Khanate|State|China|Qin|Han|Tang|Song|Yuan|Ming|Qing)/i.test(
+                f._rawName,
+              ))),
+      )
       .attr('fill', (f) => (f._rawName ? f._tint : 'rgba(238, 234, 224, 0.45)'))
       .attr('d', this.geoPath)
       .classed('is-focused', (f) => Boolean(focusedPolity && f._rawName === focusedPolity))
@@ -163,8 +183,8 @@ export class World2DStage {
         (f) =>
           Boolean(
             (focusedPolity && f._rawName !== focusedPolity) ||
-              (focusedRegion && f._region !== focusedRegion)
-          )
+              (focusedRegion && !isPaleo && f._region !== focusedRegion),
+          ),
       );
 
     paths
@@ -188,7 +208,7 @@ export class World2DStage {
       })
       .on('pointerleave', () => this.cb.onLeavePolity());
 
-    const showGhost = Boolean(layers.polities && ghostFeatures && ghostFeatures.length);
+    const showGhost = Boolean(!isPaleo && layers.polities && ghostFeatures && ghostFeatures.length);
     this.ghostGroup
       .selectAll('path')
       .data(showGhost ? ghostFeatures.filter((f) => f._rawName) : [])
@@ -196,7 +216,20 @@ export class World2DStage {
       .attr('class', 'w2d-ghost-path')
       .attr('d', this.geoPath);
 
-    const showDash = Boolean(this.nineDashFeature && snapYear >= NINE_DASH_SINCE && layers.polities);
+    // Alibaba L7Plot-style Top-Layer Statutory China National Border & 100000_JD 10-Dash Line
+    const showStatutoryChina = Boolean(
+      !isPaleo && ((year >= 1949 && layers.polities) || layers.modernBorders),
+    );
+    this.chinaStatutoryGroup
+      .selectAll('path')
+      .data(showStatutoryChina && this.chinaModernFeature ? [this.chinaModernFeature] : [])
+      .join('path')
+      .attr('class', 'w2d-china-statutory-border')
+      .attr('d', this.geoPath);
+
+    const showDash = Boolean(
+      !isPaleo && this.nineDashFeature && ((snapYear >= TEN_DASH_SINCE && layers.polities) || layers.modernBorders),
+    );
     this.nineDashGroup
       .selectAll('path')
       .data(showDash ? [this.nineDashFeature] : [])
@@ -204,10 +237,11 @@ export class World2DStage {
       .attr('class', 'w2d-nine-dash-line')
       .attr('d', this.geoPath);
 
-    render2DCorridorsAndPasses(this, year, layers.corridors, inQuiz);
+    render2DCorridorsAndPasses(this, year, !isPaleo && layers.corridors, inQuiz);
     render2DCitiesAndMilestones(this, year, era, layers, inQuiz);
+    render2DDinosaursAndSovereignIslands(this, year, showStatutoryChina, inQuiz);
     render2DJourney(this, journey);
-    render2DPins(this, activeTrace, quiz);
+    render2DPins(this, activeTrace, quiz, state.focusedPersonProfile);
     rescale2DZoomOverlays(this, this.d3.zoomTransform(this.svgEl));
   }
 
@@ -219,9 +253,7 @@ export class World2DStage {
       .duration(480)
       .call(
         this.zoom.transform,
-        this.d3.zoomIdentity
-          .translate(this.width * 0.5 - k * p[0], this.height * 0.5 - k * p[1])
-          .scale(k)
+        this.d3.zoomIdentity.translate(this.width * 0.5 - k * p[0], this.height * 0.5 - k * p[1]).scale(k),
       );
   }
 
@@ -235,8 +267,7 @@ export class World2DStage {
 
   getCenterAndZoom() {
     const t = this.d3.zoomTransform(this.svgEl);
-    const coord =
-      this.projection.invert(t.invert([this.width * 0.5, this.height * 0.5])) || [25, 25];
+    const coord = this.projection.invert(t.invert([this.width * 0.5, this.height * 0.5])) || [25, 25];
     return { lng: coord[0], lat: coord[1], zoom: t.k };
   }
 
