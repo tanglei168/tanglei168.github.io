@@ -1,7 +1,7 @@
 // 15 Unified Academic World Eras (-250,000,000 to 2026 CE) with 4-Question Guide,
 // plus runtime accessors for world-lore.json (61 snapshotNotes, 90 polityProfiles, 275+ landmarkEvents).
 
-import { WORLD_ERAS_EARLY } from './world-eras-prehistory.mjs?v=20261226';
+import { WORLD_ERAS_EARLY } from './world-eras-prehistory.mjs?v=20261227';
 
 export const WORLD_ERAS_CLASSICAL_MODERN = Object.freeze([
   {

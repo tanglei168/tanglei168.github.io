@@ -41,10 +41,22 @@
 
 .w-panel-title {
   margin: 0;
+  font-family: var(--serif);
   font-size: 22px;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--ink);
-  letter-spacing: -0.01em;
+  letter-spacing: 0.01em;
+}
+
+.w-panel-title::before {
+  content: "";
+  display: inline-block;
+  width: 4px;
+  height: 18px;
+  margin-right: 9px;
+  border-radius: 2px;
+  background: var(--brand);
+  vertical-align: -1px;
 }
 
 .w-sub-title {
@@ -63,11 +75,11 @@
 
 #w-inp-search {
   width: 100%;
-  height: 44px;
-  padding: 0 16px 0 40px;
-  border-radius: 999px;
-  border: 1px solid var(--line-strong);
-  background: #ffffff;
+  height: 48px;
+  padding: 0 16px 0 42px;
+  border-radius: 14px;
+  border: 1.5px solid var(--line-strong);
+  background: var(--bg-subtle);
   color: var(--ink);
   font-family: inherit;
   font-size: 14.5px;
@@ -80,14 +92,15 @@
 
 #w-inp-search:focus {
   outline: none;
+  background: #ffffff;
   border-color: var(--brand);
   box-shadow: 0 0 0 3px var(--brand-tint);
 }
 
 .w-search-ico {
   position: absolute;
-  left: 15px;
-  top: 14px;
+  left: 16px;
+  top: 16px;
   width: 16px;
   height: 16px;
   color: var(--ink-3);
@@ -96,7 +109,7 @@
 
 .w-search-results {
   position: absolute;
-  top: 50px;
+  top: 54px;
   left: 0;
   right: 0;
   max-height: 420px;

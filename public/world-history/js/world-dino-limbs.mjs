@@ -1,7 +1,7 @@
 // Tapered multi-segment dinosaur limbs: thigh-shin-metatarsus tubes with stride posing,
 // bird-like toes with curved talons, blunt hooves, columnar sauropod pads and clawed hands.
 
-import { tubeGeometry, paintGeometry, mergeGeometries, makeMesh, smoothstep } from './world-dino-geo-loft.mjs?v=20261226';
+import { tubeGeometry, paintGeometry, mergeGeometries, makeMesh, smoothstep } from './world-dino-geo-loft.mjs?v=20261227';
 
 function toMeters(rows, zr, side, L) {
   const n = rows.length - 1;

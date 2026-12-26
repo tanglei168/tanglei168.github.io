@@ -37,15 +37,15 @@
   overflow-y: auto;
 }
 
-.w-era-banner h2 { font-size: 20px; font-weight: 800; margin: 0; color: var(--ink); }
+.w-era-banner h2 { font-family: var(--serif); font-size: 22px; font-weight: 700; line-height: 1.4; margin: 0; color: var(--ink); }
 .w-era-span { display: inline-block; margin-top: 4px; font-size: 13px; color: var(--ink-3); font-family: var(--mono); letter-spacing: -0.01em; }
 .w-seat-row { margin-top: 10px; font-size: 13px; color: var(--ink-2); line-height: 1.7; }
 .w-seat-tag, .w-sync-tag {
   display: inline-block;
   padding: 2px 9px;
-  border-radius: 999px;
-  background: var(--brand-tint);
-  color: var(--brand);
+  border-radius: var(--r-sm);
+  background: var(--indigo-tag);
+  color: var(--brand-deep);
   font-size: 12px;
   font-weight: 600;
   margin-right: 6px;
@@ -55,8 +55,8 @@
   margin: 14px 0;
   padding: 14px 16px;
   border-radius: var(--r-lg);
-  background: var(--brand-tint);
-  border: 0;
+  background: var(--indigo-bg);
+  border: 1px solid #d5e0eb;
 }
 
 .w-sync-val { font-size: 13px; color: var(--brand-deep); }
@@ -64,18 +64,18 @@
 .w-drill-china-btn {
   margin-top: 10px;
   width: 100%;
-  height: 40px;
-  border-radius: 999px;
+  height: 46px;
+  border-radius: var(--r);
   border: 0;
-  background: var(--brand);
+  background: var(--brand-deep);
   color: #ffffff;
   font-family: inherit;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
   cursor: pointer;
 }
 
-.w-drill-china-btn:hover { background: var(--brand-hover); }
+.w-drill-china-btn:hover { background: var(--indigo-hover); }
 
 #w-era-summary { font-size: 14px; line-height: 1.75; color: var(--ink-2); }
 
@@ -108,8 +108,8 @@
 .w-jump-pills { display: flex; flex-wrap: wrap; gap: 5px; }
 .w-jump-pill { padding: 5px 12px; border-radius: 999px; border: 1px solid var(--line-strong); background: #ffffff; font-size: 13px; color: var(--ink); cursor: pointer; }
 .w-jump-pill:hover, .w-jump-pill.is-active { background: var(--brand-deep); color: #ffffff; border-color: var(--brand-deep); }
-.w-jump-pill.is-journey-pill { border-color: rgba(29, 92, 56, 0.4); color: var(--brand); }
-.w-jump-pill.is-dual-pill { border-color: rgba(43, 102, 168, 0.45); color: var(--blue); }
+.w-jump-pill.is-journey-pill { border-color: rgba(36, 79, 117, 0.4); color: var(--brand); }
+.w-jump-pill.is-dual-pill { border-color: rgba(36, 79, 117, 0.45); color: var(--blue); }
 
 .w-academic-foot { margin-top: 18px; padding: 12px 14px; border-radius: var(--r); background: var(--bg-soft); border: 0; font-size: 12px; line-height: 1.55; color: var(--ink-3); }
 
@@ -176,7 +176,7 @@
   min-width: 0;
   border: 0;
   border-right: 1px solid rgba(255, 255, 255, 0.5);
-  background: color-mix(in srgb, var(--band-color) 16%, #f6f6f3);
+  background: color-mix(in srgb, var(--band-color) 16%, #F6F3EB);
   color: var(--ink);
   font-size: 10.5px;
   font-weight: 600;

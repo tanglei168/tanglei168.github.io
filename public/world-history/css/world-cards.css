@@ -25,7 +25,7 @@
 }
 
 .wk-title { font-size: 12.5px; font-weight: 700; color: var(--ink-3); letter-spacing: .04em; }
-.wk-reset { border: 0; background: var(--brand-tint); color: var(--brand-deep); border-radius: 999px; font-size: 11px; padding: 2px 8px; }
+.wk-reset { border: 0; background: var(--indigo-bg); color: var(--brand-deep); border-radius: 999px; font-size: 11px; padding: 2px 8px; }
 .wk-regions { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
 .wk-reg-chip { padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line-strong); background: #ffffff; font-size: 12px; color: var(--ink-2); cursor: pointer; }
 .wk-reg-chip.is-active { background: var(--brand-deep); color: #ffffff; border-color: var(--brand-deep); }
@@ -128,7 +128,7 @@
 
 .w-gen-head, .wj-head, .wc-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
 .w-kicker, .wj-kicker { display: block; font-size: 12px; font-weight: 700; color: var(--brand); letter-spacing: 0.04em; }
-#w-gen-heading, .wj-title, .w-dino-title { font-size: 19px; font-weight: 800; color: var(--ink); margin-top: 2px; }
+#w-gen-heading, .wj-title, .w-dino-title { font-family: var(--serif); font-size: 20px; font-weight: 700; color: var(--ink); margin-top: 2px; }
 #w-gen-sub { font-size: 13px; color: var(--ink-3); margin: 4px 0 10px; }
 .w-lore-box { padding: 10px 12px; border-radius: var(--r); background: var(--bg-soft); border: 0; margin-bottom: 12px; }
 .w-lore-badge { display: inline-block; padding: 2px 8px; border-radius: 999px; background: var(--brand-tint); color: var(--brand); font-size: 12px; font-weight: 600; margin-bottom: 6px; }
@@ -136,10 +136,10 @@
 .w-lore-desc { margin: 0; font-size: 12px; line-height: 1.6; color: var(--ink-2); }
 
 .w-dino-turntable-host { margin: 10px 0 8px; }
-.w-dino-stage { position: relative; width: 100%; height: 260px; border-radius: var(--r-lg); overflow: hidden; border: 0; background: #f6f6f3; }
+.w-dino-stage { position: relative; width: 100%; height: 260px; border-radius: var(--r-lg); overflow: hidden; border: 0; background: #F6F3EB; }
 .w-dino-canvas { display: block; width: 100%; height: 100%; cursor: grab; }
 .w-dino-hud { position: absolute; left: 8px; right: 8px; bottom: 8px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; pointer-events: none; }
-.w-dino-scale-tag { padding: 3px 8px; border-radius: 999px; background: rgba(15, 42, 27, 0.86); color: #ffffff; font-size: 11px; font-weight: 600; }
+.w-dino-scale-tag { padding: 3px 8px; border-radius: 999px; background: rgba(26, 25, 23, 0.86); color: #ffffff; font-size: 11px; font-weight: 600; }
 .w-dino-btns { display: flex; gap: 4px; pointer-events: auto; }
 .w-dino-chip { padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line-strong); background: #ffffff; font-size: 12px; font-weight: 600; cursor: pointer; }
 .w-dino-chip.is-active { background: var(--brand-deep); color: #ffffff; border-color: var(--brand-deep); }
@@ -152,7 +152,7 @@
 .w-gen-era-btn { padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line-strong); background: #ffffff; cursor: pointer; font-size: 11.5px; font-weight: 600; }
 .w-cap-badge { padding: 2px 8px; border-radius: 999px; background: var(--brand); color: #ffffff; font-size: 10.5px; }
 .w-gen-regime { font-size: 12.5px; font-weight: 600; color: var(--ink); }
-.w-gen-event { display: block; width: 100%; text-align: left; margin-top: 5px; padding: 5px 8px; border-radius: 10px; border: 0; background: var(--brand-tint); color: var(--brand-deep); font-size: 12.5px; line-height: 1.55; cursor: pointer; }
+.w-gen-event { display: block; width: 100%; text-align: left; margin-top: 5px; padding: 5px 8px; border-radius: 10px; border: 0; background: var(--indigo-bg); color: var(--brand-deep); font-size: 12.5px; line-height: 1.55; cursor: pointer; }
 
 .w-gen-foot, .wj-nav, .wc-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .w-gen-filter, .w-gen-china-btn, .wj-btn, .wc-action-btn { height: 36px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line-strong); background: #ffffff; font-family: inherit; font-size: 13.5px; font-weight: 600; color: var(--ink); cursor: pointer; }

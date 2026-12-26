@@ -1,47 +1,57 @@
 /* ==========================================================================
-   YaYaExplore Forest Design System & Unified Shell (worldCulture)
-   Mirrors yayaexplore.com tokens (white / #f6f6f3 / #efefea canvas + forest green
-   brand + lime accent) so the atlas embeds as a native humanities feature.
+   YaYa Haoxue (why.yayaexplore.com) Warm-Paper Design System & Unified Shell
+   Mirrors the "paper" theme: #F6F3EB canvas, white kami cards, seal-red brand
+   (#C83A26), indigo secondary (#244F75), serif reading headings, soft shadows.
    --redline is reserved for China's statutory border / ten-dash line only.
    Zero external font CDNs; zero Unicode emojis.
    ========================================================================== */
 
 :root {
   --bg: #ffffff;
-  --bg-soft: #f6f6f3;
-  --bg-sunk: #efefea;
+  --bg-soft: #f6f3eb;
+  --bg-sunk: #efece2;
+  --bg-subtle: #fbf9f4;
+  --bg-hover: #f2efe6;
+  --topbar-bg: rgba(246, 243, 235, 0.92);
 
-  --ink: #18201b;
-  --ink-2: #444d47;
-  --ink-3: #79817b;
+  --ink: #1a1917;
+  --ink-2: #3d3b37;
+  --ink-3: #66625a;
 
-  --line: #e5e5df;
-  --line-strong: #d4d4cc;
+  --line: #eae5d9;
+  --line-strong: #cfc7b8;
 
-  /* Forest brand in 3 weights (names kept for downstream CSS) */
-  --brand-deep: #0f2a1b;
-  --brand: #1d5c38;
-  --brand-hover: #164a2c;
-  --brand-tint: #e9f2ec;
-  --lime: #d4ec8e;
-  --blue: #2b66a8;
+  /* Seal red brand + indigo secondary (names kept for downstream CSS) */
+  --brand: #c83a26;
+  --brand-hover: #b02e1c;
+  --brand-tint: #fbece9;
+  --brand-deep: #244f75;
+  --indigo-hover: #1b3e5e;
+  --indigo-bg: #f2f5f9;
+  --indigo-tag: #e5eef6;
+  --growth: #246b4c;
+  --growth-bg: #e7f3ec;
+  --lime: #faf0e4;
+  --blue: #244f75;
   --redline: #b23a2e;
 
-  --warn: #b5651d;
-  --warn-tint: #fbf1e6;
+  --warn: #8f4910;
+  --warn-tint: #faf0e4;
 
-  --r-sm: 8px;
-  --r: 12px;
+  --r-sm: 6px;
+  --r: 10px;
   --r-lg: 16px;
-  --r-xl: 24px;
+  --r-xl: 20px;
 
-  --shadow-sm: 0 1px 2px rgba(16, 24, 20, 0.06);
-  --shadow: 0 4px 16px rgba(16, 24, 20, 0.08);
-  --shadow-lg: 0 16px 48px rgba(16, 24, 20, 0.16);
+  --shadow-sm: 0 2px 6px rgba(26, 25, 23, 0.04), 0 1px 0 rgba(26, 25, 23, 0.05);
+  --shadow: 0 10px 24px rgba(26, 25, 23, 0.09);
+  --shadow-lg: 0 12px 32px rgba(26, 25, 23, 0.14), 0 2px 6px rgba(26, 25, 23, 0.06);
 
   --font: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", "Helvetica Neue", sans-serif;
-  --serif: var(--font);
-  --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --serif: "Source Han Serif SC", "Noto Serif SC", "Noto Serif CJK SC", "Songti SC", "STSong", "SimSun", serif;
+  --kai: "Kaiti SC", "STKaiti", "LXGW WenKai", "KaiTi", serif;
+  --mono: "SF Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --header-h: 64px;
 }
 
@@ -56,7 +66,7 @@ html, body {
   overflow: hidden;
   font-family: var(--font);
   color: var(--ink);
-  background: var(--bg);
+  background: var(--bg-soft);
   -webkit-font-smoothing: antialiased;
 }
 
@@ -83,8 +93,8 @@ html, body {
   justify-content: space-between;
   gap: 16px;
   padding: 0 24px;
-  background: rgba(255, 255, 255, 0.96);
-  backdrop-filter: blur(8px);
+  background: var(--topbar-bg);
+  backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--line);
   position: relative;
   z-index: 80;
@@ -101,24 +111,24 @@ html, body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 34px;
-  padding: 0 11px;
-  border-radius: 10px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: var(--r-sm);
   background: var(--brand);
   color: #ffffff;
   font-size: 14px;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  box-shadow: inset 0 -3px 0 var(--lime);
+  font-weight: 700;
+  letter-spacing: 0.06em;
   white-space: nowrap;
   flex: none;
 }
 
 .uc-brand-text h1 {
   margin: 0;
-  font-size: 16px;
-  font-weight: 800;
-  color: var(--ink);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink-2);
+  letter-spacing: 0.02em;
   line-height: 1.2;
 }
 
@@ -143,7 +153,7 @@ html, body {
   gap: 18px;
 }
 
-/* Scope switch renders as primary nav links with green underline (hd-nav) */
+/* Scope switch renders as YaYa .nav-tab: icon + label, seal-tint active pill */
 .uc-seg-group {
   display: inline-flex;
   align-items: center;
@@ -154,61 +164,52 @@ html, body {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 38px;
-  padding: 0 14px;
+  height: 44px;
+  padding: 0 12px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--r);
   background: transparent;
   color: var(--ink-2);
   font-family: inherit;
-  font-size: 15px;
+  font-size: 14.5px;
   font-weight: 500;
   cursor: pointer;
   position: relative;
-  transition: background 0.15s ease, color 0.15s ease;
+  transition: background 150ms var(--ease), color 150ms var(--ease);
   white-space: nowrap;
 }
 
 .uc-seg-btn:hover {
-  background: var(--bg-soft);
+  background: var(--bg-hover);
   color: var(--ink);
 }
 
 .uc-seg-group:first-child .uc-seg-btn.is-active {
-  color: var(--ink);
-  font-weight: 700;
-}
-
-.uc-seg-group:first-child .uc-seg-btn.is-active::after {
-  content: "";
-  position: absolute;
-  left: 14px;
-  right: 14px;
-  bottom: 2px;
-  height: 2px;
-  border-radius: 2px;
-  background: var(--brand);
+  background: var(--brand-tint);
+  color: var(--brand);
+  font-weight: 600;
 }
 
 /* 2D / 3D switch renders as the map-style toggle (yaya "标准 / 等高线") */
 .uc-seg-group + .uc-seg-group {
   padding: 4px;
   gap: 2px;
-  border-radius: 999px;
-  background: #ffffff;
+  border-radius: var(--r);
+  background: var(--bg-sunk);
   border: 1px solid var(--line);
-  box-shadow: var(--shadow-sm);
 }
 
 .uc-seg-group + .uc-seg-group .uc-seg-btn {
   height: 32px;
+  border-radius: 8px;
   font-size: 13.5px;
   font-weight: 600;
 }
 
 .uc-seg-group + .uc-seg-group .uc-seg-btn.is-active {
-  background: var(--brand-deep);
-  color: #ffffff;
+  background: #ffffff;
+  color: var(--ink);
+  box-shadow: var(--shadow-sm);
 }
 
 .uc-actions {
@@ -221,10 +222,10 @@ html, body {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 36px;
+  height: 38px;
   padding: 0 14px;
-  border-radius: 999px;
-  border: 1px solid var(--line-strong);
+  border-radius: var(--r);
+  border: 1px solid var(--line);
   background: #ffffff;
   color: var(--ink);
   font-family: inherit;
@@ -236,7 +237,8 @@ html, body {
 }
 
 .uc-btn:hover {
-  border-color: var(--ink-3);
+  border-color: var(--line-strong);
+  background: var(--bg-subtle);
 }
 
 .uc-btn.is-primary,

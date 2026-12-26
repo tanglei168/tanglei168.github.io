@@ -1,12 +1,12 @@
 // D3 2D overlay renderers for World Atlas: corridors, straits, era-aware cities, milestones,
 // Mesozoic dinosaurs, statutory Chinese sovereign islands, journeys, pins, and collision-free labels.
 
-import { WORLD_CITIES, cityDisplayNameForYear, isCityVisibleAtYear } from './world-cities-data.mjs?v=20261226';
-import { dinosaursForYear } from './world-dino-catalog.mjs?v=20261226';
-import { WORLD_CORRIDORS, WORLD_PASSES } from './world-passes-corridors.mjs?v=20261226';
-import { MODERN_COUNTRY_LABELS } from './world-polity-names.mjs?v=20261226';
-import { CHINA_SOVEREIGN_ISLANDS } from './world-sovereign-islands.mjs?v=20261226';
-import { formatWorldYear } from './world-data-service.mjs?v=20261226';
+import { WORLD_CITIES, cityDisplayNameForYear, isCityVisibleAtYear } from './world-cities-data.mjs?v=20261227';
+import { dinosaursForYear } from './world-dino-catalog.mjs?v=20261227';
+import { WORLD_CORRIDORS, WORLD_PASSES } from './world-passes-corridors.mjs?v=20261227';
+import { MODERN_COUNTRY_LABELS } from './world-polity-names.mjs?v=20261227';
+import { CHINA_SOVEREIGN_ISLANDS } from './world-sovereign-islands.mjs?v=20261227';
+import { formatWorldYear } from './world-data-service.mjs?v=20261227';
 
 export function render2DCorridorsAndPasses(stage, year, visible, inQuiz) {
   stage.corridorGroup.selectAll('*').remove();

@@ -1,9 +1,9 @@
 // Jiangshan-mode Gameplay for World Atlas: 72 Primary-Quoted Person Chronicles & Multi-Stop Routes (点人溯事)
 // composed with WorldQuizRunner (舆图寻址挑战).
 
-import { WORLD_JOURNEYS } from './world-journeys-data.mjs?v=20261226';
-import { formatWorldYear, greatCircleKm } from './world-data-service.mjs?v=20261226';
-import { WorldQuizRunner } from './world-quiz.mjs?v=20261226';
+import { WORLD_JOURNEYS } from './world-journeys-data.mjs?v=20261227';
+import { formatWorldYear, greatCircleKm } from './world-data-service.mjs?v=20261227';
+import { WorldQuizRunner } from './world-quiz.mjs?v=20261227';
 
 function el(tag, className = '', text = '') {
   const n = document.createElement(tag);

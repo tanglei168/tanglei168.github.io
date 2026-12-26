@@ -4,10 +4,11 @@
 
 import * as THREE from '../vendor/three/three.module.min.js';
 import { OrbitControls } from '../vendor/three/orbit-controls.js';
-import { buildDinosaurMesh, buildHumanScaleMesh } from './world-dino-meshes.mjs?v=20261226';
+import { buildDinosaurMesh, buildHumanScaleMesh } from './world-dino-meshes.mjs?v=20261227';
+import { hasDinoModel, hasDinoFossil, swapInDinoModel } from './world-dino-gltf.mjs?v=20261227';
 
-const PLINTH_COLOR = 0xe5e5df;
-const ACCENT_COLOR = 0x1d5c38;
+const PLINTH_COLOR = 0xEAE5D9;
+const ACCENT_COLOR = 0x244F75;
 
 function gradientTexture() {
   const c = document.createElement('canvas');
@@ -15,7 +16,7 @@ function gradientTexture() {
   c.height = 256;
   const ctx = c.getContext('2d');
   const g = ctx.createLinearGradient(0, 0, 0, 256);
-  g.addColorStop(0, '#f6f6f3');
+  g.addColorStop(0, '#F6F3EB');
   g.addColorStop(1, '#ecece6');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 4, 256);
@@ -105,9 +106,24 @@ export class DinoTurntableInspector {
     resetBtn.textContent = '复位视角';
     resetBtn.addEventListener('click', () => this._frameSpecimen());
 
-    btnWrap.append(this.spinBtn, this.humanBtn, resetBtn);
+    this.fossilBtn = document.createElement('button');
+    this.fossilBtn.type = 'button';
+    this.fossilBtn.className = 'w-dino-chip';
+    this.fossilBtn.style.display = 'none';
+    this.fossilBtn.title = '切换：复原模型 / 史密森尼博物馆化石扫描';
+    this.fossilBtn.addEventListener('click', () => {
+      this.fossilMode = !this.fossilMode;
+      this._syncFossilBtn();
+      this._loadModel();
+    });
+
+    this.creditEl = document.createElement('div');
+    this.creditEl.className = 'w-dino-credit';
+    this.creditEl.style.cssText = 'position:absolute;top:6px;right:10px;font-size:10px;line-height:1.3;color:rgba(60,52,40,0.62);pointer-events:none;letter-spacing:0.02em;';
+
+    btnWrap.append(this.spinBtn, this.humanBtn, resetBtn, this.fossilBtn);
     this.barEl.append(this.scaleBadge, btnWrap);
-    this.rootEl.append(this.canvasEl, this.barEl);
+    this.rootEl.append(this.canvasEl, this.barEl, this.creditEl);
   }
 
   _initScene() {
@@ -256,6 +272,7 @@ export class DinoTurntableInspector {
 
   setDinosaur(dino) {
     if (!dino) return;
+    if (this.currentDino?.id !== dino.id) this.fossilMode = false;
     this.currentDino = dino;
     while (this.specimenGroup.children.length > 0) {
       const old = this.specimenGroup.children[0];
@@ -266,9 +283,40 @@ export class DinoTurntableInspector {
     mesh.userData.setAmbientLift?.(0);
     this.specimenGroup.add(mesh);
     this.activeMesh = mesh;
+    this.scaleBadge.textContent = `体长 ${dino.lengthM} m · 高 ${dino.heightM} m · 约 ${dino.massTons} 吨（旁立 1.70 m 人类参照）`;
+    const fossilAvail = hasDinoFossil(dino);
+    this.fossilBtn.style.display = fossilAvail ? '' : 'none';
+    this._syncFossilBtn();
+    this._layoutSpecimen();
+    this._loadModel();
+  }
 
-    const dinoBox = new THREE.Box3().setFromObject(mesh);
-    const L = Math.max(1.0, Number(dino.lengthM) || 8.0);
+  _syncFossilBtn() {
+    this.fossilBtn.textContent = this.fossilMode ? '化石 / 复原' : '复原 / 化石';
+    this.fossilBtn.classList.toggle('is-active', Boolean(this.fossilMode));
+    this.fossilBtn.setAttribute('aria-pressed', this.fossilMode ? 'true' : 'false');
+  }
+
+  _loadModel() {
+    const dino = this.currentDino;
+    const root = this.activeMesh;
+    const fossil = Boolean(this.fossilMode && hasDinoFossil(dino));
+    this.creditEl.textContent = '';
+    if (!hasDinoModel(dino, { fossil })) return;
+    swapInDinoModel(THREE, root, dino, { fossil, isStale: () => this.activeMesh !== root })
+      .then((model) => {
+        if (!model || this.activeMesh !== root) return;
+        this.creditEl.textContent = model.userData.credit || '';
+        this._layoutSpecimen();
+      })
+      .catch(() => {});
+  }
+
+  _layoutSpecimen(keepView = false) {
+    const mesh = this.activeMesh;
+    if (!mesh) return;
+    mesh.updateMatrixWorld(true);
+    const dinoBox = new THREE.Box3().setFromObject(mesh, true);
     this.humanGroup.position.set(dinoBox.max.x + 0.45, 0, Math.max(0.3, dinoBox.max.z * 0.4));
     this.humanGroup.rotation.y = -0.35;
     this.humanGroup.visible = this.showHuman;
@@ -281,8 +329,7 @@ export class DinoTurntableInspector {
     const dc = dinoBox.getCenter(new THREE.Vector3());
     this._rebuildPedestal(reach * 1.08 + 0.3, { x: dc.x, z: dc.z, w: ds.x * 1.05, d: Math.max(ds.z * 2.2, ds.x * 0.22) });
     this._fitShadow(box.clone().expandByVector(new THREE.Vector3(0.2, 0, 0.2)).union(new THREE.Box3().setFromCenterAndSize(c, new THREE.Vector3())));
-    this.scaleBadge.textContent = `体长 ${dino.lengthM} m · 高 ${dino.heightM} m · 约 ${dino.massTons} 吨（旁立 1.70 m 人类参照）`;
-    this._frameSpecimen();
+    if (!keepView) this._frameSpecimen();
   }
 
   resize() {

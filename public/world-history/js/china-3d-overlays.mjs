@@ -3,9 +3,9 @@
 // 3D parabolic person journey & custom poetry arcs, and 3D locate-quiz pins.
 
 import * as THREE from '../vendor/three/three.module.min.js';
-import { geoToWorld3D, stageToWorld3D } from './china-3d-dem.mjs?v=20261226';
-import { selectVisible3DSettlementsAndPasses } from './china-3d-topo.mjs?v=20261226';
-import { createPinKit, buildMapPin, buildHaloRing, animateHalo, PIN_COLORS } from './map-pin-3d.mjs?v=20261226';
+import { geoToWorld3D, stageToWorld3D } from './china-3d-dem.mjs?v=20261227';
+import { selectVisible3DSettlementsAndPasses } from './china-3d-topo.mjs?v=20261227';
+import { createPinKit, buildMapPin, buildHaloRing, animateHalo, PIN_COLORS } from './map-pin-3d.mjs?v=20261227';
 
 // Sandbox world units are ~3x the globe's, so pins are scaled up uniformly per role.
 const PIN_SCALE = Object.freeze({ capital: 3.4, city: 2.6, pass: 2.6, milestone: 2.8, stop: 2.8, trace: 3.4 });
@@ -99,8 +99,8 @@ export class China3DOverlayManager {
     const colors = {
       wall: 0x7d6a55,
       canal: 0x2b8a9e,
-      road: 0xb5651d,
-      sea: 0x2b66a8,
+      road: 0xD48124,
+      sea: 0x244F75,
     };
     for (const c of app.corridors || []) {
       if (Array.isArray(c.span) && (year < c.span[0] || year > c.span[1])) continue;
@@ -191,8 +191,8 @@ export class China3DOverlayManager {
       const isCurrentLeg = activeIdx === i + 1 || (activeIdx < 0 && i === 0);
       const tube = new THREE.TubeGeometry(curve, 32, isCurrentLeg ? 0.14 : 0.08, 8, false);
       const mat = new THREE.MeshStandardMaterial({
-        color: isCurrentLeg ? 0x1d5c38 : 0x79817b,
-        emissive: isCurrentLeg ? 0x0f2a1b : 0x000000,
+        color: isCurrentLeg ? 0x244F75 : 0x66625A,
+        emissive: isCurrentLeg ? 0x1A1917 : 0x000000,
         transparent: true,
         opacity: isCurrentLeg ? 0.96 : 0.68,
         roughness: 0.3,
@@ -202,7 +202,7 @@ export class China3DOverlayManager {
         this.activeArcCurve = curve;
         const spark = new THREE.Mesh(
           new THREE.SphereGeometry(0.24, 12, 12),
-          new THREE.MeshBasicMaterial({ color: 0xd4ec8e })
+          new THREE.MeshBasicMaterial({ color: 0xF3C98B })
         );
         this.journeyGroup.add(spark);
         this.travelSpark = spark;

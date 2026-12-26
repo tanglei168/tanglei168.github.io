@@ -11,8 +11,8 @@ import {
   strokeSegmentBatch,
   traceRing,
   traceShape,
-} from './china-3d-labels.mjs?v=20261226';
-import { classifyProvinceBoundaries, sortChinaPolitiesForRender } from './china-3d-topo.mjs?v=20261226';
+} from './china-3d-labels.mjs?v=20261227';
+import { classifyProvinceBoundaries, sortChinaPolitiesForRender } from './china-3d-topo.mjs?v=20261227';
 
 export { classifyProvinceBoundaries, sortChinaPolitiesForRender };
 
@@ -53,7 +53,7 @@ export class China3DTextureCompositor {
     const curDynasty = Array.isArray(app.dynasties) ? app.dynasties[app.dynastyIdx] : null;
     const isPrc = Boolean(curDynasty && curDynasty.key === 'prc');
 
-    ctx.fillStyle = '#dbe7ea';
+    ctx.fillStyle = '#DCE5E8';
     ctx.fillRect(0, 0, TEX_W, TEX_H);
     const showTerrain = isChecked('chk-terrain', true);
     if (showTerrain && this.reliefImg) {
@@ -69,7 +69,7 @@ export class China3DTextureCompositor {
     const neighbors = app.snapshots && app.snapshots.neighbors;
     if (Array.isArray(neighbors)) {
       ctx.save();
-      ctx.fillStyle = showTerrain ? 'rgba(243, 241, 234, 0.3)' : '#efefea';
+      ctx.fillStyle = showTerrain ? 'rgba(243, 241, 234, 0.3)' : '#EFECE2';
       ctx.strokeStyle = 'rgba(121, 129, 123, 0.4)';
       ctx.lineWidth = 1.1;
       for (const n of neighbors) {
@@ -111,7 +111,7 @@ export class China3DTextureCompositor {
 
     const occupied = [];
     if (isPrc) {
-      if (showPolities) paintSurfaceCaptionList(ctx, app, neighbors || [], occupied, 17, 'rgba(68, 77, 71, 0.86)', false);
+      if (showPolities) paintSurfaceCaptionList(ctx, app, neighbors || [], occupied, 17, 'rgba(61, 59, 55, 0.86)', false);
       if (showPrefectures || showProvNames) drawPrcSurfaceProvinceLabels(ctx, app, snap, occupied);
     } else {
       if (snap && Array.isArray(snap.polities) && showPolities) {
@@ -138,7 +138,7 @@ export class China3DTextureCompositor {
           for (const ring of poly) traceRing(ctx, ring, true);
         }
       }
-      ctx.fillStyle = showTerrain ? 'rgba(29, 92, 56, 0.1)' : 'rgba(29, 92, 56, 0.16)';
+      ctx.fillStyle = showTerrain ? 'rgba(36, 79, 117, 0.1)' : 'rgba(36, 79, 117, 0.16)';
       ctx.fill('evenodd');
       ctx.restore();
     }
@@ -159,7 +159,7 @@ export class China3DTextureCompositor {
 
     if (showAdminLines) {
       ctx.save();
-      ctx.strokeStyle = '#444d47';
+      ctx.strokeStyle = '#3D3B37';
       ctx.globalAlpha = 0.82;
       ctx.lineWidth = 1.45;
       ctx.setLineDash([7, 4]);
@@ -199,13 +199,13 @@ export class China3DTextureCompositor {
       traceShape(ctx, p.shape);
       if (isNeighbor) {
         ctx.fillStyle = isFocused
-          ? 'rgba(29, 92, 56, 0.2)'
+          ? 'rgba(36, 79, 117, 0.2)'
           : showTerrain
             ? 'rgba(121, 129, 123, 0.1)'
             : 'rgba(212, 212, 204, 0.36)';
         ctx.globalAlpha = isDimmed ? 0.35 : 1;
         ctx.fill('evenodd');
-        ctx.strokeStyle = isFocused ? 'rgba(29, 92, 56, 0.72)' : 'rgba(121, 129, 123, 0.36)';
+        ctx.strokeStyle = isFocused ? 'rgba(36, 79, 117, 0.72)' : 'rgba(121, 129, 123, 0.36)';
         ctx.lineWidth = isFocused ? 2.0 : 1.0;
         if (isFocused) ctx.setLineDash([6, 4]);
         ctx.stroke();
@@ -225,7 +225,7 @@ export class China3DTextureCompositor {
       ctx.lineWidth = isFocused ? 5.2 : isProt ? 2.6 : 3.4;
       ctx.stroke();
 
-      ctx.strokeStyle = isFocused ? '#1d5c38' : tint;
+      ctx.strokeStyle = isFocused ? '#244F75' : tint;
       ctx.lineWidth = isFocused ? 2.6 : isProt ? 1.5 : 1.8;
       ctx.stroke();
       ctx.restore();
@@ -237,7 +237,7 @@ export class China3DTextureCompositor {
     ctx.save();
     ctx.lineJoin = 'round';
     if ((snap.prefectures || []).length > 0) {
-      ctx.strokeStyle = 'rgba(68, 77, 71, 0.3)';
+      ctx.strokeStyle = 'rgba(61, 59, 55, 0.3)';
       ctx.lineWidth = 0.9;
       ctx.setLineDash([4, 3]);
       for (const pf of snap.prefectures) {
@@ -248,7 +248,7 @@ export class China3DTextureCompositor {
       }
     }
     if ((snap.regions || []).length > 0) {
-      ctx.strokeStyle = 'rgba(68, 77, 71, 0.52)';
+      ctx.strokeStyle = 'rgba(61, 59, 55, 0.52)';
       ctx.lineWidth = 1.5;
       ctx.setLineDash([8, 4]);
       for (const rg of snap.regions) {
@@ -294,13 +294,13 @@ export class China3DTextureCompositor {
     ctx.save();
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
-    ctx.strokeStyle = 'rgba(68, 77, 71, 0.38)';
+    ctx.strokeStyle = 'rgba(61, 59, 55, 0.38)';
     ctx.lineWidth = 1.1;
     ctx.setLineDash([5, 5]);
     strokeSegmentBatch(ctx, topo.interiorSegments);
 
     ctx.setLineDash([]);
-    ctx.strokeStyle = 'rgba(68, 77, 71, 0.5)';
+    ctx.strokeStyle = 'rgba(61, 59, 55, 0.5)';
     ctx.lineWidth = 1.25;
     strokeSegmentBatch(ctx, topo.outerSegments);
 

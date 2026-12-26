@@ -1,10 +1,11 @@
 // Equirectangular globe texture painter and 3D spherical markers/arcs/dinosaurs builder for World3DGlobe.
 
 import * as THREE from '../vendor/three/three.module.min.js';
-import { dinosaursForYear } from './world-dino-catalog.mjs?v=20261226';
-import { buildDinosaurMesh } from './world-dino-meshes.mjs?v=20261226';
-import { WORLD_CORRIDORS } from './world-passes-corridors.mjs?v=20261226';
-import { GlobeMarkerBuilder } from './world-3d-markers.mjs?v=20261226';
+import { dinosaursForYear } from './world-dino-catalog.mjs?v=20261227';
+import { buildDinosaurMesh } from './world-dino-meshes.mjs?v=20261227';
+import { hasDinoModel, swapInDinoModel } from './world-dino-gltf.mjs?v=20261227';
+import { WORLD_CORRIDORS } from './world-passes-corridors.mjs?v=20261227';
+import { GlobeMarkerBuilder } from './world-3d-markers.mjs?v=20261227';
 
 export const GLOBE_R = 10;
 export const TEX_W = 2048;
@@ -56,7 +57,7 @@ function applyGlobePalette(globe) {
   mat.emissiveIntensity = 0.42;
   mat.roughness = 0.92;
   mat.needsUpdate = true;
-  if (globe.scene) globe.scene.background = new THREE.Color(0xf6f6f3);
+  if (globe.scene) globe.scene.background = new THREE.Color(0xF6F3EB);
   globe.scene?.traverse((o) => {
     if (o.isMesh && o !== globe.globeMesh && o.material && o.material.side === THREE.BackSide) {
       o.material.color = new THREE.Color(0xc9dade);
@@ -71,7 +72,7 @@ export function paintWorldGlobeTexture(globe, state) {
   applyGlobePalette(globe);
 
   ctx.clearRect(0, 0, TEX_W, TEX_H);
-  ctx.fillStyle = isPaleo ? '#c9dade' : '#dbe7ea';
+  ctx.fillStyle = isPaleo ? '#c9dade' : '#DCE5E8';
   ctx.fillRect(0, 0, TEX_W, TEX_H);
 
   if (!isPaleo) {
@@ -105,7 +106,7 @@ export function paintWorldGlobeTexture(globe, state) {
       ctx.fill();
       ctx.globalAlpha = isDim ? 0.25 : 0.92;
       if (!isPaleo && f._borderPrecision <= 1 && !isFoc) ctx.setLineDash([5, 4]);
-      ctx.strokeStyle = isFoc ? '#1d5c38' : isPaleo ? 'rgba(74, 70, 56, 0.7)' : 'rgba(80, 84, 72, 0.55)';
+      ctx.strokeStyle = isFoc ? '#244F75' : isPaleo ? 'rgba(74, 70, 56, 0.7)' : 'rgba(80, 84, 72, 0.55)';
       ctx.lineWidth = isFoc ? 2.5 : 1.05;
       ctx.stroke();
       ctx.restore();
@@ -129,7 +130,7 @@ export function paintWorldGlobeTexture(globe, state) {
   if (!isPaleo && state.layers.modernBorders && globe.modernCountries) {
     ctx.save();
     ctx.setLineDash([4, 4]);
-    ctx.strokeStyle = 'rgba(68, 77, 71, 0.42)';
+    ctx.strokeStyle = 'rgba(61, 59, 55, 0.42)';
     ctx.lineWidth = 1.0;
     ctx.beginPath();
     globe.texPath(globe.modernCountries);
@@ -169,7 +170,7 @@ export function paintWorldGlobeTexture(globe, state) {
     ctx.font = '700 18px "PingFang SC", "Noto Sans SC", sans-serif';
     ctx.lineWidth = 3.6;
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
-    ctx.fillStyle = '#18201b';
+    ctx.fillStyle = '#1A1917';
     for (const f of state.features) {
       if (!f._rawName || seen.has(f._rawName) || f._area < 0.008) continue;
       seen.add(f._rawName);
@@ -209,7 +210,7 @@ export function rebuildWorldGlobeOverlays(globe, state) {
       const ring = new THREE.Mesh(
         new THREE.RingGeometry(0.18, 0.28, 24),
         new THREE.MeshBasicMaterial({
-          color: dino.isChinaTreasure ? 0xb5651d : 0x1d5c38,
+          color: dino.isChinaTreasure ? 0xD48124 : 0x244F75,
           side: THREE.DoubleSide,
         }),
       );
@@ -218,21 +219,41 @@ export function rebuildWorldGlobeOverlays(globe, state) {
       ring.scale.setScalar(1 / scale);
       dinoGroup.add(ring);
 
+      const procMeshes = [];
       dinoGroup.traverse((child) => {
         if (child.isMesh) {
           child.userData = { kind: 'dino', dino };
           globe.interactiveMeshes.push(child);
+          procMeshes.push(child);
         }
       });
       globe.overlayGroup.add(dinoGroup);
       globe.dinoIdleTargets.push(dinoGroup);
+      if (hasDinoModel(dino)) {
+        const picks = globe.interactiveMeshes;
+        swapInDinoModel(THREE, dinoGroup, dino, { isStale: () => !dinoGroup.parent || globe.interactiveMeshes !== picks })
+          .then((model) => {
+            if (!model) return;
+            const dead = new Set(procMeshes);
+            for (let i = picks.length - 1; i >= 0; i -= 1) {
+              if (dead.has(picks[i])) picks.splice(i, 1);
+            }
+            model.traverse((child) => {
+              if (child.isMesh) {
+                child.userData = { kind: 'dino', dino };
+                picks.push(child);
+              }
+            });
+          })
+          .catch(() => {});
+      }
     }
   }
 
   if (!isPaleo && state.layers.corridors) {
     for (const cor of WORLD_CORRIDORS) {
       if (state.year < cor.span[0] || state.year > cor.span[1]) continue;
-      const color = cor.kind === 'sea' ? 0x2b66a8 : 0xb5651d;
+      const color = cor.kind === 'sea' ? 0x244F75 : 0xD48124;
       for (const seg of cor.segments) {
         const pts = seg.map(([lng, lat]) => lngLatToVec3(lng, lat, GLOBE_R + 0.08));
         const curve = new THREE.CatmullRomCurve3(pts);
@@ -256,8 +277,8 @@ export function rebuildWorldGlobeOverlays(globe, state) {
         new THREE.Mesh(
           tube,
           new THREE.MeshStandardMaterial({
-            color: isCur ? 0x1d5c38 : 0x79817b,
-            emissive: isCur ? 0x0f2a1b : 0x000000,
+            color: isCur ? 0x244F75 : 0x66625A,
+            emissive: isCur ? 0x1A1917 : 0x000000,
           }),
         ),
       );
@@ -265,7 +286,7 @@ export function rebuildWorldGlobeOverlays(globe, state) {
         globe.activeArcCurve = curve;
         globe.travelSpark = new THREE.Mesh(
           new THREE.SphereGeometry(0.16, 12, 12),
-          new THREE.MeshBasicMaterial({ color: 0xd4ec8e }),
+          new THREE.MeshBasicMaterial({ color: 0xF3C98B }),
         );
         globe.overlayGroup.add(globe.travelSpark);
       }

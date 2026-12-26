@@ -1,7 +1,7 @@
 // Filament "dino-fuzz" coat for feathered theropods: thousands of instanced tapered filaments
 // scattered area-uniformly over painted surfaces, swept backward and inheriting skin color patterns.
 
-import { makeRng, smoothstep } from './world-dino-geo-loft.mjs?v=20261226';
+import { makeRng, smoothstep } from './world-dino-geo-loft.mjs?v=20261227';
 
 function triangleTable(geo) {
   const pos = geo.getAttribute('position');

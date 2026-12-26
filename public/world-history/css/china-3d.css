@@ -46,7 +46,7 @@
   inset: 0;
   z-index: 4;
   overflow: hidden;
-  background: #f6f6f3;
+  background: #F6F3EB;
 }
 
 #china-3d-canvas,
@@ -82,14 +82,14 @@
   line-height: 1.35;
   white-space: nowrap;
   background: #ffffff;
-  color: #18201b;
-  border: 2px solid #1d5c38;
-  box-shadow: 0 2px 8px rgba(16, 24, 20, 0.16);
+  color: #1A1917;
+  border: 2px solid #244F75;
+  box-shadow: 0 2px 8px rgba(26, 25, 23, 0.16);
   will-change: transform;
 }
 
 .c3d-label-cap {
-  background: #1d5c38;
+  background: #244F75;
   color: #ffffff;
   font-weight: 700;
   font-size: 12px;
@@ -98,19 +98,19 @@
 
 .c3d-label-pass {
   background: #ffffff;
-  color: #2b66a8;
-  border-color: #2b66a8;
+  color: #244F75;
+  border-color: #244F75;
 }
 
 .c3d-label-route,
 .c3d-label-route-active {
   background: #ffffff;
-  color: #0f2a1b;
-  border-color: #18201b;
+  color: #1A1917;
+  border-color: #1A1917;
 }
 
 .c3d-label-route-active {
-  background: #1d5c38;
+  background: #244F75;
   color: #ffffff;
   border-color: #ffffff;
   font-weight: 700;
@@ -122,22 +122,22 @@
   cursor: pointer;
   padding: 6px 14px;
   border-radius: 999px;
-  background: #1d5c38;
+  background: #244F75;
   color: #ffffff;
   font-size: 12.5px;
   font-weight: 700;
   border: 2px solid #ffffff;
-  box-shadow: 0 16px 48px rgba(16, 24, 20, 0.16), 0 2px 6px rgba(16, 24, 20, 0.14);
+  box-shadow: 0 16px 48px rgba(26, 25, 23, 0.16), 0 2px 6px rgba(26, 25, 23, 0.14);
   transition: background 0.14s ease;
 }
 
 .c3d-label-quiz-confirm {
-  background: #b5651d;
+  background: #D48124;
 }
 
 .c3d-label-quiz-confirm:hover,
 .c3d-label-quiz-next:hover {
-  background: #164a2c;
+  background: #1B3E5E;
 }
 
 .china-3d-hud,

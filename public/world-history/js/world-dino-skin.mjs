@@ -1,7 +1,7 @@
 // Naturalistic museum skin painting for procedural dinosaurs: countershading (dark dorsum, pale belly),
 // restrained transverse stripes, value-noise mottling, darker distal limbs, and optional ringed tail.
 
-import { smoothstep } from './world-dino-geo-loft.mjs?v=20261226';
+import { smoothstep } from './world-dino-geo-loft.mjs?v=20261227';
 
 function hash3(x, y, z) {
   let h = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(z | 0, 1442695041);
@@ -88,7 +88,7 @@ export function makeSkinPainter(THREE, palette, cfg) {
     if (cfg.mask && cfg.mask(p)) mixInto(out, out, dorsal.map((v) => v * 0.55), 0.75);
     const coarse = valueNoise(p.x * nScale, p.y * nScale, p.z * nScale) - 0.5;
     const fine = valueNoise(p.x * fScale, p.y * fScale, p.z * fScale) - 0.5;
-    let bright = 1 + coarse * 0.2 + fine * 0.1;
+    let bright = 1 + coarse * 0.3 + fine * 0.16;
     if (cfg.hipY) bright *= 1 - (1 - smoothstep(0, cfg.hipY * 0.45, p.y)) * 0.28;
     out[0] *= bright;
     out[1] *= bright;
@@ -98,14 +98,14 @@ export function makeSkinPainter(THREE, palette, cfg) {
 
 export function makeDinoMaterials(THREE) {
   return {
-    skin: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78, metalness: 0 }),
-    skinStatic: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78, metalness: 0 }),
-    claw: new THREE.MeshStandardMaterial({ color: 0x3f372f, roughness: 0.45, metalness: 0 }),
-    horn: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0 }),
-    tooth: new THREE.MeshStandardMaterial({ color: 0xece3cf, roughness: 0.42, metalness: 0 }),
-    eye: new THREE.MeshStandardMaterial({ color: 0x1b130c, roughness: 0.16, metalness: 0.1 }),
-    iris: new THREE.MeshStandardMaterial({ color: 0x9a6a2a, roughness: 0.3, metalness: 0 }),
-    mouth: new THREE.MeshStandardMaterial({ color: 0x4a2622, roughness: 0.7, metalness: 0 }),
+    skin: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, metalness: 0 }),
+    skinStatic: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, metalness: 0 }),
+    claw: new THREE.MeshStandardMaterial({ color: 0x3f372f, roughness: 0.62, metalness: 0 }),
+    horn: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.72, metalness: 0 }),
+    tooth: new THREE.MeshStandardMaterial({ color: 0xe6dcc6, roughness: 0.58, metalness: 0 }),
+    eye: new THREE.MeshStandardMaterial({ color: 0x1b130c, roughness: 0.22, metalness: 0 }),
+    iris: new THREE.MeshStandardMaterial({ color: 0x9a6a2a, roughness: 0.35, metalness: 0 }),
+    mouth: new THREE.MeshStandardMaterial({ color: 0x4a2622, roughness: 0.85, metalness: 0 }),
   };
 }
 

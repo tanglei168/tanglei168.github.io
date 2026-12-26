@@ -3,14 +3,15 @@
 // Torso, neck and tail are one continuous lofted mesh (spline spine + elliptical sections);
 // head, limbs, ornaments and filament coats are attached per clade body plan.
 
-import { CLADE_PROFILES, profileForClade } from './world-dino-clades.mjs?v=20261226';
-import { loftGeometry, sampleKeys, chordParams, paintGeometry, makeMesh } from './world-dino-geo-loft.mjs?v=20261226';
-import { makeSkinPainter, makeDinoMaterials, paletteColors } from './world-dino-skin.mjs?v=20261226';
-import { createDinoMotion } from './world-dino-motion.mjs?v=20261226';
-import { buildLimbPair } from './world-dino-limbs.mjs?v=20261226';
-import { buildHead } from './world-dino-head.mjs?v=20261226';
-import { addPlates, addThagomizer, addSail, addFrillAndHorns, addHadroCrest, addNasalRidge } from './world-dino-ornaments.mjs?v=20261226';
-import { buildFuzzCoat } from './world-dino-feathers.mjs?v=20261226';
+import { CLADE_PROFILES, profileForClade } from './world-dino-clades.mjs?v=20261227';
+import { loftGeometry, sampleKeys, chordParams, paintGeometry, makeMesh } from './world-dino-geo-loft.mjs?v=20261227';
+import { makeSkinPainter, makeDinoMaterials, paletteColors } from './world-dino-skin.mjs?v=20261227';
+import { createDinoMotion } from './world-dino-motion.mjs?v=20261227';
+import { buildLimbPair } from './world-dino-limbs.mjs?v=20261227';
+import { buildHead } from './world-dino-head.mjs?v=20261227';
+import { addPlates, addThagomizer, addSail, addFrillAndHorns, addHadroCrest, addNasalRidge } from './world-dino-ornaments.mjs?v=20261227';
+import { buildFuzzCoat } from './world-dino-feathers.mjs?v=20261227';
+import { patchSkinShader, applyAmbientLift } from './world-dino-skin-shader.mjs?v=20261227';
 
 function buildBody(THREE, prof, L, detail) {
   const rows = prof.spine.map((r) => [r[0] * L, r[1] * L, 0, r[2] * L, r[3] * L, r[4] * L]);
@@ -100,6 +101,9 @@ function buildSpecimen(THREE, dino, prof, L, detail = 1) {
     breathAmp: 0.012,
   });
   motion.patch(mats.skin);
+  const skinOpts = { cell: L / 190, mottle: L / 9, bump: 0.55, belly: 0 };
+  patchSkinShader(THREE, mats.skin, skinOpts);
+  patchSkinShader(THREE, mats.skinStatic, skinOpts);
   const swayHorn = motion.patch(mats.horn.clone());
 
   paintGeometry(THREE, body.geo, painter);
@@ -203,39 +207,15 @@ export function buildDinosaurMesh(THREE, dino) {
   root.userData.animateIdle = (elapsedSec) => {
     for (const fn of anims) fn(elapsedSec);
   };
-  applyAmbientLift(root, 0.42);
+  root.userData.ambientLift = applyAmbientLift(root, 0.42);
+  root.userData.proceduralParts = [...root.children];
   return root;
-}
-
-// Adds albedo-proportional self-illumination to every material in the specimen. Default suits the
-// globe's dim ambient+sun rig; the turntable (with its own studio lights) sets it to 0.
-function applyAmbientLift(root, initial) {
-  const lift = { value: initial };
-  const seen = new Set();
-  root.traverse((obj) => {
-    if (!obj.isMesh || !obj.material || seen.has(obj.material)) return;
-    const mat = obj.material;
-    seen.add(mat);
-    const prev = mat.onBeforeCompile;
-    const prevKey = mat.customProgramCacheKey?.call(mat) || 'std';
-    mat.onBeforeCompile = (shader, renderer) => {
-      if (typeof prev === 'function') prev.call(mat, shader, renderer);
-      shader.uniforms.uDinoLift = lift;
-      shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', '#include <common>\nuniform float uDinoLift;')
-        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * uDinoLift;');
-    };
-    mat.customProgramCacheKey = () => `${prevKey}-lift`;
-  });
-  root.userData.setAmbientLift = (v) => {
-    lift.value = Math.max(0, Number(v) || 0);
-  };
 }
 
 export function buildHumanScaleMesh(THREE) {
   const group = new THREE.Group();
   group.name = 'human-scale-170cm';
-  const mat = new THREE.MeshStandardMaterial({ color: 0x79817b, roughness: 0.62, metalness: 0.02 });
+  const mat = new THREE.MeshStandardMaterial({ color: 0x66625A, roughness: 0.62, metalness: 0.02 });
   const add = (geo, x, y, z, rz = 0, rx = 0) => {
     const m = makeMesh(THREE, geo, mat, group);
     m.position.set(x, y, z);

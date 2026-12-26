@@ -4,14 +4,14 @@
 import * as THREE from '../vendor/three/three.module.min.js';
 
 export const PIN_COLORS = Object.freeze({
-  green: 0x1d5c38,
-  greenDeep: 0x0f2a1b,
-  lime: 0xd4ec8e,
+  green: 0x244F75,
+  greenDeep: 0x1A1917,
+  lime: 0xF3C98B,
   white: 0xffffff,
-  ink: 0x18201b,
-  ink3: 0x79817b,
-  warn: 0xb5651d,
-  blue: 0x2b66a8,
+  ink: 0x1A1917,
+  ink3: 0x66625A,
+  warn: 0xD48124,
+  blue: 0x244F75,
   red: 0xb23a2e,
 });
 

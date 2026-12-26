@@ -1,7 +1,7 @@
 // 18 European, African, American, and Prehistoric Hubs + Unified 45-Site WORLD_CITIES Catalog.
 
-import { WORLD_CITIES_ASIA } from './world-cities-asia.mjs?v=20261226';
-import { WORLD_CITIES_SOUTH_WEST_ASIA } from './world-cities-west-south.mjs?v=20261226';
+import { WORLD_CITIES_ASIA } from './world-cities-asia.mjs?v=20261227';
+import { WORLD_CITIES_SOUTH_WEST_ASIA } from './world-cities-west-south.mjs?v=20261227';
 
 export const WORLD_CITIES_GLOBAL = Object.freeze([
   {

@@ -2,21 +2,21 @@
 // Mesozoic 3D Dinosaur Turntable, 3-Tier Academic Persons, Statutory Sovereign Islands, and Deep-Link state sync.
 
 import '../vendor/d3/d3.min.js';
-import { findDinosaurById } from './world-dino-catalog.mjs?v=20261226';
-import { findWorldEra } from './world-eras-data.mjs?v=20261226';
-import { WorldDataService, normalizeWorldYear } from './world-data-service.mjs?v=20261226';
-import { World2DStage } from './world-2d-stage.mjs?v=20261226';
-import { World3DGlobe } from './world-3d-globe.mjs?v=20261226';
-import { WorldPanelsRenderer } from './world-panels.mjs?v=20261226';
-import { WorldGameplayController } from './world-gameplay.mjs?v=20261226';
-import { createWorldControllerHooks } from './world-controller-hooks.mjs?v=20261226';
+import { findDinosaurById } from './world-dino-catalog.mjs?v=20261227';
+import { findWorldEra } from './world-eras-data.mjs?v=20261227';
+import { WorldDataService, normalizeWorldYear } from './world-data-service.mjs?v=20261227';
+import { World2DStage } from './world-2d-stage.mjs?v=20261227';
+import { World3DGlobe } from './world-3d-globe.mjs?v=20261227';
+import { WorldPanelsRenderer } from './world-panels.mjs?v=20261227';
+import { WorldGameplayController } from './world-gameplay.mjs?v=20261227';
+import { createWorldControllerHooks } from './world-controller-hooks.mjs?v=20261227';
 import {
   bindWorldDomControls,
   buildWorldEraScrubber,
   getWorldPlayStepMs,
   syncWorldScrubberUi,
-} from './world-scrubber.mjs?v=20261226';
-import { locateOnWorldAtlas, queryWorldSearchCatalog } from './world-search-locate.mjs?v=20261226';
+} from './world-scrubber.mjs?v=20261227';
+import { locateOnWorldAtlas, queryWorldSearchCatalog } from './world-search-locate.mjs?v=20261227';
 
 export class WorldAtlasController {
   constructor(shellHooks) {

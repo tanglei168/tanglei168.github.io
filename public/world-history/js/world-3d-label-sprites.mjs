@@ -7,14 +7,14 @@ const FONT_STACK = '"PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif
 const HIDDEN_LAYER = 31;
 
 export const LABEL_STYLES = Object.freeze({
-  capital: { fill: '#1d5c38', text: '#ffffff', border: '#ffffff', px: 12.5, weight: 700 },
-  city: { fill: '#ffffff', text: '#18201b', border: '#1d5c38', px: 11.5, weight: 600 },
+  capital: { fill: '#244F75', text: '#ffffff', border: '#ffffff', px: 12.5, weight: 700 },
+  city: { fill: '#ffffff', text: '#1A1917', border: '#244F75', px: 11.5, weight: 600 },
   island: { fill: '#ffffff', text: '#b23a2e', border: '#b23a2e', px: 11.5, weight: 700 },
-  pass: { fill: '#ffffff', text: '#2b66a8', border: '#2b66a8', px: 11, weight: 600 },
-  milestone: { fill: '#b5651d', text: '#ffffff', border: '#ffffff', px: 12, weight: 700 },
-  stop: { fill: '#18201b', text: '#ffffff', border: '#ffffff', px: 11.5, weight: 700 },
-  'stop-active': { fill: '#1d5c38', text: '#ffffff', border: '#ffffff', px: 12.5, weight: 700 },
-  answer: { fill: '#1d5c38', text: '#ffffff', border: '#d4ec8e', px: 12.5, weight: 700 },
+  pass: { fill: '#ffffff', text: '#244F75', border: '#244F75', px: 11, weight: 600 },
+  milestone: { fill: '#D48124', text: '#ffffff', border: '#ffffff', px: 12, weight: 700 },
+  stop: { fill: '#1A1917', text: '#ffffff', border: '#ffffff', px: 11.5, weight: 700 },
+  'stop-active': { fill: '#244F75', text: '#ffffff', border: '#ffffff', px: 12.5, weight: 700 },
+  answer: { fill: '#244F75', text: '#ffffff', border: '#F3C98B', px: 12.5, weight: 700 },
 });
 
 const texCache = new Map();
@@ -48,7 +48,7 @@ function pillTexture(text, styleKey) {
   const w = cssW - margin * 2;
   const r = pillH * 0.5;
   ctx.save();
-  ctx.shadowColor = 'rgba(16, 24, 20, 0.22)';
+  ctx.shadowColor = 'rgba(26, 25, 23, 0.22)';
   ctx.shadowBlur = 5;
   ctx.shadowOffsetY = 1.5;
   ctx.beginPath();
