@@ -2,11 +2,11 @@
 // island beacons, era milestone beacons, journey stops, trace and quiz pins (forest palette).
 
 import * as THREE from '../vendor/three/three.module.min.js';
-import { WORLD_CITIES, isCityVisibleAtYear, cityDisplayNameForYear } from './world-cities-data.mjs?v=20261227';
-import { WORLD_PASSES } from './world-passes-corridors.mjs?v=20261227';
-import { CHINA_SOVEREIGN_ISLANDS } from './world-sovereign-islands.mjs?v=20261227';
-import { createPinKit, buildMapPin, buildHaloRing, standOnNormal, PIN_COLORS } from './map-pin-3d.mjs?v=20261227';
-import { GlobeMarkerLayout, makePillSprite } from './world-3d-label-sprites.mjs?v=20261227';
+import { WORLD_CITIES, isCityVisibleAtYear, cityDisplayNameForYear } from './world-cities-data.mjs?v=20261228';
+import { WORLD_PASSES } from './world-passes-corridors.mjs?v=20261228';
+import { CHINA_SOVEREIGN_ISLANDS } from './world-sovereign-islands.mjs?v=20261228';
+import { createPinKit, buildMapPin, buildHaloRing, standOnNormal, PIN_COLORS } from './map-pin-3d.mjs?v=20261228';
+import { GlobeMarkerLayout, makePillSprite } from './world-3d-label-sprites.mjs?v=20261228';
 
 const DEG = Math.PI / 180;
 

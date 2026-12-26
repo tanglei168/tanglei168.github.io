@@ -3,15 +3,15 @@
 // Torso, neck and tail are one continuous lofted mesh (spline spine + elliptical sections);
 // head, limbs, ornaments and filament coats are attached per clade body plan.
 
-import { CLADE_PROFILES, profileForClade } from './world-dino-clades.mjs?v=20261227';
-import { loftGeometry, sampleKeys, chordParams, paintGeometry, makeMesh } from './world-dino-geo-loft.mjs?v=20261227';
-import { makeSkinPainter, makeDinoMaterials, paletteColors } from './world-dino-skin.mjs?v=20261227';
-import { createDinoMotion } from './world-dino-motion.mjs?v=20261227';
-import { buildLimbPair } from './world-dino-limbs.mjs?v=20261227';
-import { buildHead } from './world-dino-head.mjs?v=20261227';
-import { addPlates, addThagomizer, addSail, addFrillAndHorns, addHadroCrest, addNasalRidge } from './world-dino-ornaments.mjs?v=20261227';
-import { buildFuzzCoat } from './world-dino-feathers.mjs?v=20261227';
-import { patchSkinShader, applyAmbientLift } from './world-dino-skin-shader.mjs?v=20261227';
+import { CLADE_PROFILES, profileForClade } from './world-dino-clades.mjs?v=20261228';
+import { loftGeometry, sampleKeys, chordParams, paintGeometry, makeMesh } from './world-dino-geo-loft.mjs?v=20261228';
+import { makeSkinPainter, makeDinoMaterials, paletteColors } from './world-dino-skin.mjs?v=20261228';
+import { createDinoMotion } from './world-dino-motion.mjs?v=20261228';
+import { buildLimbPair } from './world-dino-limbs.mjs?v=20261228';
+import { buildHead } from './world-dino-head.mjs?v=20261228';
+import { addPlates, addThagomizer, addSail, addTailFin, addFrillAndHorns, addHadroCrest, addNasalRidge } from './world-dino-ornaments.mjs?v=20261228';
+import { buildFuzzCoat } from './world-dino-feathers.mjs?v=20261228';
+import { patchSkinShader, applyAmbientLift } from './world-dino-skin-shader.mjs?v=20261228';
 
 function buildBody(THREE, prof, L, detail) {
   const rows = prof.spine.map((r) => [r[0] * L, r[1] * L, 0, r[2] * L, r[3] * L, r[4] * L]);
@@ -150,6 +150,7 @@ function buildSpecimen(THREE, dino, prof, L, detail = 1) {
     addThagomizer(THREE, root, swayHorn, body.spine, L);
   }
   if (prof.sail) addSail(THREE, root, mats.skin, body.spine, L, palette);
+  if (prof.tailFin) addTailFin(THREE, root, mats.skin, body.spine, L, palette);
 
   if (prof.feathers) {
     const f = { ...prof.feathers, count: prof.feathers.count * detail };
@@ -194,10 +195,10 @@ export function buildDinosaurMesh(THREE, dino) {
   root.name = `dino-${dino?.id || 'species'}`;
   const anims = [root.userData.animateIdle];
   if (prof.companion === 'sinosauropteryx') {
-    const comp = buildSpecimen(THREE, { id: 'sinosauropteryx-companion' }, CLADE_PROFILES.compsognathid, 1.07, 0.5);
+    const comp = buildSpecimen(THREE, { id: 'sinosauropteryx-companion' }, CLADE_PROFILES.compsognathid, 1.25, 0.7);
     comp.name = 'dino-sinosauropteryx-companion';
-    comp.position.set(-L * 0.24, 0, -L * 0.07);
-    comp.rotation.y = -0.25;
+    comp.position.set(L * 0.16, 0, L * 0.115);
+    comp.rotation.y = 0.18;
     root.add(comp);
     anims.push(comp.userData.animateIdle);
   }

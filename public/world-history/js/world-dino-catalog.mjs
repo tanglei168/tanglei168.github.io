@@ -1,9 +1,11 @@
 // Academic Mesozoic Dinosaur Catalog (230 Ma - 66 Ma):
 // 5 Chinese National Treasures (IVPP /《中国古脊椎动物志》) + 7 Global Icons (PBDB).
 
-import { GLOBAL_DINOSAURS } from './world-dino-global.mjs?v=20261227';
+import { GLOBAL_DINOSAURS } from './world-dino-global.mjs?v=20261228';
+import { withTeaching } from './world-dino-teaching.mjs?v=20261228';
 
-export const CHINA_TREASURE_DINOSAURS = Object.freeze([
+export const CHINA_TREASURE_DINOSAURS = Object.freeze(
+  [
   {
     id: 'lufengosaurus',
     nameZh: '许氏禄丰龙',
@@ -36,7 +38,7 @@ export const CHINA_TREASURE_DINOSAURS = Object.freeze([
       '中国科学院古脊椎动物与古人类研究所《中国古脊椎动物志·第二卷·两栖类 爬行类 鸟类》科学出版社',
       'Paleobiology Database (PBDB) Taxon #38690 & GPlates 200 Ma East Asian Block Reconstruction',
     ],
-    primarySource: '杨钟健《禄丰蜥龙动物群》（1951）：“禄丰盆地所出之许氏禄丰龙，骨骼完整无缺，实为东亚早侏罗世陆相地层之标准柱石。”',
+    primarySource: '据杨钟健《许氏禄丰龙骨骼之研究》（《中国古生物志》新丙种第7号，1941）及《禄丰蜥龙动物群》（1951）：云南禄丰盆地下禄丰组出土完整原蜥脚类骨架，为中国科学家独立发掘、研究并装架展出的第一具完整恐龙。',
   },
   {
     id: 'mamenchisaurus',
@@ -70,7 +72,7 @@ export const CHINA_TREASURE_DINOSAURS = Object.freeze([
       'Ouyang, H. & Ye, Y., 2002. Cranial and Postcranial Osteology of Mamenchisaurus in Sichuan Basin.',
       'Paleobiology Database (PBDB) Taxon #53304 & IVPP Monograph Series',
     ],
-    primarySource: '杨钟健、赵喜进《合川马门溪龙》（1972）：“颈椎十九枚，颈部之长逾体长之半，诚亚洲侏罗纪陆生巨兽之冠冕。”',
+    primarySource: '据杨钟健、赵喜进《合川马门溪龙》（中国科学院古脊椎动物与古人类研究所甲种专刊第8号，1972）：四川合川上沙溪庙组出土标本保存19节极度拉长且具气腔结构的颈椎，颈长约占全身长度之半。',
   },
   {
     id: 'yangchuanosaurus',
@@ -104,7 +106,7 @@ export const CHINA_TREASURE_DINOSAURS = Object.freeze([
       'Dong, Z.-M., 1992. Dinosaurian Faunas of China. China Ocean Press & Springer-Verlag.',
       'Paleobiology Database (PBDB) Taxon #38605',
     ],
-    primarySource: '董枝明等《古脊椎动物与古人类》（1978）：“头骨高峻，眶前窗宽阔，齿缘锯齿锋锐，系四川盆地晚侏罗世居食物链之巅的大型肉食龙。”',
+    primarySource: '据董枝明等《四川永川发现一新肉食龙——上游永川龙》（《古脊椎动物与古人类》1978年第4期）：重庆永川上沙溪庙组出土近乎完整的头骨与骨架，头骨高耸、眶前窗宽阔、侧扁齿具锋利锯齿，系晚侏罗世四川盆地顶级掠食者。',
   },
   {
     id: 'sinosauropteryx',
@@ -138,7 +140,7 @@ export const CHINA_TREASURE_DINOSAURS = Object.freeze([
       'Xu, X. (徐星) et al., 2012. A gigantic feathered dinosaur from the Lower Cretaceous of China (Yutyrannus huali). Nature 484: 92-95.',
       'Zhang, F. et al., 2010. Fossilized melanosomes and the colour of Cretaceous dinosaurs and birds. Nature 463: 1075-1078.',
     ],
-    primarySource: '徐星等《Nature》（2012）：“辽西义县组保存的丝状羽印痕跨越从一米级美颌龙类至九米级暴龙超科，彻底重塑了恐龙体温调节与鸟类起源图景。”',
+    primarySource: '据季强、姬书安（1996）命名中华龙鸟、张福成等（Nature, 2010）黑素体复原栗红环纹尾及徐星等（Nature, 2012）命名华丽羽王龙：辽西早白垩世热河生物群完整实证了从单根丝状原羽到鸟类飞羽的演化链条。',
   },
   {
     id: 'tsintaosaurus',
@@ -172,9 +174,10 @@ export const CHINA_TREASURE_DINOSAURS = Object.freeze([
       'Prieto-Márquez, A. & Wagner, J. R., 2013. A New Reconstruction of the Crest of Tsintaosaurus spinorhinus. PLOS ONE 8(11): e82220.',
       'Paleobiology Database (PBDB) Taxon #38770',
     ],
-    primarySource: '杨钟健《山东莱阳之恐龙化石》（1958）：“莱阳金刚口层位富集鸭嘴龙类遗骸，尤以额鼻间高耸棘状骨冠之青岛龙最为奇特。”',
+    primarySource: '据杨钟健《山东莱阳之恐龙化石》（1958）及 Prieto-Márquez & Wagner（PLOS ONE, 2013）头冠重新复原研究：山东莱阳晚白垩世王氏群富集赖氏龙亚科鸭嘴龙类化石，头顶鼻骨与额骨构成显著中空共鸣冠饰。',
   },
-]);
+].map(withTeaching),
+);
 
 export const WORLD_DINOSAURS = Object.freeze([...CHINA_TREASURE_DINOSAURS, ...GLOBAL_DINOSAURS]);
 

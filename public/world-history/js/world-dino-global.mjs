@@ -1,6 +1,9 @@
 // Global Mesozoic Dinosaur Icons (7 species across Gondwana & Laurasia, 231 Ma - 66 Ma).
 
-export const GLOBAL_DINOSAURS = Object.freeze([
+import { withTeaching } from './world-dino-teaching.mjs?v=20261228';
+
+export const GLOBAL_DINOSAURS = Object.freeze(
+  [
   {
     id: 'eoraptor',
     nameZh: '月亮谷始盗龙',
@@ -33,7 +36,7 @@ export const GLOBAL_DINOSAURS = Object.freeze([
       'Martínez, R. N. et al., 2011. A Basal Dinosaur from the Dawn of the Dinosaur Era in Southwestern Pangaea. Science 331: 206-210.',
       'Paleobiology Database (PBDB) Taxon #53013',
     ],
-    primarySource: 'Sereno et al., Nature (1993): "Eoraptor lunensis sits near the common ancestry of all dinosaurs on Late Triassic Pangaea."',
+    primarySource: '据塞雷诺等（Sereno et al. 1993, Nature 361）及马丁内斯等（2011, Science 331）：阿根廷伊斯基瓜拉斯托组约2.31亿年前火山凝灰砂岩层出土近完整骨架，保留叶状齿与锯齿肉食齿并存的原始异型齿特征。',
   },
   {
     id: 'plateosaurus',
@@ -67,7 +70,7 @@ export const GLOBAL_DINOSAURS = Object.freeze([
       'Sander, P. M. & Klein, N., 2005. Developmental plasticity in the life history of a prosauropod dinosaur. Science 310: 1800-1802.',
       'Paleobiology Database (PBDB) Taxon #38683',
     ],
-    primarySource: 'Sander & Klein, Science (2005): "Mass bonebeds of Plateosaurus in Trossingen and Frick reveal unprecedented life-history plasticity in Late Triassic Pangaea."',
+    primarySource: '据迈耶（1837）原始命名与桑德、克莱因（Sander & Klein 2005, Science 310）骨组织学研究：德国特罗辛根与瑞士弗里克晚三叠世集群埋藏骨架揭示早期大型植食原蜥脚类显著的生长发育可塑性。',
   },
   {
     id: 'stegosaurus',
@@ -101,7 +104,7 @@ export const GLOBAL_DINOSAURS = Object.freeze([
       'Maidment, S. C. R. et al., 2015. Osteology and relationships of Stegosaurus stenops. Journal of Vertebrate Paleontology 35.',
       'Paleobiology Database (PBDB) Taxon #38804',
     ],
-    primarySource: 'Marsh, American Journal of Science (1877): "Dorsal dermal plates and four formidable caudal spines define the armored Stegosauria of the Morrison plains."',
+    primarySource: '据马什（Marsh 1877, American Journal of Science）命名及梅德门特等（Maidment et al. 2015）骨骼学修订：北美晚侏罗世莫里森组狭脸剑龙背列17块交错骨板、尾端具4根防御骨刺，咽喉具护颈小骨片。',
   },
   {
     id: 'brachiosaurus',
@@ -135,7 +138,7 @@ export const GLOBAL_DINOSAURS = Object.freeze([
       'Taylor, M. P., 2009. A Re-evaluation of Brachiosaurus altithorax Riggs 1903 and Giraffatitan brancai. Journal of Vertebrate Paleontology 29(3): 787-806.',
       'Paleobiology Database (PBDB) Taxon #52988',
     ],
-    primarySource: 'Riggs, American Journal of Science (1903): "The humerus exceeds the femur in length, elevating the thorax and neck to browse the highest Jurassic canopies."',
+    primarySource: '据里格斯（Riggs 1903, American Journal of Science）正模标本描述及泰勒（Taylor 2009）修订：高胸腕龙肱骨长于股骨，肩部高耸、颈部上扬，适应采食晚侏罗世高大针叶树冠。',
   },
   {
     id: 'spinosaurus',
@@ -169,7 +172,7 @@ export const GLOBAL_DINOSAURS = Object.freeze([
       'Ibrahim, N. et al., 2020. Tail-propelled aquatic locomotion in a theropod dinosaur. Nature 581: 67-70.',
       'Paleobiology Database (PBDB) Taxon #38593',
     ],
-    primarySource: 'Ibrahim et al., Nature (2020): "A flexible, vertically expanded caudal fin and osteosclerotic limb bones establish Spinosaurus as a river-system giant of Cretaceous Gondwana."',
+    primarySource: '据斯特罗默（Stromer 1915）埃及巴哈利亚标本记录与易卜拉欣等（Ibrahim et al. 2020, Nature 581）摩洛哥卡玛卡玛层尾椎研究：棘龙兼具高耸背帆、食鱼窄吻、致密短后肢与纵向宽大的桨状推进尾。',
   },
   {
     id: 'triceratops',
@@ -203,7 +206,7 @@ export const GLOBAL_DINOSAURS = Object.freeze([
       'Farke, A. A., Wolff, E. D. S. & Tanke, D. H., 2009. Evidence of Combat in Triceratops. PLOS ONE 4(1): e4252.',
       'Paleobiology Database (PBDB) Taxon #38861',
     ],
-    primarySource: 'Marsh, American Journal of Science (1889): "An immense skull armed with a nasal horn, paired supraorbital horns, and a solid parietal-squamosal shield."',
+    primarySource: '据马什（Marsh 1889, American Journal of Science）命名及法克等（Farke et al. 2009, PLOS ONE）病理统计：晚白垩世三角龙具双额角、单鼻角与实心骨质颈盾，颈盾愈合创痕提供了同类角斗的化石证据。',
   },
   {
     id: 'tyrannosaurus',
@@ -237,6 +240,7 @@ export const GLOBAL_DINOSAURS = Object.freeze([
       'Gignac, P. M. & Erickson, G. M., 2017. The biomechanics behind extreme osteophagy in Tyrannosaurus rex. Scientific Reports 7: 2012.',
       'Alvarez, L. W. et al., 1980. Extraterrestrial Cause for the Cretaceous-Tertiary Extinction. Science 208: 1095-1108.',
     ],
-    primarySource: 'Osborn, Bull. AMNH (1905) & Alvarez et al., Science (1980): "Tyrannosaurus reigned atop Hell Creek ecosystems until the Chicxulub bolide impact at 66.0 Ma."',
+    primarySource: '据奥斯本（Osborn 1905, Bull. AMNH）命名、吉尼亚克与埃里克森（2017）咬合力生物力学计算及阿尔瓦雷斯等（1980, Science）白垩纪末撞击假说：君王霸王龙为北美地狱溪组大灭绝前夕顶级碎骨掠食者。',
   },
-]);
+].map(withTeaching),
+);

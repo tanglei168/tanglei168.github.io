@@ -3,11 +3,12 @@
 // - 90-Polity Academic Dossier Card (capital chain, institutions, narrative, primary quote & monographs)
 // - Tier-2 Person Profile & Tier-3 Contemporaneous East-West Dual Comparison Cards
 
-import { WORLD_DINOSAURS } from './world-dino-catalog.mjs?v=20261227';
-import { DinoTurntableInspector } from './world-dino-turntable.mjs?v=20261227';
-import { getAcademicPolityProfile } from './world-eras-data.mjs?v=20261227';
-import { translatePolityName } from './world-polity-names.mjs?v=20261227';
-import { formatWorldYear } from './world-data-service.mjs?v=20261227';
+import { WORLD_DINOSAURS } from './world-dino-catalog.mjs?v=20261228';
+import { DinoTurntableInspector } from './world-dino-turntable.mjs?v=20261228';
+import { evidenceTags } from './world-dino-teaching.mjs?v=20261228';
+import { getAcademicPolityProfile } from './world-eras-data.mjs?v=20261228';
+import { translatePolityName } from './world-polity-names.mjs?v=20261228';
+import { formatWorldYear } from './world-data-service.mjs?v=20261228';
 
 function el(tag, className = '', text = '') {
   const n = document.createElement(tag);
@@ -119,6 +120,21 @@ export function openDinosaurMuseumCard(dino, act) {
   const stageHost = el('div', 'w-dino-turntable-host');
   card.append(stageHost);
 
+  const tags = evidenceTags(dino);
+  if (tags.length > 0) {
+    const evRow = el('div', 'w-dino-evidence');
+    evRow.append(el('span', 'w-dino-ev-label', '复原依据：'));
+    for (const tag of tags) {
+      const badge = el('span', `w-ev-chip is-${tag.kind}`, `${tag.subjectZh} · ${tag.labelZh}`);
+      if (tag.titleZh) {
+        badge.title = tag.titleZh;
+        badge.setAttribute('aria-label', `${tag.subjectZh}：${tag.labelZh}（${tag.titleZh}）`);
+      }
+      evRow.append(badge);
+    }
+    card.append(evRow);
+  }
+
   const strip = el('div', 'w-dino-strip');
   for (const item of WORLD_DINOSAURS) {
     const chip = el(
@@ -217,10 +233,13 @@ export function openPersonOrDualCard(payload, act) {
   head.append(titleWrap, closeBtn);
   card.append(head);
 
+  const quoteLine = p.quoteIsSummary
+    ? `史料与实证提要：${p.quoteZh} — ${p.primarySource}`
+    : `“${p.quoteZh}” — ${p.primarySource}`;
   card.append(
     el('div', 'w-kv-line', `生卒活跃：${span} ｜ 所属文明/政体：${p.polityZh}`),
     el('p', 'w-dossier-narrative', p.summaryZh),
-    el('blockquote', 'w-primary-quote', `“${p.quoteZh}” — ${p.primarySource}`),
+    el('blockquote', 'w-primary-quote', quoteLine),
   );
 
   if (Array.isArray(p.citations) && p.citations.length > 0) {

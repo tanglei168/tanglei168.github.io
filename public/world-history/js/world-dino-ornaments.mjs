@@ -1,9 +1,9 @@
 // Clade ornaments for the dinosaur sculptures: stegosaur dorsal plates and thagomizer, spinosaur sail,
 // ceratopsian frill and horns, Tsintaosaurus nasal crest and tyrannosauroid nasal ridges.
 
-import { loftGeometry, tubeGeometry, paintGeometry, mergeGeometries, makeMesh } from './world-dino-geo-loft.mjs?v=20261227';
-import { makeKeratinPainter } from './world-dino-skin.mjs?v=20261227';
-import { skullAt } from './world-dino-head.mjs?v=20261227';
+import { loftGeometry, tubeGeometry, paintGeometry, mergeGeometries, makeMesh } from './world-dino-geo-loft.mjs?v=20261228';
+import { makeKeratinPainter } from './world-dino-skin.mjs?v=20261228';
+import { skullAt } from './world-dino-head.mjs?v=20261228';
 
 const UP = { x: 0, y: 1, z: 0 };
 
@@ -74,7 +74,8 @@ export function addThagomizer(THREE, root, mat, spine, L) {
 }
 
 export function addSail(THREE, root, mat, spine, L, palette) {
-  const xa = -0.14 * L;
+  // dorsal neural spines up to ~1.65 m on a 15 m animal (Stromer 1915; Ibrahim et al. 2014)
+  const xa = -0.12 * L;
   const xb = 0.21 * L;
   const pts = [];
   const steps = 28;
@@ -85,13 +86,13 @@ export function addSail(THREE, root, mat, spine, L, palette) {
   for (let i = steps; i >= 0; i -= 1) {
     const f = i / steps;
     const x = xa + (xb - xa) * f;
-    const h = L * 0.13 * Math.pow(Math.sin(Math.PI * f), 0.8) * (0.85 + 0.15 * Math.sin(Math.PI * f * 2 + 0.6));
+    const h = L * 0.11 * Math.pow(Math.sin(Math.PI * f), 0.75) * (0.86 + 0.14 * Math.sin(Math.PI * f * 2 + 0.6));
     pts.push(new THREE.Vector2(x, spine.at(x).top.y + h));
   }
   const g = extrudeThin(THREE, new THREE.Shape(pts), L * 0.004, L * 0.003);
   const base = tone(THREE, palette.primary, 0.9);
   const tip = tone(THREE, palette.accent, 0.9, palette.primary, 0.45);
-  const grad = makeKeratinPainter(THREE, base, tip, { x: 0, y: spine.at(0).top.y, z: 0 }, UP, L * 0.13);
+  const grad = makeKeratinPainter(THREE, base, tip, { x: 0, y: spine.at(0).top.y, z: 0 }, UP, L * 0.11);
   paintGeometry(THREE, g, (out, p, nrm) => {
     grad(out, p, nrm);
     const rib = Math.abs(Math.sin((p.x / L) * Math.PI * 34));
@@ -101,6 +102,45 @@ export function addSail(THREE, root, mat, spine, L, palette) {
     out[2] *= k;
   });
   makeMesh(THREE, g, mat, root).name = 'dino-sail';
+}
+
+// Spinosaurus paddle tail: tall neural spines above and long chevrons below the caudal vertebrae
+// make a flexible, fin-like tail (Ibrahim et al. 2020, Nature 581: 67-70).
+export function addTailFin(THREE, root, mat, spine, L, palette) {
+  const xa = -0.54 * L;
+  const xb = -0.1 * L;
+  const steps = 32;
+  const geos = [];
+  for (const [dir, hmax] of [[1, 0.034], [-1, 0.022]]) {
+    const pts = [];
+    for (let i = 0; i <= steps; i += 1) {
+      const x = xa + ((xb - xa) * i) / steps;
+      const s = spine.at(x);
+      const edge = dir > 0 ? s.top.y : s.center.y - (s.top.y - s.center.y) * 0.85;
+      pts.push(new THREE.Vector2(x, edge - dir * L * 0.006));
+    }
+    for (let i = steps; i >= 0; i -= 1) {
+      const f = i / steps;
+      const x = xa + (xb - xa) * f;
+      const s = spine.at(x);
+      const edge = dir > 0 ? s.top.y : s.center.y - (s.top.y - s.center.y) * 0.85;
+      const h = L * hmax * Math.sqrt(Math.min(1, f * 6)) * Math.pow(Math.sin(Math.PI * Math.min(1, 0.1 + f * 1.05)), 0.6) * (1 - 0.4 * f);
+      pts.push(new THREE.Vector2(x, edge + dir * h));
+    }
+    geos.push(extrudeThin(THREE, new THREE.Shape(pts), L * 0.003, L * 0.002));
+  }
+  const g = mergeGeometries(THREE, geos);
+  const base = tone(THREE, palette.primary, 0.62);
+  const tip = tone(THREE, palette.accent, 0.8, palette.primary, 0.4);
+  const grad = makeKeratinPainter(THREE, base, tip, { x: 0, y: spine.at(-0.3 * L).center.y, z: 0 }, UP, L * 0.06);
+  paintGeometry(THREE, g, (out, p, nrm) => {
+    grad(out, p, nrm);
+    const k = 0.86 + 0.14 * Math.pow(Math.abs(Math.sin((p.x / L) * Math.PI * 46)), 0.3);
+    out[0] *= k;
+    out[1] *= k;
+    out[2] *= k;
+  });
+  makeMesh(THREE, g, mat, root).name = 'dino-tail-fin';
 }
 
 function hornGeo(THREE, rows, hl) {

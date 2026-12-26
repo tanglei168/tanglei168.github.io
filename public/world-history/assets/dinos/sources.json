@@ -1,0 +1,117 @@
+{
+  "schemaVersion": 1,
+  "objaverseBaseUrl": "https://huggingface.co/datasets/allenai/objaverse/resolve/main",
+  "models": [
+    {
+      "file": "tyrannosaurus.glb",
+      "speciesId": "tyrannosaurus",
+      "mode": "flesh",
+      "uid": "a3384b114989470fb60f0500aeaae903",
+      "title": "Tyrannosaurus Rex",
+      "author": "Arion Digital",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "sourceUrl": "https://sketchfab.com/3d-models/a3384b114989470fb60f0500aeaae903",
+      "objaversePath": "glbs/000-100/a3384b114989470fb60f0500aeaae903.glb",
+      "changes": "Converted SpecGloss to MetalRough PBR, set claw material opaque, meshopt simplified (85k -> 62k tris), Draco geometry + WebP <=1024px textures."
+    },
+    {
+      "file": "tyrannosaurus-fossil.glb",
+      "speciesId": "tyrannosaurus",
+      "mode": "fossil",
+      "uid": "77e21c4e5d65468bbe11780ae0557b95",
+      "title": "Tyrannosaurus Rex skeleton",
+      "author": "Rigsters",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "sourceUrl": "https://sketchfab.com/3d-models/77e21c4e5d65468bbe11780ae0557b95",
+      "objaversePath": "glbs/000-033/77e21c4e5d65468bbe11780ae0557b95.glb",
+      "changes": "Meshopt simplified (250k -> 90k tris), Draco geometry + WebP <=1024px texture."
+    },
+    {
+      "file": "triceratops.glb",
+      "speciesId": "triceratops",
+      "mode": "flesh",
+      "uid": "87527079bad44917ab1b98a456b46c7e",
+      "title": "Triceratops dinosaur",
+      "author": "wojciechmiedziocha",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "sourceUrl": "https://sketchfab.com/3d-models/87527079bad44917ab1b98a456b46c7e",
+      "objaversePath": "glbs/000-012/87527079bad44917ab1b98a456b46c7e.glb",
+      "changes": "Draco geometry + WebP <=1024px PBR textures."
+    },
+    {
+      "file": "triceratops-fossil.glb",
+      "speciesId": "triceratops",
+      "mode": "fossil",
+      "uid": "nmnhpaleobiology_3572783",
+      "title": "Triceratops horridus Marsh, 1889 (Hatcher skeleton scan)",
+      "author": "Smithsonian 3D Digitization (NMNH)",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourceUrl": "https://3d.si.edu/object/3d/triceratops-horridus-marsh-1889:d8c623be-4ebc-11ea-b77f-2e728ce88125",
+      "objaversePath": null,
+      "changes": "Unmodified Smithsonian Open Access Draco web derivative."
+    },
+    {
+      "file": "stegosaurus.glb",
+      "speciesId": "stegosaurus",
+      "mode": "flesh",
+      "uid": "b2545ed6031e49939b823b1c8435989e",
+      "title": "Stegosaurus",
+      "author": "PAndras",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "sourceUrl": "https://sketchfab.com/3d-models/b2545ed6031e49939b823b1c8435989e",
+      "objaversePath": "glbs/000-116/b2545ed6031e49939b823b1c8435989e.glb",
+      "changes": "Meshopt simplified (50k -> 40k tris), Draco geometry + WebP <=1024px PBR textures."
+    },
+    {
+      "file": "stegosaurus-fossil.glb",
+      "speciesId": "stegosaurus",
+      "mode": "fossil",
+      "uid": "795e5ee9eb8845259ac6a04a63c7e23f",
+      "title": "Simple Stegosaurus Skeleton",
+      "author": "Yanez Designs",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "sourceUrl": "https://sketchfab.com/3d-models/795e5ee9eb8845259ac6a04a63c7e23f",
+      "objaversePath": "glbs/000-073/795e5ee9eb8845259ac6a04a63c7e23f.glb",
+      "changes": "Draco geometry + WebP <=1024px bone textures."
+    },
+    {
+      "file": "spinosaurus.glb",
+      "speciesId": "spinosaurus",
+      "mode": "flesh",
+      "uid": "2a325726dd7b4a7c888277f262fd09bc",
+      "title": "Spinosaurus",
+      "author": "Pedro B. Goulart",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "sourceUrl": "https://sketchfab.com/3d-models/2a325726dd7b4a7c888277f262fd09bc",
+      "objaversePath": "glbs/000-156/2a325726dd7b4a7c888277f262fd09bc.glb",
+      "changes": "Meshopt simplified (70k -> 43k tris) preserving bind-pose skinning, WebP <=1024px PBR textures."
+    },
+    {
+      "file": "brachiosaurus.glb",
+      "speciesId": "brachiosaurus",
+      "mode": "flesh",
+      "uid": "3e6df1cb11f243cc926ee049de5feb2c",
+      "title": "Brachiosaurus V1",
+      "author": "Richard Reimer",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "sourceUrl": "https://sketchfab.com/3d-models/3e6df1cb11f243cc926ee049de5feb2c",
+      "objaversePath": "glbs/000-040/3e6df1cb11f243cc926ee049de5feb2c.glb",
+      "changes": "Removed auxiliary off-axis prop meshes, meshopt simplified (791k -> 67k tris), Draco geometry."
+    }
+  ],
+  "futureSketchfabQueries": [
+    { "speciesId": "mamenchisaurus", "query": "Mamenchisaurus" },
+    { "speciesId": "yangchuanosaurus", "query": "Yangchuanosaurus" },
+    { "speciesId": "sinosauropteryx", "query": "Sinosauropteryx Yutyrannus" },
+    { "speciesId": "lufengosaurus", "query": "Lufengosaurus" },
+    { "speciesId": "tsintaosaurus", "query": "Tsintaosaurus" }
+  ]
+}

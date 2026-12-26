@@ -1,9 +1,9 @@
 // Jiangshan-mode Gameplay for World Atlas: 72 Primary-Quoted Person Chronicles & Multi-Stop Routes (点人溯事)
 // composed with WorldQuizRunner (舆图寻址挑战).
 
-import { WORLD_JOURNEYS } from './world-journeys-data.mjs?v=20261227';
-import { formatWorldYear, greatCircleKm } from './world-data-service.mjs?v=20261227';
-import { WorldQuizRunner } from './world-quiz.mjs?v=20261227';
+import { WORLD_JOURNEYS } from './world-journeys-data.mjs?v=20261228';
+import { formatWorldYear, greatCircleKm } from './world-data-service.mjs?v=20261228';
+import { WorldQuizRunner } from './world-quiz.mjs?v=20261228';
 
 function el(tag, className = '', text = '') {
   const n = document.createElement(tag);
@@ -76,6 +76,7 @@ export class WorldGameplayController {
       spanZh: profile.spanZh,
       bio: profile.bio,
       quoteZh: profile.quoteZh || '',
+      quoteIsSummary: Boolean(profile.quoteIsSummary),
       primarySource: profile.primarySource || '',
       chinaPersonKey: profile.chinaPersonKey || null,
       stops: profile.stops,
@@ -217,7 +218,10 @@ export class WorldGameplayController {
     );
     if (st.quote) body.append(el('blockquote', 'wj-quote', st.quote));
     if (j.quoteZh && j.primarySource) {
-      body.append(el('div', 'w-cite-item', `原典铭记：“${j.quoteZh}” — ${j.primarySource}`));
+      const citeText = j.quoteIsSummary
+        ? `史料与实证提要：${j.quoteZh} — ${j.primarySource}`
+        : `原典铭记：“${j.quoteZh}” — ${j.primarySource}`;
+      body.append(el('div', 'w-cite-item', citeText));
     }
     card.append(body);
 

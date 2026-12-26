@@ -1,27 +1,81 @@
-// CC0 glTF dinosaur models for exact species matches only (Quaternius Animated Dinosaur Pack for
-// T. rex / Triceratops / Stegosaurus; Smithsonian NMNH Triceratops fossil scan). Models are loaded
-// lazily in the browser, cached per URL, cloned per use, normalised to the procedural mesh frame
-// (metres, head toward +X, hips near x=0, feet at y=0) and re-skinned with a matte object-space
-// procedural skin. Procedural meshes remain the synchronous fallback (Node tests, load errors).
+// Realistic CC-BY 4.0 & CC0 glTF dinosaur models and fossil skeletons (Sketchfab via Objaverse +
+// Smithsonian NMNH Open Access). Models load lazily in the browser, cache per URL, clone per use,
+// normalize to the procedural frame (metres, head toward +X, centred on plinth, feet at y = 0),
+// and preserve PBR textures while clamping metalness <= 0.05 and roughness >= 0.68 for a natural
+// museum-matte finish. Synchronous procedural meshes remain the Node test & fallback baseline.
 
-import { patchSkinShader, applyAmbientLift } from './world-dino-skin-shader.mjs?v=20261227';
+import { patchSkinShader, applyAmbientLift } from './world-dino-skin-shader.mjs?v=20261228';
 
-const QUATERNIUS_CREDIT = '模型：Quaternius CC0';
-const FOSSIL_CREDIT = '化石扫描：Smithsonian NMNH CC0（馆藏卧姿骨架，真实尺寸）';
-
-// species id -> assets. `up` is the source up axis ('y' default, 'z' for Z-up scans); `forward` is
-// the axis the head points to after the up-axis fix. `paint` overrides source materials by name
-// (e.g. keratin horns, plates) instead of the tint remap.
+// species id -> { flesh, fossil }. `up` is source up axis ('y' default, 'z' for Z-up scans);
+// `forward` or explicit `yaw` (radians around +Y) aligns the head toward +X.
 export const DINO_MODEL_ASSETS = Object.freeze({
   tyrannosaurus: {
-    flesh: { file: 'tyrannosaurus.glb', forward: '+z', credit: QUATERNIUS_CREDIT, hip: 'Hips', tint: 0x8a7152, belly: 0xd8c7a6 },
+    flesh: {
+      file: 'tyrannosaurus.glb',
+      forward: '+z',
+      textured: true,
+      sway: true,
+      credit: '模型：Arion Digital（CC BY 4.0 · Sketchfab）',
+    },
+    fossil: {
+      file: 'tyrannosaurus-fossil.glb',
+      yaw: 0.955,
+      textured: true,
+      credit: '化石骨架：Rigsters（CC BY 4.0 · Sketchfab）',
+    },
   },
   triceratops: {
-    flesh: { file: 'triceratops.glb', forward: '+z', credit: QUATERNIUS_CREDIT, hip: 'Hips', tint: 0x7f6d52, belly: 0xd6c8ad, paint: { Purple: 0x86755a, Brown: 0xb3a07e } },
-    fossil: { file: 'triceratops-fossil.glb', up: 'z', forward: '+z', credit: FOSSIL_CREDIT, draco: true, meters: true },
+    flesh: {
+      file: 'triceratops.glb',
+      forward: '+z',
+      textured: true,
+      sway: true,
+      credit: '模型：wojciechmiedziocha（CC BY 4.0 · Sketchfab）',
+    },
+    fossil: {
+      file: 'triceratops-fossil.glb',
+      up: 'z',
+      forward: '+z',
+      textured: true,
+      meters: true,
+      credit: '化石扫描：Smithsonian NMNH（CC0 · 馆藏卧姿骨架）',
+    },
   },
   stegosaurus: {
-    flesh: { file: 'stegosaurus.glb', forward: '+z', credit: QUATERNIUS_CREDIT, hip: 'Hips', tint: 0x87805d, belly: 0xd3c9a9, paint: { Brown: 0x9a7f62 } },
+    flesh: {
+      file: 'stegosaurus.glb',
+      forward: '+z',
+      textured: true,
+      sway: true,
+      credit: '模型：PAndras（CC BY 4.0 · Sketchfab）',
+    },
+    fossil: {
+      file: 'stegosaurus-fossil.glb',
+      forward: '-x',
+      textured: true,
+      credit: '化石骨架：Yanez Designs（CC BY 4.0 · Sketchfab）',
+    },
+  },
+  spinosaurus: {
+    flesh: {
+      file: 'spinosaurus.glb',
+      forward: '+z',
+      textured: true,
+      sway: true,
+      credit: '模型：Pedro B. Goulart（CC BY 4.0 · Sketchfab）',
+    },
+  },
+  brachiosaurus: {
+    flesh: {
+      file: 'brachiosaurus.glb',
+      forward: '+z',
+      textured: false,
+      sway: true,
+      tint: 0x6b705c,
+      belly: 0xded8c8,
+      paint: { Toes: 0x463f36, Teeth: 0xe6dcc6, Eyes: 0x201710 },
+      credit: '模型：Richard Reimer（CC BY 4.0 · Sketchfab）',
+    },
   },
 });
 
@@ -52,53 +106,27 @@ function getLoaders() {
       import('../vendor/three/addons/loaders/GLTFLoader.js'),
       import('../vendor/three/addons/loaders/DRACOLoader.js'),
       import('../vendor/three/addons/utils/SkeletonUtils.js'),
-      import('../vendor/three/addons/utils/BufferGeometryUtils.js'),
-    ]).then(([g, d, s, u]) => {
+    ]).then(([g, d, s]) => {
       const draco = new d.DRACOLoader();
       draco.setDecoderPath(new URL('../vendor/three/addons/libs/draco/gltf/', import.meta.url).href);
       draco.setDecoderConfig({ type: 'wasm' });
       const loader = new g.GLTFLoader();
       loader.setDRACOLoader(draco);
-      return { loader, cloneSkinned: s.clone, creased: u.toCreasedNormals };
+      return { loader, cloneSkinned: s.clone };
     });
   }
   return loaderPromise;
 }
 
-// Low-poly sources ship flat (faceted) normals; rebuild them creased so broad body planes shade
-// smoothly while teeth, claws and plate edges stay crisp. Done once per cached asset.
-function smoothFacets(scene, creased, angle) {
-  scene.traverse((obj) => {
-    if (!obj.isMesh || !obj.geometry?.attributes?.position) return;
-    try {
-      const g = obj.geometry.clone();
-      g.computeBoundingBox();
-      const size = g.boundingBox.getSize(g.boundingBox.min.clone());
-      const k = 2000 / Math.max(1e-6, size.x, size.y, size.z);
-      g.scale(k, k, k);
-      const out = creased(g, angle);
-      out.scale(1 / k, 1 / k, 1 / k);
-      obj.geometry = out;
-    } catch (err) {
-      // keep original normals
-    }
-  });
-}
-
-function loadGltf(url, smoothAngle) {
+function loadGltf(url) {
   if (!cache.has(url)) {
-    const p = getLoaders().then(async ({ loader, creased }) => {
-      const gltf = await loader.loadAsync(url);
-      if (smoothAngle) smoothFacets(gltf.scene, creased, smoothAngle);
-      return gltf;
-    });
+    const p = getLoaders().then(({ loader }) => loader.loadAsync(url));
     p.catch(() => cache.delete(url));
     cache.set(url, p);
   }
   return cache.get(url);
 }
 
-// Rotation about +Y that turns the model's forward axis into +X.
 function yawFor(forward) {
   switch (forward) {
     case '+z': return Math.PI * 0.5;
@@ -108,47 +136,75 @@ function yawFor(forward) {
   }
 }
 
-function softenColor(THREE, color, tintHex) {
-  const c = color.clone();
-  const hsl = { h: 0, s: 0, l: 0 };
-  c.getHSL(hsl);
-  if (tintHex !== undefined && hsl.l > 0.035) {
-    const t = new THREE.Color(tintHex);
-    const th = { h: 0, s: 0, l: 0 };
-    t.getHSL(th);
-    // keep the model's relative light/dark pattern, but in a restrained museum palette
-    const k = Math.min(1, Math.max(0, (hsl.l - 0.03) / 0.3));
-    const rel = 0.82 + 0.55 * k * k * (3 - 2 * k);
-    c.setHSL(th.h, th.s * 0.85, Math.min(0.6, th.l * rel));
-    return c;
-  }
-  c.setHSL(hsl.h, hsl.s * 0.8, Math.min(0.9, hsl.l * 1.12 + 0.01));
-  return c;
+function clampMatteShader(mat) {
+  const prev = mat.onBeforeCompile;
+  const prevKey = mat.customProgramCacheKey?.call(mat) || 'std';
+  mat.onBeforeCompile = (shader, renderer) => {
+    if (typeof prev === 'function') prev.call(mat, shader, renderer);
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <metalnessmap_fragment>',
+      '#include <metalnessmap_fragment>\nroughnessFactor = max(roughnessFactor, 0.68);\nmetalnessFactor = min(metalnessFactor, 0.05);',
+    );
+  };
+  mat.customProgramCacheKey = () => `${prevKey}-matte-pbr`;
 }
 
-function reskinQuaternius(THREE, model, asset, lengthUnits, lift) {
-  const cell = lengthUnits / 150;
-  const mottle = lengthUnits / 8;
-  const bellyColor = new THREE.Color(asset.belly ?? 0xd6c8ad);
+// Preserves artist PBR textures (map, normalMap, roughnessMap, aoMap) while clamping metalness
+// <= 0.05 and roughness >= 0.68 so skin and bone look organic and museum-matte, never plastic.
+function prepareTexturedModel(model, fossil) {
+  model.traverse((obj) => {
+    if (!obj.isMesh || !obj.material) return;
+    const list = Array.isArray(obj.material) ? obj.material : [obj.material];
+    const cloned = list.map((src) => {
+      const m = src.clone();
+      const name = m.name || '';
+      const isCornea = /transparent/i.test(name) && /eye/i.test(name);
+      const isEye = /eye/i.test(name);
+      if (isCornea) {
+        m.roughness = 0.22;
+        m.metalness = 0;
+        m.depthWrite = false;
+      } else if (isEye && !fossil) {
+        m.roughness = 0.34;
+        m.metalness = 0;
+      } else {
+        m.metalness = Math.min(Number.isFinite(m.metalness) ? m.metalness : 0, 0.05);
+        m.roughness = Math.max(Number.isFinite(m.roughness) ? m.roughness : 0.82, fossil ? 0.84 : 0.74);
+        clampMatteShader(m);
+      }
+      m.needsUpdate = true;
+      return m;
+    });
+    obj.material = Array.isArray(obj.material) ? cloned : cloned[0];
+    obj.castShadow = true;
+    obj.receiveShadow = fossil;
+    obj.frustumCulled = false;
+  });
+}
+
+function reskinUntexturedSculpt(THREE, model, asset, lengthUnits, lift) {
+  const cell = lengthUnits / 170;
+  const mottle = lengthUnits / 8.5;
+  const bellyColor = new THREE.Color(asset.belly ?? 0xd8d0be);
+  const baseColor = new THREE.Color(asset.tint ?? 0x6b705c);
   model.traverse((obj) => {
     if (!obj.isMesh) return;
-    const src = obj.material;
-    const base = src?.color ? src.color : new THREE.Color(0x808080);
-    const lum = base.r * 0.2126 + base.g * 0.7152 + base.b * 0.0722;
-    const isEye = lum < 0.004;
-    const paint = asset.paint?.[src?.name];
+    const srcName = obj.material?.name || '';
+    const painted = asset.paint?.[srcName];
+    const isEye = /eye/i.test(srcName);
+    const isKeratin = Boolean(painted) && !isEye;
     const mat = new THREE.MeshStandardMaterial({
-      color: paint ? new THREE.Color(paint) : softenColor(THREE, base, isEye ? undefined : asset.tint),
-      roughness: isEye ? 0.35 : 0.88,
+      color: painted ? new THREE.Color(painted) : baseColor.clone(),
+      roughness: isEye ? 0.3 : isKeratin ? 0.68 : 0.86,
       metalness: 0,
     });
-    mat.name = `${src?.name || 'skin'}-matte`;
-    if (!isEye) {
+    mat.name = `${srcName || 'sculpt'}-matte`;
+    if (!isEye && !isKeratin) {
       patchSkinShader(THREE, mat, {
         cell,
         mottle,
-        bump: 0.3,
-        belly: lum > 0.05 ? 0.75 : 0.35,
+        bump: 0.36,
+        belly: 0.78,
         bellyColor,
         bind: obj.matrixWorld,
         lift,
@@ -161,37 +217,28 @@ function reskinQuaternius(THREE, model, asset, lengthUnits, lift) {
   });
 }
 
-function prepareFossil(model) {
-  model.traverse((obj) => {
-    if (!obj.isMesh) return;
-    const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-    for (const m of mats) {
-      m.roughness = 0.9;
-      m.metalness = 0;
-      if (m.metalnessMap) m.metalnessMap = null;
-      m.needsUpdate = true;
-    }
-    obj.castShadow = true;
-    obj.receiveShadow = true;
+function hasSkinnedDescendant(scene) {
+  let found = false;
+  scene.traverse((o) => {
+    if (o.isSkinnedMesh) found = true;
   });
+  return found;
 }
 
-// Returns Promise<THREE.Group> normalised to the procedural frame. opts: { fossil, lift }
 export async function loadDinoModel(THREE, dino, opts = {}) {
   const fossil = Boolean(opts.fossil);
   const asset = assetFor(dino, fossil);
   if (!asset) throw new Error(`no model for ${dino?.id}`);
   const url = new URL(`../assets/dinos/${asset.file}`, import.meta.url).href;
-  const [gltf, { cloneSkinned }] = await Promise.all([loadGltf(url, fossil ? 0 : 1.15), getLoaders()]);
-  const model = fossil ? gltf.scene.clone(true) : cloneSkinned(gltf.scene);
+  const [gltf, { cloneSkinned }] = await Promise.all([loadGltf(url), getLoaders()]);
+  const model = hasSkinnedDescendant(gltf.scene) ? cloneSkinned(gltf.scene) : gltf.scene.clone(true);
   model.updateMatrixWorld(true);
 
-  const yaw = yawFor(asset.forward);
+  const baseYaw = Number.isFinite(asset.yaw) ? asset.yaw : yawFor(asset.forward);
   const pivot = new THREE.Group();
   pivot.name = 'dino-model-pivot';
-  pivot.rotation.y = yaw;
+  pivot.rotation.y = baseYaw;
   if (asset.up === 'z') {
-    // Z-up source (scan): rotate so +Z becomes +Y; the -Y axis then points along +Z.
     const orient = new THREE.Group();
     orient.rotation.x = -Math.PI * 0.5;
     orient.add(model);
@@ -200,11 +247,14 @@ export async function loadDinoModel(THREE, dino, opts = {}) {
     pivot.add(model);
   }
   pivot.updateMatrixWorld(true);
+
   const box = new THREE.Box3().setFromObject(pivot, true);
   const lengthUnits = Math.max(1e-6, box.max.x - box.min.x);
+  const heightUnits = Math.max(1e-6, box.max.y - box.min.y);
   const L = Math.max(1.0, Number(dino?.lengthM) || 8.0);
-  // scans are in metres and curled into their museum pose: keep true size instead of stretching
-  const s = asset.meters ? 1 : L / lengthUnits;
+  const H = Number(dino?.heightM) || 0;
+  const sLen = L / lengthUnits;
+  const s = asset.meters ? 1 : !fossil && H > 0 && sLen * heightUnits > H * 1.18 ? (H * 1.02) / heightUnits : sLen;
 
   let hipX = (box.min.x + box.max.x) * 0.5;
   const hipBone = asset.hip ? model.getObjectByName(asset.hip) : null;
@@ -212,8 +262,8 @@ export async function loadDinoModel(THREE, dino, opts = {}) {
   const midZ = (box.min.z + box.max.z) * 0.5;
 
   const lift = opts.lift ?? { value: 0 };
-  if (fossil) prepareFossil(model);
-  else reskinQuaternius(THREE, model, asset, lengthUnits, lift);
+  if (asset.textured !== false) prepareTexturedModel(model, fossil);
+  else reskinUntexturedSculpt(THREE, model, asset, lengthUnits, lift);
 
   const root = new THREE.Group();
   root.name = `dino-model-${dino.id}${fossil ? '-fossil' : ''}`;
@@ -223,19 +273,28 @@ export async function loadDinoModel(THREE, dino, opts = {}) {
   applyAmbientLift(root, lift.value, lift);
 
   let mixer = null;
-  const clip = gltf.animations.find((a) => /Idle$/.test(a.name));
+  const clip = gltf.animations.find((a) => /idle/i.test(a.name)) || gltf.animations[0] || null;
   if (clip && !fossil) {
     mixer = new THREE.AnimationMixer(model);
     mixer.clipAction(clip).play();
   }
   let last = null;
+  const gentleSway = Boolean(!mixer && !fossil && asset.sway);
   root.userData.animateIdle = (t) => {
-    if (!mixer) return;
     const now = Number(t) || 0;
-    const dt = last === null ? 0 : now - last;
-    last = now;
-    if (dt < 0 || dt > 1) mixer.setTime(now);
-    else mixer.update(dt);
+    if (mixer) {
+      const dt = last === null ? 0 : now - last;
+      last = now;
+      if (dt < 0 || dt > 1) mixer.setTime(now);
+      else mixer.update(dt);
+    } else if (gentleSway) {
+      const breath = Math.sin(now * 1.45);
+      const sy = s * (1 + 0.0045 * breath);
+      const sz = s * (1 + 0.0035 * breath);
+      pivot.scale.set(s, sy, sz);
+      pivot.position.y = -box.min.y * sy;
+      pivot.rotation.y = baseYaw + Math.sin(now * 0.72) * 0.008;
+    }
   };
   root.userData.animateIdle(0);
   root.userData.isModel = true;
@@ -254,9 +313,6 @@ function disposeParts(obj) {
   });
 }
 
-// Replaces the procedural (or previously swapped) parts of a buildDinosaurMesh() root with the
-// loaded model, in place, so callers keep their transforms/picking/animation hooks.
-// Resolves to the model group, or null when no model exists / the root went stale / loading failed.
 export async function swapInDinoModel(THREE, root, dino, opts = {}) {
   if (typeof window === 'undefined' || !root || !hasDinoModel(dino, opts)) return null;
   const token = {};

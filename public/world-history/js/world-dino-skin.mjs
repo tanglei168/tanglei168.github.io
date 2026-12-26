@@ -1,7 +1,7 @@
 // Naturalistic museum skin painting for procedural dinosaurs: countershading (dark dorsum, pale belly),
 // restrained transverse stripes, value-noise mottling, darker distal limbs, and optional ringed tail.
 
-import { smoothstep } from './world-dino-geo-loft.mjs?v=20261227';
+import { smoothstep } from './world-dino-geo-loft.mjs?v=20261228';
 
 function hash3(x, y, z) {
   let h = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(z | 0, 1442695041);

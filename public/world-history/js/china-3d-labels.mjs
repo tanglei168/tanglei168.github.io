@@ -1,6 +1,6 @@
 // Canvas 2D geometry tracing and collision-free label rendering helpers for China 3D Terrain Sandbox.
 
-import { STAGE_RECT, geoToStage } from './china-3d-dem.mjs?v=20261227';
+import { STAGE_RECT, geoToStage } from './china-3d-dem.mjs?v=20261228';
 
 export const TEX_W = 2320;
 export const TEX_H = 1560;

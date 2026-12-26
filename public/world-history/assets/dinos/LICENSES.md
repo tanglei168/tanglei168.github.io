@@ -1,26 +1,16 @@
-# Dinosaur 3D model licenses (all CC0 1.0 / public domain)
+# Dinosaur 3D Model Licenses (CC BY 4.0 & CC0 1.0)
 
-Every file in this folder is in the public domain under the Creative Commons CC0 1.0 Universal
-Public Domain Dedication (https://creativecommons.org/publicdomain/zero/1.0/). Attribution is not
-required; it is given anyway in the turntable credit line as a courtesy.
+Every 3D `.glb` asset in `web/assets/dinos/` is licensed under either Creative Commons Attribution 4.0 International (**CC BY 4.0**, https://creativecommons.org/licenses/by/4.0/) or Creative Commons Zero 1.0 Universal Public Domain Dedication (**CC0 1.0**, https://creativecommons.org/publicdomain/zero/1.0/).
 
-Models are used only for exact species matches (no stand-ins). All other species in the atlas use
-the procedural sculpture in `web/js/world-dino-*.mjs`.
+Attribution is displayed directly on the 3D museum turntable (`web/js/world-dino-turntable.mjs`) and documented in machine-readable form in `web/assets/dinos/sources.json`. Models are used only for exact species matches; all remaining species in the atlas use our synchronous scientific procedural sculptures (`web/js/world-dino-*.mjs`).
 
-| File | Species | Source | License evidence |
-|---|---|---|---|
-| `tyrannosaurus.glb` | Tyrannosaurus rex | Quaternius, "Animated Dinosaur Pack" (`Trex.glb`) | quaternius.com/packs/animateddinosaurs.html shows "License CC0" and links to creativecommons.org/publicdomain/zero/1.0/. The GLB comes from the GitHub mirror trebeljahr/quaternius-showcase `public/glb/dinosaurs_pack/`, whose LICENSES.md lists `dinosaurs_pack` / Animated Dinosaur Pack / CC0-1.0. The Hugging Face dataset codepawl/quaternius-glb (cc0-1.0) mirrors the same files. |
-| `triceratops.glb` | Triceratops horridus (life reconstruction) | Quaternius, "Animated Dinosaur Pack" (`Triceratops.glb`) | Same as above |
-| `stegosaurus.glb` | Stegosaurus | Quaternius, "Animated Dinosaur Pack" (`Stegosaurus.glb`) | Same as above |
-| `triceratops-fossil.glb` | Triceratops horridus Marsh, 1889 (fossil skeleton "Hatcher", NMNH) | Smithsonian 3D Digitization, National Museum of Natural History, Department of Paleobiology. Web derivative `triceratops-150k-1024-low.glb`, Draco-compressed | Smithsonian Open Access record `nmnhpaleobiology_3572783` has metadata usage `{"access":"CC0"}`. Its 3D media is 3d_voyager `3d_package:d8c623be-4ebc-11ea-b77f-2e728ce88125`, also usage `{"access":"CC0"}`. See https://3d.si.edu and https://www.si.edu/openaccess |
-
-Source URLs:
-- https://quaternius.com/packs/animateddinosaurs.html
-- https://github.com/trebeljahr/quaternius-showcase (path `public/glb/dinosaurs_pack/`, LICENSES.md)
-- https://huggingface.co/datasets/codepawl/quaternius-glb
-- https://www.si.edu/openaccess (record `nmnhpaleobiology_3572783`)
-- https://3d.si.edu (3D package `d8c623be-4ebc-11ea-b77f-2e728ce88125`)
-
-Changes made by this project: Quaternius materials are replaced at runtime with a matte procedural
-skin shader (no file changes). The fossil scan is shown as is, with a higher material roughness.
-The GLB files are unmodified copies.
+| File | Species & Mode | Title & Author | Source URL | License | Modifications Made |
+|---|---|---|---|---|---|
+| `tyrannosaurus.glb` | *Tyrannosaurus rex* (life reconstruction) | **"Tyrannosaurus Rex"** by **Arion Digital** | https://sketchfab.com/3d-models/a3384b114989470fb60f0500aeaae903 | CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) | Converted `KHR_materials_pbrSpecularGlossiness` to standard glTF 2.0 `pbrMetallicRoughness`, made claw material opaque, simplified 85k -> 62k triangles, Draco-compressed geometry, WebP texture compression (<= 1024px), runtime matte roughness clamp (`>= 0.68`). |
+| `tyrannosaurus-fossil.glb` | *Tyrannosaurus rex* (fossil skeleton) | **"Tyrannosaurus Rex skeleton"** by **Rigsters** | https://sketchfab.com/3d-models/77e21c4e5d65468bbe11780ae0557b95 | CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) | Simplified 250k -> 90k triangles (`meshoptimizer`), Draco-compressed geometry, WebP texture compression (<= 1024px), runtime yaw alignment to `+X` and matte roughness clamp. |
+| `triceratops.glb` | *Triceratops horridus* (life reconstruction) | **"Triceratops dinosaur"** by **wojciechmiedziocha** | https://sketchfab.com/3d-models/87527079bad44917ab1b98a456b46c7e | CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) | Draco-compressed geometry, WebP PBR texture compression (<= 1024px), runtime matte roughness clamp (`>= 0.68`). |
+| `triceratops-fossil.glb` | *Triceratops horridus* Marsh, 1889 ("Hatcher" skeleton scan) | **Smithsonian 3D Digitization**, National Museum of Natural History (Dept. of Paleobiology) | https://3d.si.edu / https://www.si.edu/openaccess (`nmnhpaleobiology_3572783`, package `d8c623be-4ebc-11ea-b77f-2e728ce88125`) | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | Unmodified Smithsonian Draco-compressed web derivative (`triceratops-150k-1024-low.glb`), rendered with matte fossil roughness. |
+| `stegosaurus.glb` | *Stegosaurus stenops* (life reconstruction) | **"Stegosaurus"** by **PAndras** | https://sketchfab.com/3d-models/b2545ed6031e49939b823b1c8435989e | CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) | Simplified 50k -> 40k triangles, Draco-compressed geometry, WebP PBR texture compression (<= 1024px), runtime matte roughness clamp (`>= 0.68`). |
+| `stegosaurus-fossil.glb` | *Stegosaurus* (fossil skeleton) | **"Simple Stegosaurus Skeleton"** by **Yanez Designs** | https://sketchfab.com/3d-models/795e5ee9eb8845259ac6a04a63c7e23f | CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) | Draco-compressed geometry, WebP texture compression (<= 1024px), runtime `-X -> +X` yaw alignment and matte bone roughness clamp. |
+| `spinosaurus.glb` | *Spinosaurus aegyptiacus* (post-2020 paddle-tail life reconstruction) | **"Spinosaurus"** by **Pedro B. Goulart** | https://sketchfab.com/3d-models/2a325726dd7b4a7c888277f262fd09bc | CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) | Simplified 70k -> 43k triangles preserving bind-pose armature, WebP PBR texture compression (<= 1024px), runtime matte roughness clamp (`>= 0.68`). |
+| `brachiosaurus.glb` | *Brachiosaurus altithorax* (life reconstruction) | **"Brachiosaurus V1"** by **Richard Reimer** | https://sketchfab.com/3d-models/3e6df1cb11f243cc926ee049de5feb2c | CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) | Removed auxiliary off-axis scale prop meshes (`material_0`, `glass`), simplified 791k -> 67k triangles, Draco-compressed geometry, runtime matte countershaded procedural skin & keratin/ivory material shader. |
