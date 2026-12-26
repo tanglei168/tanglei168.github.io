@@ -1,5 +1,5 @@
 {
-  "last_updated": "2026-12-26T15:30:23.280807+08:00",
+  "last_updated": "2026-12-27T00:31:16.479531+08:00",
   "cn": [
     {
       "ticker": "9988.HK",
@@ -16,7 +16,7 @@
       "week52_low": 79.5,
       "from_high_pct": -51.98,
       "currency": "HKD",
-      "fetched_at": "2026-12-26T15:30:23.822629+08:00",
+      "fetched_at": "2026-12-27T00:31:17.036595+08:00",
       "status": "ok"
     },
     {
@@ -34,7 +34,7 @@
       "week52_low": 41.06,
       "from_high_pct": -52.65,
       "currency": "HKD",
-      "fetched_at": "2026-12-26T15:30:24.101170+08:00",
+      "fetched_at": "2026-12-27T00:31:17.376594+08:00",
       "status": "ok"
     },
     {
@@ -52,7 +52,7 @@
       "week52_low": 66.11,
       "from_high_pct": -31.95,
       "currency": "CNY",
-      "fetched_at": "2026-12-26T15:30:24.391593+08:00",
+      "fetched_at": "2026-12-27T00:31:17.816444+08:00",
       "status": "ok"
     },
     {
@@ -70,7 +70,7 @@
       "week52_low": 422.25,
       "from_high_pct": -49.06,
       "currency": "CNY",
-      "fetched_at": "2026-12-26T15:30:24.685630+08:00",
+      "fetched_at": "2026-12-27T00:31:18.175856+08:00",
       "status": "ok"
     },
     {
@@ -88,7 +88,7 @@
       "week52_low": 117.72,
       "from_high_pct": -59.25,
       "currency": "CNY",
-      "fetched_at": "2026-12-26T15:30:24.976245+08:00",
+      "fetched_at": "2026-12-27T00:31:18.455515+08:00",
       "status": "ok"
     },
     {
@@ -106,7 +106,7 @@
       "week52_low": 35.89,
       "from_high_pct": -55.37,
       "currency": "CNY",
-      "fetched_at": "2026-12-26T15:30:25.272882+08:00",
+      "fetched_at": "2026-12-27T00:31:18.813841+08:00",
       "status": "ok"
     },
     {
@@ -124,7 +124,7 @@
       "week52_low": 361.74,
       "from_high_pct": -74.47,
       "currency": "CNY",
-      "fetched_at": "2026-12-26T15:30:25.601285+08:00",
+      "fetched_at": "2026-12-27T00:31:19.169316+08:00",
       "status": "ok"
     },
     {
@@ -142,7 +142,7 @@
       "week52_low": 36.51,
       "from_high_pct": -57.45,
       "currency": "CNY",
-      "fetched_at": "2026-12-26T15:30:25.912549+08:00",
+      "fetched_at": "2026-12-27T00:31:19.688272+08:00",
       "status": "ok"
     },
     {
@@ -160,7 +160,7 @@
       "week52_low": 333.0,
       "from_high_pct": -43.85,
       "currency": "HKD",
-      "fetched_at": "2026-12-26T15:30:26.217537+08:00",
+      "fetched_at": "2026-12-27T00:31:20.073342+08:00",
       "status": "ok"
     },
     {
@@ -178,7 +178,7 @@
       "week52_low": 153.33,
       "from_high_pct": -54.2,
       "currency": "CNY",
-      "fetched_at": "2026-12-26T15:30:26.521583+08:00",
+      "fetched_at": "2026-12-27T00:31:20.481629+08:00",
       "status": "ok"
     },
     {
@@ -196,7 +196,7 @@
       "week52_low": 649.66,
       "from_high_pct": -47.28,
       "currency": "CNY",
-      "fetched_at": "2026-12-26T15:30:26.794261+08:00",
+      "fetched_at": "2026-12-27T00:31:20.801915+08:00",
       "status": "ok"
     },
     {
@@ -214,7 +214,7 @@
       "week52_low": 18.54,
       "from_high_pct": -47.57,
       "currency": "CNY",
-      "fetched_at": "2026-12-26T15:30:27.086270+08:00",
+      "fetched_at": "2026-12-27T00:31:21.153284+08:00",
       "status": "ok"
     }
   ],
@@ -234,7 +234,7 @@
       "week52_low": 118.25,
       "from_high_pct": -41.72,
       "currency": "USD",
-      "fetched_at": "2026-12-26T15:30:27.377887+08:00",
+      "fetched_at": "2026-12-27T00:31:21.519350+08:00",
       "status": "ok"
     },
     {
@@ -252,7 +252,7 @@
       "week52_low": 259.0,
       "from_high_pct": -28.32,
       "currency": "USD",
-      "fetched_at": "2026-12-26T15:30:27.676579+08:00",
+      "fetched_at": "2026-12-27T00:31:21.819670+08:00",
       "status": "ok"
     },
     {
@@ -270,7 +270,7 @@
       "week52_low": 349.2,
       "from_high_pct": -16.55,
       "currency": "USD",
-      "fetched_at": "2026-12-26T15:30:27.982105+08:00",
+      "fetched_at": "2026-12-27T00:31:22.188633+08:00",
       "status": "ok"
     },
     {
@@ -285,10 +285,10 @@
       "pe_forward": 14.860916,
       "market_cap": 1805463060480,
       "week52_high": 487.47,
-      "week52_low": 298.52,
+      "week52_low": 298.65,
       "from_high_pct": -28.59,
       "currency": "USD",
-      "fetched_at": "2026-12-26T15:30:28.282512+08:00",
+      "fetched_at": "2026-12-27T00:31:22.505787+08:00",
       "status": "ok"
     },
     {
@@ -306,7 +306,7 @@
       "week52_low": 520.26,
       "from_high_pct": -5.51,
       "currency": "USD",
-      "fetched_at": "2026-12-26T15:30:28.561683+08:00",
+      "fetched_at": "2026-12-27T00:31:22.792828+08:00",
       "status": "ok"
     },
     {
@@ -324,7 +324,7 @@
       "week52_low": 278.0,
       "from_high_pct": -19.52,
       "currency": "USD",
-      "fetched_at": "2026-12-26T15:30:28.852939+08:00",
+      "fetched_at": "2026-12-27T00:31:23.173929+08:00",
       "status": "ok"
     },
     {
@@ -342,7 +342,7 @@
       "week52_low": 188.22,
       "from_high_pct": -26.94,
       "currency": "USD",
-      "fetched_at": "2026-12-26T15:30:29.151801+08:00",
+      "fetched_at": "2026-12-27T00:31:23.493072+08:00",
       "status": "ok"
     }
   ]
