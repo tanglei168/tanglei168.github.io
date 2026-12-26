@@ -32,7 +32,11 @@ public/jiangshan-map/
 
 
 # Generated pinned vendor bundles for world-history
-public/world-history/vendor/
+public/world-history/vendor/*
+!public/world-history/vendor/three/
+public/world-history/vendor/three/*
+# Self-hosted three r170 addons (GLTFLoader/DRACOLoader, MIT) for CC0 dinosaur models
+!public/world-history/vendor/three/addons/
 public/world-history/assets/terrain_relief.webp
 public/world-history/DATA-LICENSE.txt
 public/world-history/DATA-README.md
