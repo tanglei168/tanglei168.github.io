@@ -4,7 +4,7 @@
 // and preserve PBR textures while clamping metalness <= 0.05 and roughness >= 0.68 for a natural
 // museum-matte finish. Synchronous procedural meshes remain the Node test & fallback baseline.
 
-import { patchSkinShader, applyAmbientLift } from './world-dino-skin-shader.mjs?v=20261228';
+import { patchSkinShader, applyAmbientLift } from './world-dino-skin-shader.mjs?v=20261229';
 
 // species id -> { flesh, fossil }. `up` is source up axis ('y' default, 'z' for Z-up scans);
 // `forward` or explicit `yaw` (radians around +Y) aligns the head toward +X.
@@ -336,5 +336,39 @@ export async function swapInDinoModel(THREE, root, dino, opts = {}) {
   root.userData.animateIdle = model.userData.animateIdle;
   root.userData.modelCredit = model.userData.credit;
   root.userData.fossil = model.userData.fossil;
+  return model;
+}
+
+export async function swapInHumanScaleModel(THREE, humanGroup) {
+  if (typeof window === 'undefined' || !humanGroup) return null;
+  const url = new URL('../assets/dinos/human-170m.glb', import.meta.url).href;
+  let gltf;
+  try {
+    gltf = await loadGltf(url);
+  } catch (err) {
+    return null;
+  }
+  const model = gltf.scene.clone(true);
+  model.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(model, true);
+  const h = Math.max(1e-6, box.max.y - box.min.y);
+  const s = 1.7 / h;
+  const cx = (box.min.x + box.max.x) * 0.5;
+  const cz = (box.min.z + box.max.z) * 0.5;
+  model.scale.setScalar(s);
+  model.position.set(-cx * s, -box.min.y * s, -cz * s);
+  model.traverse((obj) => {
+    if (!obj.isMesh) return;
+    obj.castShadow = true;
+    obj.receiveShadow = true;
+  });
+  while (humanGroup.children.length > 0) {
+    const old = humanGroup.children[0];
+    humanGroup.remove(old);
+    disposeParts(old);
+  }
+  humanGroup.add(model);
+  humanGroup.userData.heightM = 1.7;
+  humanGroup.userData.isHumanGlb = true;
   return model;
 }

@@ -4,8 +4,8 @@
 
 import * as THREE from '../vendor/three/three.module.min.js';
 import { OrbitControls } from '../vendor/three/orbit-controls.js';
-import { buildDinosaurMesh, buildHumanScaleMesh } from './world-dino-meshes.mjs?v=20261228';
-import { hasDinoModel, hasDinoFossil, swapInDinoModel } from './world-dino-gltf.mjs?v=20261228';
+import { buildDinosaurMesh, buildHumanScaleMesh } from './world-dino-meshes.mjs?v=20261229';
+import { hasDinoModel, hasDinoFossil, swapInDinoModel, swapInHumanScaleModel } from './world-dino-gltf.mjs?v=20261229';
 import {
   gradientTexture,
   blobTexture,
@@ -13,7 +13,7 @@ import {
   rebuildPedestal,
   sampleSpecimenProfile,
   DinoHotspotController,
-} from './world-dino-stage-ui.mjs?v=20261228';
+} from './world-dino-stage-ui.mjs?v=20261229';
 
 export class DinoTurntableInspector {
   constructor() {
@@ -161,6 +161,11 @@ export class DinoTurntableInspector {
     this.blobTex = blobTexture(THREE);
     this.humanGroup = buildHumanScaleMesh(THREE);
     this.scene.add(this.humanGroup);
+    swapInHumanScaleModel(THREE, this.humanGroup)
+      .then((m) => {
+        if (m && this.currentDino) this._layoutSpecimen(true);
+      })
+      .catch(() => {});
   }
 
   _rebuildPedestal(radiusM, footprint) {
