@@ -3,12 +3,12 @@
 // - 90-Polity Academic Dossier Card (capital chain, institutions, narrative, primary quote & monographs)
 // - Tier-2 Person Profile & Tier-3 Contemporaneous East-West Dual Comparison Cards
 
-import { WORLD_DINOSAURS } from './world-dino-catalog.mjs?v=20261229';
-import { DinoTurntableInspector } from './world-dino-turntable.mjs?v=20261229';
-import { evidenceTags } from './world-dino-teaching.mjs?v=20261229';
-import { getAcademicPolityProfile } from './world-eras-data.mjs?v=20261229';
-import { translatePolityName } from './world-polity-names.mjs?v=20261229';
-import { formatWorldYear } from './world-data-service.mjs?v=20261229';
+import { WORLD_DINOSAURS } from './world-dino-catalog.mjs?v=20261230';
+import { DinoTurntableInspector } from './world-dino-turntable.mjs?v=20261230';
+import { evidenceTags } from './world-dino-teaching.mjs?v=20261230';
+import { getAcademicPolityProfile } from './world-eras-data.mjs?v=20261230';
+import { translatePolityName } from './world-polity-names.mjs?v=20261230';
+import { formatWorldYear } from './world-data-service.mjs?v=20261230';
 
 function el(tag, className = '', text = '') {
   const n = document.createElement(tag);

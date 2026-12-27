@@ -1,83 +1,12 @@
-// Realistic CC-BY 4.0 & CC0 glTF dinosaur models and fossil skeletons (Sketchfab via Objaverse +
-// Smithsonian NMNH Open Access). Models load lazily in the browser, cache per URL, clone per use,
-// normalize to the procedural frame (metres, head toward +X, centred on plinth, feet at y = 0),
-// and preserve PBR textures while clamping metalness <= 0.05 and roughness >= 0.68 for a natural
-// museum-matte finish. Synchronous procedural meshes remain the Node test & fallback baseline.
+// Realistic CC-BY 4.0 & CC0 glTF dinosaur models and fossil skeletons (IVPP PBR reconstructions,
+// Sketchfab via Objaverse, and Smithsonian NMNH Open Access). Models load lazily in the browser,
+// cache per URL, clone per use, normalize to the procedural frame (metres, head toward +X, feet at
+// y = 0), preserve PBR maps, keep eye/cornea materials wet-glossy, and clamp skin/bone matte.
 
-import { patchSkinShader, applyAmbientLift } from './world-dino-skin-shader.mjs?v=20261229';
+import { patchSkinShader, applyAmbientLift } from './world-dino-skin-shader.mjs?v=20261230';
+import { DINO_MODEL_ASSETS } from './world-dino-assets.mjs?v=20261230';
 
-// species id -> { flesh, fossil }. `up` is source up axis ('y' default, 'z' for Z-up scans);
-// `forward` or explicit `yaw` (radians around +Y) aligns the head toward +X.
-export const DINO_MODEL_ASSETS = Object.freeze({
-  tyrannosaurus: {
-    flesh: {
-      file: 'tyrannosaurus.glb',
-      forward: '+z',
-      textured: true,
-      sway: true,
-      credit: '模型：Arion Digital（CC BY 4.0 · Sketchfab）',
-    },
-    fossil: {
-      file: 'tyrannosaurus-fossil.glb',
-      yaw: 0.955,
-      textured: true,
-      credit: '化石骨架：Rigsters（CC BY 4.0 · Sketchfab）',
-    },
-  },
-  triceratops: {
-    flesh: {
-      file: 'triceratops.glb',
-      forward: '+z',
-      textured: true,
-      sway: true,
-      credit: '模型：wojciechmiedziocha（CC BY 4.0 · Sketchfab）',
-    },
-    fossil: {
-      file: 'triceratops-fossil.glb',
-      up: 'z',
-      forward: '+z',
-      textured: true,
-      meters: true,
-      credit: '化石扫描：Smithsonian NMNH（CC0 · 馆藏卧姿骨架）',
-    },
-  },
-  stegosaurus: {
-    flesh: {
-      file: 'stegosaurus.glb',
-      forward: '+z',
-      textured: true,
-      sway: true,
-      credit: '模型：PAndras（CC BY 4.0 · Sketchfab）',
-    },
-    fossil: {
-      file: 'stegosaurus-fossil.glb',
-      forward: '-x',
-      textured: true,
-      credit: '化石骨架：Yanez Designs（CC BY 4.0 · Sketchfab）',
-    },
-  },
-  spinosaurus: {
-    flesh: {
-      file: 'spinosaurus.glb',
-      forward: '+z',
-      textured: true,
-      sway: true,
-      credit: '模型：Pedro B. Goulart（CC BY 4.0 · Sketchfab）',
-    },
-  },
-  brachiosaurus: {
-    flesh: {
-      file: 'brachiosaurus.glb',
-      forward: '+z',
-      textured: false,
-      sway: true,
-      tint: 0x6b705c,
-      belly: 0xded8c8,
-      paint: { Toes: 0x463f36, Teeth: 0xe6dcc6, Eyes: 0x201710 },
-      credit: '模型：Richard Reimer（CC BY 4.0 · Sketchfab）',
-    },
-  },
-});
+export { DINO_MODEL_ASSETS };
 
 const cache = new Map();
 let loaderPromise = null;
@@ -149,8 +78,9 @@ function clampMatteShader(mat) {
   mat.customProgramCacheKey = () => `${prevKey}-matte-pbr`;
 }
 
-// Preserves artist PBR textures (map, normalMap, roughnessMap, aoMap) while clamping metalness
-// <= 0.05 and roughness >= 0.68 so skin and bone look organic and museum-matte, never plastic.
+// Preserves PBR textures (map, normalMap, roughnessMap, aoMap). Eye/cornea materials stay glossy
+// (roughness <= 0.15) for wet catchlights; teeth/keratin keep semi-matte horn/enamel sheen; skin &
+// bone clamp roughness >= 0.68 and metalness <= 0.05 so models never look like plastic.
 function prepareTexturedModel(model, fossil) {
   model.traverse((obj) => {
     if (!obj.isMesh || !obj.material) return;
@@ -158,18 +88,22 @@ function prepareTexturedModel(model, fossil) {
     const cloned = list.map((src) => {
       const m = src.clone();
       const name = m.name || '';
-      const isCornea = /transparent/i.test(name) && /eye/i.test(name);
-      const isEye = /eye/i.test(name);
-      if (isCornea) {
-        m.roughness = 0.22;
+      const isCornea = /cornea/i.test(name) || (/transparent/i.test(name) && /eye/i.test(name));
+      const isEye = /eye|cornea/i.test(name);
+      const isHardEnamel = !fossil && /tooth|teeth|keratin/i.test(name);
+      if (isCornea && !fossil) {
+        m.roughness = Math.min(Number.isFinite(m.roughness) ? m.roughness : 0.08, 0.12);
         m.metalness = 0;
         m.depthWrite = false;
       } else if (isEye && !fossil) {
-        m.roughness = 0.34;
+        m.roughness = Math.min(Number.isFinite(m.roughness) ? m.roughness : 0.14, 0.15);
+        m.metalness = 0;
+      } else if (isHardEnamel) {
+        m.roughness = Math.max(Number.isFinite(m.roughness) ? m.roughness : 0.45, 0.36);
         m.metalness = 0;
       } else {
         m.metalness = Math.min(Number.isFinite(m.metalness) ? m.metalness : 0, 0.05);
-        m.roughness = Math.max(Number.isFinite(m.roughness) ? m.roughness : 0.82, fossil ? 0.84 : 0.74);
+        m.roughness = Math.max(Number.isFinite(m.roughness) ? m.roughness : 0.82, fossil ? 0.84 : 0.72);
         clampMatteShader(m);
       }
       m.needsUpdate = true;
@@ -177,7 +111,7 @@ function prepareTexturedModel(model, fossil) {
     });
     obj.material = Array.isArray(obj.material) ? cloned : cloned[0];
     obj.castShadow = true;
-    obj.receiveShadow = fossil;
+    obj.receiveShadow = true;
     obj.frustumCulled = false;
   });
 }
@@ -195,7 +129,7 @@ function reskinUntexturedSculpt(THREE, model, asset, lengthUnits, lift) {
     const isKeratin = Boolean(painted) && !isEye;
     const mat = new THREE.MeshStandardMaterial({
       color: painted ? new THREE.Color(painted) : baseColor.clone(),
-      roughness: isEye ? 0.3 : isKeratin ? 0.68 : 0.86,
+      roughness: isEye ? 0.14 : isKeratin ? 0.62 : 0.86,
       metalness: 0,
     });
     mat.name = `${srcName || 'sculpt'}-matte`;
@@ -256,10 +190,10 @@ export async function loadDinoModel(THREE, dino, opts = {}) {
   const sLen = L / lengthUnits;
   const s = asset.meters ? 1 : !fossil && H > 0 && sLen * heightUnits > H * 1.18 ? (H * 1.02) / heightUnits : sLen;
 
-  let hipX = (box.min.x + box.max.x) * 0.5;
+  let hipX = asset.preserveOrigin ? 0 : (box.min.x + box.max.x) * 0.5;
   const hipBone = asset.hip ? model.getObjectByName(asset.hip) : null;
   if (hipBone) hipX = hipBone.getWorldPosition(new THREE.Vector3()).x;
-  const midZ = (box.min.z + box.max.z) * 0.5;
+  const midZ = asset.preserveOrigin ? 0 : (box.min.z + box.max.z) * 0.5;
 
   const lift = opts.lift ?? { value: 0 };
   if (asset.textured !== false) prepareTexturedModel(model, fossil);
@@ -298,6 +232,7 @@ export async function loadDinoModel(THREE, dino, opts = {}) {
   };
   root.userData.animateIdle(0);
   root.userData.isModel = true;
+  root.userData.exactAnchors = Boolean(asset.preserveOrigin);
   root.userData.fossil = fossil;
   root.userData.credit = asset.credit;
   root.userData.lengthM = L;
@@ -335,6 +270,7 @@ export async function swapInDinoModel(THREE, root, dino, opts = {}) {
   root.userData.proceduralParts = [model];
   root.userData.animateIdle = model.userData.animateIdle;
   root.userData.modelCredit = model.userData.credit;
+  root.userData.exactAnchors = Boolean(model.userData.exactAnchors);
   root.userData.fossil = model.userData.fossil;
   return model;
 }

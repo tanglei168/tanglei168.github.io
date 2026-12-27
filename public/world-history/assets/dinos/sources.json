@@ -105,6 +105,71 @@
       "sourceUrl": "https://sketchfab.com/3d-models/3e6df1cb11f243cc926ee049de5feb2c",
       "objaversePath": "glbs/000-040/3e6df1cb11f243cc926ee049de5feb2c.glb",
       "changes": "Removed auxiliary off-axis prop meshes, meshopt simplified (791k -> 67k tris), Draco geometry."
+    },
+    {
+      "file": "lufengosaurus.glb",
+      "speciesId": "lufengosaurus",
+      "mode": "flesh",
+      "uid": "ivpp-cc0-lufengosaurus",
+      "title": "Lufengosaurus huenei (IVPP Osteology PBR Reconstruction)",
+      "author": "WorldCulture IVPP Osteology 3D Sculpt & PBR Baker",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourceUrl": "scripts/build-china-dinos.mjs",
+      "objaversePath": null,
+      "changes": "Reproducible 46k-tri sculpt + 1024x1024 WebP BaseColor/Normal/ORM maps + Draco."
+    },
+    {
+      "file": "mamenchisaurus.glb",
+      "speciesId": "mamenchisaurus",
+      "mode": "flesh",
+      "uid": "ivpp-cc0-mamenchisaurus",
+      "title": "Mamenchisaurus hochuanensis (IVPP Osteology PBR Reconstruction)",
+      "author": "WorldCulture IVPP Osteology 3D Sculpt & PBR Baker",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourceUrl": "scripts/build-china-dinos.mjs",
+      "objaversePath": null,
+      "changes": "Reproducible 47k-tri sculpt + 1024x1024 WebP BaseColor/Normal/ORM maps + Draco."
+    },
+    {
+      "file": "yangchuanosaurus.glb",
+      "speciesId": "yangchuanosaurus",
+      "mode": "flesh",
+      "uid": "ivpp-cc0-yangchuanosaurus",
+      "title": "Yangchuanosaurus shangyouensis (IVPP CV 00214 PBR Reconstruction)",
+      "author": "WorldCulture IVPP Osteology 3D Sculpt & PBR Baker",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourceUrl": "scripts/build-china-dinos.mjs",
+      "objaversePath": null,
+      "changes": "Reproducible 48k-tri sculpt + 1024x1024 WebP BaseColor/Normal/ORM maps + Draco."
+    },
+    {
+      "file": "sinosauropteryx.glb",
+      "speciesId": "sinosauropteryx",
+      "mode": "flesh",
+      "uid": "ivpp-cc0-sinosauropteryx-yutyrannus",
+      "title": "Yutyrannus huali & Sinosauropteryx prima (Jehol Biota PBR Reconstruction)",
+      "author": "WorldCulture IVPP Osteology 3D Sculpt & PBR Baker",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourceUrl": "scripts/build-china-dinos.mjs",
+      "objaversePath": null,
+      "changes": "Reproducible 99k-tri dual-specimen sculpt + 1024x1024 WebP BaseColor/Normal/ORM maps + Draco."
+    },
+    {
+      "file": "tsintaosaurus.glb",
+      "speciesId": "tsintaosaurus",
+      "mode": "flesh",
+      "uid": "ivpp-cc0-tsintaosaurus",
+      "title": "Tsintaosaurus spinorhinus (IVPP Osteology PBR Reconstruction)",
+      "author": "WorldCulture IVPP Osteology 3D Sculpt & PBR Baker",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourceUrl": "scripts/build-china-dinos.mjs",
+      "objaversePath": null,
+      "changes": "Reproducible 45k-tri sculpt + 1024x1024 WebP BaseColor/Normal/ORM maps + Draco."
     }
   ],
   "futureSketchfabQueries": [

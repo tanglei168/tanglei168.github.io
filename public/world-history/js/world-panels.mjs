@@ -2,18 +2,18 @@
 // Interactive Legend, 4-Question Era Guide, 61-Snapshot Overview, Contemporaneous Persons/Dinosaurs Strip,
 // Synchronous China Drill-Down, 8-Region Comparison, and Multi-Epoch Genealogy Card.
 
-import { dinosaursForYear } from './world-dino-catalog.mjs?v=20261229';
-import { getSnapshotOverviewNote } from './world-eras-data.mjs?v=20261229';
-import { personsActiveNearYear } from './world-journeys-data.mjs?v=20261229';
-import { WORLD_REGIONS } from './world-polity-names.mjs?v=20261229';
-import { formatWorldYear, resolveChinaSyncInfo } from './world-data-service.mjs?v=20261229';
+import { dinosaursForYear } from './world-dino-catalog.mjs?v=20261230';
+import { getSnapshotOverviewNote } from './world-eras-data.mjs?v=20261230';
+import { personsActiveNearYear } from './world-journeys-data.mjs?v=20261230';
+import { WORLD_REGIONS } from './world-polity-names.mjs?v=20261230';
+import { formatWorldYear, resolveChinaSyncInfo } from './world-data-service.mjs?v=20261230';
 import {
   closeDinosaurMuseumCard,
   closePersonOrDualCard,
   openDinosaurMuseumCard,
   openPersonOrDualCard,
   renderAcademicPolityDossier,
-} from './world-panels-cards.mjs?v=20261229';
+} from './world-panels-cards.mjs?v=20261230';
 
 function el(tag, className = '', text = '') {
   const n = document.createElement(tag);

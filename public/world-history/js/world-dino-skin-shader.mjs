@@ -66,7 +66,7 @@ vec2 skCells(vec3 p) {
 const SKIN_FRAG_COLOR = `
 vec3 skP = vSkinPos;
 float skFw = length(fwidth(skP)) * uSkinA.x;
-float skCellFade = 1.0 - smoothstep(0.05, 0.14, skFw);
+float skCellFade = 1.0 - smoothstep(0.36, 0.95, skFw);
 vec2 skC = skCells(skP * uSkinA.x);
 float skEdge = smoothstep(0.03, 0.2, skC.y - skC.x);
 float skDome = 1.0 - smoothstep(0.0, 0.62, skC.x);

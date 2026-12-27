@@ -1,7 +1,7 @@
 // Stage, Panels, and Gameplay callback factories for WorldAtlasController.
 
-import { findJourneyByKey } from './world-journeys-data.mjs?v=20261229';
-import { formatWorldYear } from './world-data-service.mjs?v=20261229';
+import { findJourneyByKey } from './world-journeys-data.mjs?v=20261230';
+import { formatWorldYear } from './world-data-service.mjs?v=20261230';
 
 export function createWorldControllerHooks(ctrl) {
   const stageCallbacks = {
