@@ -11,7 +11,7 @@ import {
   paintWorldGlobeTexture,
   rebuildWorldGlobeOverlays,
   vec3ToLngLat,
-} from './world-3d-painter.mjs?v=20261231';
+} from './world-3d-painter.mjs?v=20261233';
 
 export class World3DGlobe {
   constructor(d3, hostEl, callbacks) {
@@ -42,33 +42,8 @@ export class World3DGlobe {
     this.canvasEl.id = 'world-3d-canvas';
     this.canvasEl.setAttribute('aria-label', '世界历史 3D 互动地球仪');
 
-    this.hudEl = document.createElement('div');
-    this.hudEl.className = 'world-3d-hud';
-    for (const [lbl, lng, lat, z] of [
-      ['亚欧大陆', 62, 34, 1.35],
-      ['东亚南海', 112, 26, 2.15],
-      ['地中海欧陆', 18, 41, 2.25],
-      ['美洲新陆', -78, 12, 1.65],
-    ]) {
-      const pBtn = document.createElement('button');
-      pBtn.type = 'button';
-      pBtn.className = 'c3d-chip';
-      pBtn.textContent = lbl;
-      pBtn.addEventListener('click', () => this.flyToGeo(lng, lat, z));
-      this.hudEl.appendChild(pBtn);
-    }
-    const spinBtn = document.createElement('button');
-    spinBtn.type = 'button';
-    spinBtn.className = 'c3d-chip';
-    spinBtn.textContent = '地球自转';
-    spinBtn.addEventListener('click', () => {
-      this.autoSpin = !this.autoSpin;
-      spinBtn.classList.toggle('is-active', this.autoSpin);
-      this.controls.autoRotate = this.autoSpin;
-    });
-    this.hudEl.appendChild(spinBtn);
-
-    this.wrapEl.append(this.canvasEl, this.hudEl);
+    this.hudEl = null;
+    this.wrapEl.append(this.canvasEl);
     this.hostEl.appendChild(this.wrapEl);
   }
 
@@ -90,7 +65,10 @@ export class World3DGlobe {
     this.controls = new OrbitControls(this.camera, this.canvasEl);
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.06;
-    this.controls.enablePan = false;
+    this.controls.enablePan = true;
+    this.controls.screenSpacePanning = true;
+    this.controls.panSpeed = 0.85;
+    this.controls.maxTargetRadius = GLOBE_R * 1.15;
     this.controls.minDistance = 12.2;
     this.controls.maxDistance = 42;
     this.controls.autoRotateSpeed = 0.65;
@@ -312,6 +290,7 @@ export class World3DGlobe {
     const dist = Math.max(13.5, Math.min(34, 30 / Math.max(0.9, zoomHint * 0.65)));
     const endPos = lngLatToVec3(lng, lat, dist);
     if (instant) {
+      this.controls.target.set(0, 0, 0);
       this.camera.position.copy(endPos);
       this.controls.update();
       return;
@@ -321,11 +300,22 @@ export class World3DGlobe {
       dur: 620,
       start: this.camera.position.clone(),
       end: endPos,
+      targetStart: this.controls.target.clone(),
+      targetEnd: new THREE.Vector3(0, 0, 0),
     };
   }
 
+  zoomBy(factor) {
+    if (!this.controls || !Number.isFinite(factor) || factor <= 0) return;
+    const offset = this.camera.position.clone().sub(this.controls.target);
+    const nextLen = Math.max(this.controls.minDistance, Math.min(this.controls.maxDistance, offset.length() / factor));
+    offset.setLength(nextLen);
+    this.camera.position.copy(this.controls.target).add(offset);
+    this.controls.update();
+  }
+
   getCenterGeo() {
-    return vec3ToLngLat(this.camera.position);
+    return vec3ToLngLat(this.camera.position.clone().sub(this.controls.target));
   }
 
   resize() {
@@ -348,6 +338,9 @@ export class World3DGlobe {
         const u = Math.min(1, (now - this.tween.t0) / this.tween.dur);
         const ease = 1 - Math.pow(1 - u, 3);
         this.camera.position.lerpVectors(this.tween.start, this.tween.end, ease);
+        if (this.tween.targetStart && this.tween.targetEnd) {
+          this.controls.target.lerpVectors(this.tween.targetStart, this.tween.targetEnd, ease);
+        }
         if (u >= 1) this.tween = null;
       }
       const elapsedSec = (now - this.clockStart) * 0.001;

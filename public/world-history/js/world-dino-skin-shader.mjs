@@ -149,14 +149,22 @@ export function applyAmbientLift(root, initial, shared) {
         mat.userData.dinoSkin.uDinoLift = lift;
         continue;
       }
+      if (mat.userData.dinoLift) {
+        mat.userData.dinoLift.ref = lift;
+        continue;
+      }
+      const state = { ref: lift };
+      mat.userData.dinoLift = state;
       const prev = mat.onBeforeCompile;
       const prevKey = mat.customProgramCacheKey?.call(mat) || 'std';
       mat.onBeforeCompile = (shader, renderer) => {
         if (typeof prev === 'function') prev.call(mat, shader, renderer);
-        shader.uniforms.uDinoLift = lift;
-        shader.fragmentShader = shader.fragmentShader
-          .replace('#include <common>', '#include <common>\nuniform float uDinoLift;')
-          .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${LIFT_FRAG}`);
+        shader.uniforms.uDinoLift = state.ref;
+        if (!shader.fragmentShader.includes('uniform float uDinoLift;')) {
+          shader.fragmentShader = shader.fragmentShader
+            .replace('#include <common>', '#include <common>\nuniform float uDinoLift;')
+            .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${LIFT_FRAG}`);
+        }
       };
       mat.customProgramCacheKey = () => `${prevKey}-lift`;
     }

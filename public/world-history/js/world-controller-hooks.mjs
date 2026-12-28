@@ -1,11 +1,25 @@
 // Stage, Panels, Gameplay callback factories and UI/Keyboard/Autoplay helpers for WorldAtlasController.
 
-import { findJourneyByKey } from './world-journeys-data.mjs?v=20261231';
-import { formatWorldYear } from './world-data-service.mjs?v=20261231';
-import { getActiveMacroRange, getWorldPlayStepMs } from './world-scrubber.mjs?v=20261231';
+import { WORLD_ERAS } from './world-eras-data.mjs?v=20261233';
+import { findJourneyByKey } from './world-journeys-data.mjs?v=20261233';
+import { formatWorldYear } from './world-data-service.mjs?v=20261233';
+import { getActiveMacroRange, getWorldPlayStepMs } from './world-scrubber.mjs?v=20261233';
+import { adjacentWorldMilestone, shiftStepWorldYear } from './world-timeline-zoom.mjs?v=20261233';
+
+let gestureDismissTimer = null;
+let gestureDismissed = false;
+
+export function noteWorldUserGesture() {
+  if (gestureDismissed || gestureDismissTimer) return;
+  gestureDismissTimer = setTimeout(() => {
+    gestureDismissed = true;
+    document.getElementById('w-gesture-guide')?.classList.add('is-dismissed');
+  }, 2000);
+}
 
 export function createWorldControllerHooks(ctrl) {
   const stageCallbacks = {
+    onUserGesture: () => noteWorldUserGesture(),
     onSelectPolity: (f) => ctrl.focusPolity(f),
     onHoverPolity: (ev, f, snapYr) =>
       ctrl._showTooltip(ev, `${f._zhName}（${formatWorldYear(ctrl.year === 2026 && snapYr === 2010 ? 2026 : snapYr)}）`),
@@ -63,13 +77,16 @@ export function createWorldControllerHooks(ctrl) {
       if (jHit) ctrl.gameplay.openPerson(jHit);
       else {
         ctrl.jumpToYear(eraYear).then(() => {
-          if (Array.isArray(coord)) ctrl.flyTo(coord[0], coord[1], 2.7);
+          if (Array.isArray(coord)) ctrl.flyTo(coord[0], coord[1], 2.7, 0.38);
         });
       }
     },
     selectMilestone: (m) => ctrl.selectMilestone(m),
     selectCorridor: (cor) => ctrl.selectCorridor(cor),
-    jumpToYear: (yr) => ctrl.jumpToYear(yr),
+    jumpToYear: (yr) => {
+      ctrl.activeMilestone = null;
+      return ctrl.jumpToYear(yr);
+    },
     openGenealogy: (lng, lat, title) => ctrl.openGenealogy(lng, lat, title),
     drillToChina: (cnYear) => ctrl.shellHooks.switchScope('china', { year: cnYear }),
     drillToChinaPlace: (place, coord) =>
@@ -84,7 +101,7 @@ export function createWorldControllerHooks(ctrl) {
     getDimension: () => ctrl.dimension,
     onJumpAndFocus: (yr, coord, zoom) => {
       ctrl.jumpToYear(yr).then(() => {
-        if (Array.isArray(coord)) ctrl.flyTo(coord[0], coord[1], zoom || 2.5);
+        if (Array.isArray(coord)) ctrl.flyTo(coord[0], coord[1], zoom || 2.5, 0.38);
       });
     },
     onCloseGenealogy: () => {
@@ -98,6 +115,13 @@ export function createWorldControllerHooks(ctrl) {
   };
 
   return { stageCallbacks, panelActions, gameplayHooks };
+}
+
+export function stepWorldMilestone(ctrl, dir) {
+  const range = getActiveMacroRange();
+  const scopedEras = WORLD_ERAS.filter((e) => e.toYear >= range.minYear && e.fromYear <= range.maxYear);
+  const next = adjacentWorldMilestone(scopedEras.length > 0 ? scopedEras : WORLD_ERAS, ctrl.year, dir, ctrl.activeMilestone);
+  if (next) ctrl.selectMilestone(next);
 }
 
 export function syncAutoplayBtnUi(playing) {
@@ -161,14 +185,17 @@ export function handleWorldKeydown(ctrl, e) {
   if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
   if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
     e.preventDefault();
+    noteWorldUserGesture();
+    const dir = e.key === 'ArrowRight' ? 1 : -1;
     if (ctrl.gameplay.journey) {
-      ctrl.gameplay.stepStop(e.key === 'ArrowRight' ? 1 : -1);
+      ctrl.gameplay.stepStop(dir);
+    } else if (e.shiftKey) {
+      ctrl.stopAutoplay();
+      ctrl.activeMilestone = null;
+      ctrl.jumpToYear(shiftStepWorldYear(ctrl.year, dir));
     } else {
       ctrl.stopAutoplay();
-      const next = e.shiftKey
-        ? ctrl.year + (e.key === 'ArrowRight' ? 10 : -10)
-        : ctrl.data.adjacentSnapshotYear(ctrl.year, e.key === 'ArrowRight' ? 1 : -1);
-      ctrl.jumpToYear(next);
+      ctrl.stepMilestone(dir);
     }
   } else if (e.key === ' ') {
     e.preventDefault();

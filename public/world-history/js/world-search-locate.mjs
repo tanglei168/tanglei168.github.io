@@ -3,18 +3,18 @@
 // 20 Dual Comparisons, 170+ CBDB/Pantheon Persons, 8 Statutory Chinese Sovereign Islands,
 // 45 Capitals/Prehistoric Sites, 14 Straits, Era Milestones, and 3,054 Historical Polities.
 
-import { WORLD_CITIES } from './world-cities-data.mjs?v=20261231';
-import { WORLD_DINOSAURS, searchDinosaurs } from './world-dino-catalog.mjs?v=20261231';
-import { WORLD_ERAS } from './world-eras-data.mjs?v=20261231';
+import { WORLD_CITIES } from './world-cities-data.mjs?v=20261233';
+import { WORLD_DINOSAURS, searchDinosaurs } from './world-dino-catalog.mjs?v=20261233';
+import { WORLD_ERAS } from './world-eras-data.mjs?v=20261233';
 import {
   WORLD_DUAL_COMPARISONS,
   WORLD_JOURNEYS,
   WORLD_PERSON_PROFILES,
-} from './world-journeys-data.mjs?v=20261231';
-import { WORLD_PASSES } from './world-passes-corridors.mjs?v=20261231';
-import { getPolitySearchIndex } from './world-polity-names.mjs?v=20261231';
-import { CHINA_SOVEREIGN_ISLANDS } from './world-sovereign-islands.mjs?v=20261231';
-import { formatWorldYear, normalizeWorldYear } from './world-data-service.mjs?v=20261231';
+} from './world-journeys-data.mjs?v=20261233';
+import { WORLD_PASSES } from './world-passes-corridors.mjs?v=20261233';
+import { getPolitySearchIndex } from './world-polity-names.mjs?v=20261233';
+import { CHINA_SOVEREIGN_ISLANDS } from './world-sovereign-islands.mjs?v=20261233';
+import { formatWorldYear, normalizeWorldYear } from './world-data-service.mjs?v=20261233';
 
 export function parseWorldYearQuery(raw) {
   const s = String(raw || '').trim();
@@ -309,7 +309,19 @@ export function queryWorldSearchCatalog(ctrl, query) {
     }
   }
 
-  return out.slice(0, 18);
+  const scoreHit = (item) => {
+    if (item.kind === 'year') return 4;
+    const clean = String(item.label || '').replace(/^\[[^\]]+\]\s*/, '').toLowerCase();
+    const parts = clean.split(/[\s/（()）·]+/).filter(Boolean);
+    if (clean === q || parts.includes(q)) return 3;
+    if (clean.startsWith(q) || parts.some((p) => p.startsWith(q))) return 2;
+    return 1;
+  };
+  return out
+    .map((item, idx) => ({ item, idx, s: scoreHit(item) }))
+    .sort((a, b) => b.s - a.s || a.idx - b.idx)
+    .slice(0, 18)
+    .map((x) => x.item);
 }
 
 export function getCuratedWorldSearchSuggestions(ctrl) {

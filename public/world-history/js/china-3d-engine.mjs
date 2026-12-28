@@ -12,9 +12,9 @@ import {
   loadChinaDem,
   world3DToGeo,
   world3DToStage,
-} from './china-3d-dem.mjs?v=20261231';
-import { China3DTextureCompositor } from './china-3d-texture.mjs?v=20261231';
-import { China3DOverlayManager } from './china-3d-overlays.mjs?v=20261231';
+} from './china-3d-dem.mjs?v=20261233';
+import { China3DTextureCompositor } from './china-3d-texture.mjs?v=20261233';
+import { China3DOverlayManager } from './china-3d-overlays.mjs?v=20261233';
 
 export class China3DSandboxEngine {
   constructor(hostEl, atlasApp) {
@@ -45,49 +45,9 @@ export class China3DSandboxEngine {
     this.labelLayerEl = document.createElement('div');
     this.labelLayerEl.className = 'china-3d-labels';
 
-    this.hudEl = document.createElement('div');
-    this.hudEl.className = 'china-3d-hud';
-    this._populateHud();
-
-    this.wrapEl.append(this.canvasEl, this.labelLayerEl, this.hudEl);
+    this.hudEl = null;
+    this.wrapEl.append(this.canvasEl, this.labelLayerEl);
     this.hostEl.appendChild(this.wrapEl);
-  }
-
-  _populateHud() {
-    const presetGroup = document.createElement('div');
-    presetGroup.className = 'c3d-hud-presets';
-    for (const preset of CHINA_3D_PRESETS) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'c3d-chip';
-      btn.dataset.preset = preset.id;
-      btn.textContent = preset.label;
-      btn.addEventListener('click', () => this.applyPreset(preset.id));
-      presetGroup.appendChild(btn);
-    }
-
-    const exagGroup = document.createElement('div');
-    exagGroup.className = 'c3d-hud-exag';
-    const exagLabel = document.createElement('span');
-    exagLabel.className = 'c3d-exag-title';
-    exagLabel.textContent = '山河起伏';
-    exagGroup.appendChild(exagLabel);
-
-    for (const [val, txt] of [
-      [1.1, '1×'],
-      [2.2, '2.2×'],
-      [3.6, '3.6×'],
-    ]) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = `c3d-chip${val === this.exaggeration ? ' is-active' : ''}`;
-      btn.dataset.exag = String(val);
-      btn.textContent = txt;
-      btn.addEventListener('click', () => this.setExaggeration(val));
-      exagGroup.appendChild(btn);
-    }
-
-    this.hudEl.append(presetGroup, exagGroup);
   }
 
   _initThree() {
@@ -110,7 +70,18 @@ export class China3DSandboxEngine {
     this.controls = new OrbitControls(this.camera, this.canvasEl);
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.07;
+    this.controls.enablePan = true;
+    this.controls.panSpeed = 1.15;
     this.controls.screenSpacePanning = false;
+    this.controls.mouseButtons = {
+      LEFT: THREE.MOUSE.PAN,
+      MIDDLE: THREE.MOUSE.DOLLY,
+      RIGHT: THREE.MOUSE.ROTATE,
+    };
+    this.controls.touches = {
+      ONE: THREE.TOUCH.PAN,
+      TWO: THREE.TOUCH.DOLLY_ROTATE,
+    };
     this.controls.minDistance = 7;
     this.controls.maxDistance = 125;
     this.controls.minPolarAngle = 0.14;
@@ -184,7 +155,7 @@ export class China3DSandboxEngine {
 
   setExaggeration(nextVal) {
     this.exaggeration = Number(nextVal) || 2.2;
-    this.hudEl.querySelectorAll('[data-exag]').forEach((btn) => {
+    this.hudEl?.querySelectorAll('[data-exag]').forEach((btn) => {
       btn.classList.toggle('is-active', Number(btn.dataset.exag) === this.exaggeration);
     });
     if (this.dem && this.terrainMesh) {
@@ -195,7 +166,7 @@ export class China3DSandboxEngine {
 
   applyPreset(presetId) {
     const preset = CHINA_3D_PRESETS.find((p) => p.id === presetId) || CHINA_3D_PRESETS[0];
-    this.hudEl.querySelectorAll('[data-preset]').forEach((btn) => {
+    this.hudEl?.querySelectorAll('[data-preset]').forEach((btn) => {
       btn.classList.toggle('is-active', btn.dataset.preset === preset.id);
     });
     if (!this.dem) return;
@@ -369,10 +340,17 @@ export class China3DSandboxEngine {
         this.camera.position.lerpVectors(this.tween.posStart, this.tween.posEnd, ease);
         if (u >= 1) this.tween = null;
       }
-      // Clamp pan target inside China terrain stage bounds
-      this.controls.target.x = Math.max(-52, Math.min(52, this.controls.target.x));
-      this.controls.target.z = Math.max(-35, Math.min(35, this.controls.target.z));
       this.controls.update();
+      const clampedX = Math.max(-72, Math.min(72, this.controls.target.x));
+      const clampedZ = Math.max(-50, Math.min(50, this.controls.target.z));
+      const dx = clampedX - this.controls.target.x;
+      const dz = clampedZ - this.controls.target.z;
+      if (dx !== 0 || dz !== 0) {
+        this.controls.target.x = clampedX;
+        this.controls.target.z = clampedZ;
+        this.camera.position.x += dx;
+        this.camera.position.z += dz;
+      }
       this.overlays.updateFrame(
         this.camera,
         this.canvasEl.clientWidth || 1000,

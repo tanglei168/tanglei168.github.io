@@ -9,7 +9,7 @@ import {
   render2DJourney,
   render2DPins,
   rescale2DZoomOverlays,
-} from './world-2d-overlays.mjs?v=20261231';
+} from './world-2d-overlays.mjs?v=20261233';
 
 const TEN_DASH_SINCE = 1945;
 
@@ -80,6 +80,8 @@ export class World2DStage {
       .scaleExtent([1, 16])
       .on('zoom', (event) => {
         this.rig.attr('transform', event.transform);
+        if (event.sourceEvent) this.cb.onUserGesture?.();
+        this.updateScaleBar(event.transform);
         if (this.lastState) rescale2DZoomOverlays(this, event.transform);
       });
     this.svg.call(this.zoom).on('dblclick.zoom', null);
@@ -242,10 +244,33 @@ export class World2DStage {
     render2DDinosaursAndSovereignIslands(this, year, showStatutoryChina, inQuiz);
     render2DJourney(this, journey);
     render2DPins(this, activeTrace, quiz, state.focusedPersonProfile);
-    rescale2DZoomOverlays(this, this.d3.zoomTransform(this.svgEl));
+    const curT = this.d3.zoomTransform(this.svgEl);
+    this.updateScaleBar(curT);
+    rescale2DZoomOverlays(this, curT);
   }
 
-  flyToGeo(lng, lat, k = 2.6) {
+  updateScaleBar(transform = null) {
+    const lbl = document.getElementById('w-scale-label');
+    const ruler = document.getElementById('w-scale-ruler');
+    if (!lbl || !ruler) return;
+    const t = transform || this.d3.zoomTransform(this.svgEl);
+    const centerGeo = this.projection.invert(t.invert([this.width * 0.5, this.height * 0.5])) || [25, 25];
+    const cosLat = Math.max(0.28, Math.cos((Math.min(72, Math.abs(centerGeo[1])) * Math.PI) / 180));
+    const kmPerPx = (40075 * cosLat) / Math.max(120, this.width * t.k);
+    const steps = [50, 100, 200, 500, 1000, 2000, 5000];
+    let chosen = steps[steps.length - 1];
+    for (const s of steps) {
+      if (s / kmPerPx >= 54) {
+        chosen = s;
+        break;
+      }
+    }
+    const px = Math.max(44, Math.min(126, Math.round(chosen / kmPerPx)));
+    lbl.textContent = `${chosen} km`;
+    ruler.style.width = `${px}px`;
+  }
+
+  flyToGeo(lng, lat, k = 2.6, xFrac = 0.5, yFrac = 0.5) {
     const p = this.projection([lng, lat]);
     if (!p) return;
     this.svg
@@ -253,7 +278,7 @@ export class World2DStage {
       .duration(480)
       .call(
         this.zoom.transform,
-        this.d3.zoomIdentity.translate(this.width * 0.5 - k * p[0], this.height * 0.5 - k * p[1]).scale(k),
+        this.d3.zoomIdentity.translate(this.width * xFrac - k * p[0], this.height * yFrac - k * p[1]).scale(k),
       );
   }
 
@@ -279,6 +304,7 @@ export class World2DStage {
     this._syncBackdropBounds();
     this.landGroup.selectAll('path').attr('d', this.geoPath);
     this.modernGroup.selectAll('path').attr('d', this.geoPath);
+    this.updateScaleBar();
     if (this.lastState) this.render(this.lastState);
   }
 }

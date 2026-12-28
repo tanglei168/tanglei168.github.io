@@ -1,26 +1,61 @@
-// Shell layout helpers aligning the China workspace with the YaYaExplore list/map pattern.
-// On desktop the China search box docks at the top of the left chronicle panel (same place as
-// the world search); on narrow screens it returns to the map overlay so mobile keeps it visible.
+// Shell layout helpers aligning China workspace with canonical Jiangshan 2D interactions:
+// keeps #map-search-box floating at top-left of #viewport-frame and adds smooth mouse-wheel
+// timeline window zoom (1x..10x) + double-click reset on China's #scrubber-rail-wrap.
 
-const DESKTOP_QUERY = '(min-width: 901px)';
-
-function dockChinaSearch(isDesktop) {
-  const box = document.getElementById('map-search-box');
-  const pane = document.getElementById('chronicle-pane');
-  const frame = document.getElementById('viewport-frame');
-  if (!box || !pane || !frame) return;
-  if (isDesktop && box.parentElement !== pane) {
-    pane.prepend(box);
-    box.classList.add('is-docked');
-  } else if (!isDesktop && box.parentElement !== frame) {
-    const anchor = document.getElementById('map-key');
-    frame.insertBefore(box, anchor || null);
-    box.classList.remove('is-docked');
-  }
-}
+import {
+  createTimelineZoomState,
+  panTimelineWindow,
+  zoomTimelineWindow,
+} from './world-timeline-zoom.mjs?v=20261233';
 
 export function mountChinaSearchDock() {
-  const mq = window.matchMedia(DESKTOP_QUERY);
-  dockChinaSearch(mq.matches);
-  mq.addEventListener('change', (e) => dockChinaSearch(e.matches));
+  const wrap = document.querySelector('#china-workspace #scrubber-rail-wrap');
+  const track = document.querySelector('#china-workspace #scrubber-track');
+  const ticks = document.querySelector('#china-workspace #scrubber-ticks');
+  if (!wrap || !track) return;
+
+  let win = createTimelineZoomState();
+
+  const applyTransform = () => {
+    const span = Math.max(0.1, win.end - win.start);
+    if (span >= 0.998) {
+      track.style.width = '';
+      track.style.marginLeft = '';
+      if (ticks) {
+        ticks.style.width = '';
+        ticks.style.marginLeft = '';
+      }
+      return;
+    }
+    const zoom = 1 / span;
+    const widthPct = `${(zoom * 100).toFixed(2)}%`;
+    const offsetPct = `${(-win.start * zoom * 100).toFixed(2)}%`;
+    track.style.width = widthPct;
+    track.style.marginLeft = offsetPct;
+    if (ticks) {
+      ticks.style.width = widthPct;
+      ticks.style.marginLeft = offsetPct;
+    }
+  };
+
+  wrap.addEventListener(
+    'wheel',
+    (e) => {
+      e.preventDefault();
+      const rect = wrap.getBoundingClientRect();
+      const viewFrac = (e.clientX - rect.left) / Math.max(1, rect.width);
+      if (Math.abs(e.deltaX) > Math.abs(e.deltaY) && Math.abs(e.deltaX) > 2) {
+        win = panTimelineWindow(win, (e.deltaX / Math.max(1, rect.width)) * (win.end - win.start));
+      } else {
+        win = zoomTimelineWindow(win, viewFrac, e.deltaY, 10);
+      }
+      applyTransform();
+    },
+    { passive: false },
+  );
+
+  wrap.addEventListener('dblclick', () => {
+    win = createTimelineZoomState();
+    applyTransform();
+  });
 }

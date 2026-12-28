@@ -3,8 +3,8 @@
 // and resolved GLTF scenes so prewarmed or revisited specimens instantiate synchronously with zero
 // two-phase placeholder flash, preserving PBR maps, wet-glossy eyes, and matte skin/bone clamping.
 
-import { patchSkinShader, applyAmbientLift } from './world-dino-skin-shader.mjs?v=20261231';
-import { DINO_MODEL_ASSETS } from './world-dino-assets.mjs?v=20261231';
+import { patchSkinShader, applyAmbientLift } from './world-dino-skin-shader.mjs?v=20261233';
+import { DINO_MODEL_ASSETS } from './world-dino-assets.mjs?v=20261233';
 
 export { DINO_MODEL_ASSETS };
 
@@ -269,7 +269,6 @@ function instantiateDinoModel(THREE, gltf, cloneSkinned, dino, asset, fossil, op
   root.userData.fossil = fossil;
   root.userData.credit = asset.credit;
   root.userData.lengthM = L;
-  root.userData.setAmbientLift = (v) => applyAmbientLift(root, v, lift);
   return root;
 }
 

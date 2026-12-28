@@ -1,10 +1,11 @@
 // Unified YaYa-forest Shell orchestrating World Global (2D + 3D Globe) & China Detail (2D + 3D Topographic Sandbox).
 
-import { installChinaBridge } from './china-bridge.mjs?v=20261231';
-import { WorldAtlasController } from './world-controller.mjs?v=20261231';
-import { formatWorldYear } from './world-data-service.mjs?v=20261231';
-import { mountBookmarksPopover, mountFeaturedToursPopover } from './featured-tours.mjs?v=20261231';
-import { mountChinaSearchDock } from './shell-layout.mjs?v=20261231';
+import { installChinaBridge } from './china-bridge.mjs?v=20261233';
+import { WorldAtlasController } from './world-controller.mjs?v=20261233';
+import { formatWorldYear } from './world-data-service.mjs?v=20261233';
+import { mountBookmarksPopover, mountFeaturedToursPopover } from './featured-tours.mjs?v=20261233';
+import { mountChinaSearchDock } from './shell-layout.mjs?v=20261233';
+import { bindCrossScopeOmniSearch } from './shell-omni-search.mjs?v=20261233';
 
 function resolveInitialScope(q) {
   if (q.get('scope') === 'china' || q.get('view') === 'china') return 'china';
@@ -38,6 +39,8 @@ function syncShellButtons() {
   document.getElementById('uc-scope-china').classList.toggle('is-active', activeScope === 'china');
   document.getElementById('uc-dim-2d').classList.toggle('is-active', activeDim === '2d');
   document.getElementById('uc-dim-3d').classList.toggle('is-active', activeDim === '3d');
+  document.getElementById('uc-world-tools')?.classList.toggle('is-hidden', activeScope !== 'world');
+  if (activeScope !== 'world') document.getElementById('w-layers-popover')?.classList.add('is-hidden');
   const lbl3d = document.getElementById('uc-dim-3d-label');
   if (lbl3d) lbl3d.textContent = activeScope === 'china' ? '3D 山河沙盘' : '3D 地球';
 }
@@ -126,64 +129,6 @@ async function switchDimension(nextDim) {
   } else if (worldCtrl) {
     await worldCtrl.setDimension(activeDim);
   }
-}
-
-function bindCrossScopeOmniSearch() {
-  const inp = document.getElementById('w-inp-search');
-  const box = document.getElementById('w-search-results');
-  if (!inp || !box) return;
-
-  const renderResults = (raw) => {
-    const q = String(raw || '').trim();
-    if (!q) {
-      box.classList.add('is-hidden');
-      box.replaceChildren();
-      return;
-    }
-    const worldHits = worldCtrl ? worldCtrl.searchCatalog(q).slice(0, 8) : [];
-    const chinaRaw = window.atlasApp ? window.atlasApp._queryQuickSearch(q).slice(0, 6) : [];
-    const chinaHits = chinaRaw.map((item) => ({
-      label: `[中国详图] ${item.titleZh || item.titleEn}`,
-      sub: item.subZh || item.modernZh || '进入中国十八朝州郡与行迹详图',
-      action: async () => {
-        await switchScope('china');
-        window.atlasApp._selectSearchResult(item);
-      },
-    }));
-    const merged = [...worldHits, ...chinaHits];
-    box.replaceChildren();
-    if (merged.length === 0) {
-      const empty = document.createElement('div');
-      empty.style.padding = '8px 10px';
-      empty.style.fontSize = '12px';
-      empty.style.color = 'var(--ink-2)';
-      empty.textContent = '未找到匹配政权、古都、海峡或人物行迹';
-      box.appendChild(empty);
-    } else {
-      for (const hit of merged) {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'w-sr-btn';
-        const st = document.createElement('strong');
-        st.textContent = hit.label;
-        const sm = document.createElement('small');
-        sm.textContent = hit.sub;
-        btn.append(st, sm);
-        btn.onclick = () => {
-          box.classList.add('is-hidden');
-          inp.value = '';
-          hit.action();
-        };
-        box.appendChild(btn);
-      }
-    }
-    box.classList.remove('is-hidden');
-  };
-
-  inp.addEventListener('input', () => renderResults(inp.value));
-  inp.addEventListener('focus', () => {
-    if (inp.value.trim()) renderResults(inp.value);
-  });
 }
 
 function injectChinaBackToWorldButton() {
@@ -295,6 +240,9 @@ function bindShellControls(shellApi, bmCtrl) {
   document.getElementById('uc-bookmark-btn').onclick = () =>
     togglePop('uc-bookmark-popover', () => bmCtrl.refresh());
   document.getElementById('w-act-layers').onclick = () => togglePop('w-layers-popover');
+  document.getElementById('w-layers-close')?.addEventListener('click', () =>
+    document.getElementById('w-layers-popover')?.classList.add('is-hidden'),
+  );
   document.getElementById('uc-feat-close').onclick = () =>
     document.getElementById('uc-featured-popover').classList.add('is-hidden');
   document.getElementById('uc-bm-close').onclick = () =>
@@ -349,7 +297,7 @@ async function bootUnifiedShell() {
   mountChinaSearchDock();
   const bmCtrl = mountBookmarksPopover(shellApi);
   bindShellControls(shellApi, bmCtrl);
-  bindCrossScopeOmniSearch();
+  bindCrossScopeOmniSearch({ getWorldCtrl: () => worldCtrl, switchScope });
 
   const cnEng = chinaBridge.initEngine();
   await Promise.all([

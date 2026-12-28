@@ -2,30 +2,34 @@
 // Mesozoic 3D Dinosaur Turntable, 3-Tier Academic Persons, Statutory Sovereign Islands, and Deep-Link state sync.
 
 import '../vendor/d3/d3.min.js';
-import { dinosaursForYear, findDinosaurById } from './world-dino-catalog.mjs?v=20261231';
-import { prewarmDinoAssets } from './world-dino-gltf.mjs?v=20261231';
-import { findWorldEra } from './world-eras-data.mjs?v=20261231';
-import { WorldDataService, normalizeWorldYear } from './world-data-service.mjs?v=20261231';
-import { World2DStage } from './world-2d-stage.mjs?v=20261231';
-import { World3DGlobe } from './world-3d-globe.mjs?v=20261231';
-import { WorldPanelsRenderer } from './world-panels.mjs?v=20261231';
-import { WorldGameplayController } from './world-gameplay.mjs?v=20261231';
+import { dinosaursForYear, findDinosaurById } from './world-dino-catalog.mjs?v=20261233';
+import { prewarmDinoAssets } from './world-dino-gltf.mjs?v=20261233';
+import { findWorldEra } from './world-eras-data.mjs?v=20261233';
+import { WorldDataService, normalizeWorldYear } from './world-data-service.mjs?v=20261233';
+import { World2DStage } from './world-2d-stage.mjs?v=20261233';
+import { World3DGlobe } from './world-3d-globe.mjs?v=20261233';
+import { WorldPanelsRenderer } from './world-panels.mjs?v=20261233';
+import { WorldGameplayController } from './world-gameplay.mjs?v=20261233';
 import {
   createWorldControllerHooks,
   handleWorldKeydown,
   hideWorldTooltip,
+  noteWorldUserGesture,
   runToggleWorldAutoplay,
   scheduleNextWorldPlayStep,
   showWorldTooltip,
+  stepWorldMilestone,
   syncAutoplayBtnUi,
   syncWorldUrlState,
-} from './world-controller-hooks.mjs?v=20261231';
+} from './world-controller-hooks.mjs?v=20261233';
 import {
   bindWorldDomControls,
   buildWorldEraScrubber,
   syncWorldScrubberUi,
-} from './world-scrubber.mjs?v=20261231';
-import { locateOnWorldAtlas, queryWorldSearchCatalog } from './world-search-locate.mjs?v=20261231';
+} from './world-scrubber.mjs?v=20261233';
+import { locateOnWorldAtlas, queryWorldSearchCatalog } from './world-search-locate.mjs?v=20261233';
+
+const CARD_XFRAC = () => (typeof window !== 'undefined' && window.innerWidth > 960 ? 0.38 : 0.5);
 
 export class WorldAtlasController {
   constructor(shellHooks) {
@@ -40,6 +44,7 @@ export class WorldAtlasController {
     this.focusedPolity = null;
     this.focusedRegion = null;
     this.focusedPersonProfile = null;
+    this.activeMilestone = null;
     this.activeTrace = null;
     this.playing = false;
     this.playSpeedIdx = 0;
@@ -79,44 +84,22 @@ export class WorldAtlasController {
 
   async boot(initialParams = null) {
     await this.data.init();
-    this.stage2d.setStaticLayers(
-      this.data.worldLand,
-      this.data.modernCountries,
-      this.data.nineDash,
-      this.data.chinaModernFeature,
-    );
-    this.globe3d.setStaticData(
-      this.data.worldLand,
-      this.data.modernCountries,
-      this.data.nineDash,
-      this.data.chinaModernFeature,
-    );
+    const { worldLand, modernCountries, nineDash, chinaModernFeature } = this.data;
+    this.stage2d.setStaticLayers(worldLand, modernCountries, nineDash, chinaModernFeature);
+    this.globe3d.setStaticData(worldLand, modernCountries, nineDash, chinaModernFeature);
     const q = initialParams || new URLSearchParams(location.search);
     const startYear = normalizeWorldYear(q.get('year'), 2026);
     await this.jumpToYear(startYear, false);
-    if (q.get('dim') === '3d') {
-      await this.setDimension('3d');
-    } else {
-      this.globe3d.ensureGlobeMesh().catch(() => {});
-    }
+    if (q.get('dim') === '3d') await this.setDimension('3d');
+    else this.globe3d.ensureGlobeMesh().catch(() => {});
     this.data.startIdlePrefetch(startYear);
     this.applyQueryParams(q);
   }
 
   applyQueryParams(q) {
-    if (q.get('quiz') === 'locate') {
-      this.gameplay.startQuiz();
-      return;
-    }
-    if (q.get('dino')) {
-      const d = findDinosaurById(q.get('dino'));
-      if (d) this.openDinosaur(d);
-      return;
-    }
-    if (q.get('person')) {
-      this.gameplay.openPerson(q.get('person'), Number(q.get('stop') || 0));
-      return;
-    }
+    if (q.get('quiz') === 'locate') { this.gameplay.startQuiz(); return; }
+    if (q.get('dino')) { const d = findDinosaurById(q.get('dino')); if (d) this.openDinosaur(d); return; }
+    if (q.get('person')) { this.gameplay.openPerson(q.get('person'), Number(q.get('stop') || 0)); return; }
     if (q.get('place')) {
       this.locate({ year: q.get('year') || this.year, place: q.get('place') });
     }
@@ -129,7 +112,7 @@ export class WorldAtlasController {
     if (this.year > -65000000 || Math.abs(this.year - dino.snapshotYear) > 45000000) {
       await this.jumpToYear(dino.snapshotYear);
     }
-    this.flyTo(dino.paleoCoord[0], dino.paleoCoord[1], 2.5);
+    this.flyTo(dino.paleoCoord[0], dino.paleoCoord[1], 2.5, CARD_XFRAC());
     this.panels.openDinosaurCard(dino);
   }
 
@@ -138,7 +121,7 @@ export class WorldAtlasController {
     this.stopAutoplay();
     if (this.year < 1949) await this.jumpToYear(2026);
     this.activeTrace = isl.coord;
-    this.flyTo(isl.coord[0], isl.coord[1], 5.6);
+    this.flyTo(isl.coord[0], isl.coord[1], 5.6, CARD_XFRAC(), 0.45);
     this._refreshStageOnly();
     const data = await this.data.buildCoordinateGenealogy(isl.coord[0], isl.coord[1], this.year);
     this.panels.openGenealogyCard(data, isl.nameZh);
@@ -149,7 +132,7 @@ export class WorldAtlasController {
     this.stopAutoplay();
     this.focusedPersonProfile = person;
     await this.jumpToYear(person.activeYear);
-    if (Array.isArray(person.coord)) this.flyTo(person.coord[0], person.coord[1], 2.8);
+    if (Array.isArray(person.coord)) this.flyTo(person.coord[0], person.coord[1], 2.8, CARD_XFRAC(), 0.45);
     this._refreshStageOnly();
     this.panels.openPersonProfileCard(person);
   }
@@ -277,11 +260,17 @@ export class WorldAtlasController {
   }
 
   selectMilestone(m) {
+    if (!m) return;
     this.stopAutoplay();
+    this.activeMilestone = m;
     this.jumpToYear(m.year).then(() => {
       if (Array.isArray(m.coord)) this.flyTo(m.coord[0], m.coord[1], 2.8);
       this.panels.showMilestoneBalloon(m);
     });
+  }
+
+  stepMilestone(dir) {
+    stepWorldMilestone(this, dir);
   }
 
   selectCorridor(cor) {
@@ -301,7 +290,7 @@ export class WorldAtlasController {
 
   async openGenealogy(lng, lat, customTitle = '') {
     this.activeTrace = [lng, lat];
-    this.flyTo(lng, lat, 3.0);
+    this.flyTo(lng, lat, 3.0, CARD_XFRAC(), 0.45);
     this._refreshStageOnly();
     const data = await this.data.buildCoordinateGenealogy(lng, lat, this.year);
     this.panels.openGenealogyCard(data, customTitle);
@@ -309,9 +298,13 @@ export class WorldAtlasController {
     return data;
   }
 
-  flyTo(lng, lat, zoom = 2.6) {
-    if (this.dimension === '3d') this.globe3d.flyToGeo(lng, lat, zoom);
-    else this.stage2d.flyToGeo(lng, lat, zoom);
+  flyTo(lng, lat, zoom = 2.6, xFrac = 0.5, yFrac = 0.5) {
+    if (this.dimension === '3d') {
+      const lngShift = (0.5 - xFrac) * (40 / Math.max(1, zoom));
+      this.globe3d.flyToGeo(lng + lngShift, lat, zoom);
+    } else {
+      this.stage2d.flyToGeo(lng, lat, zoom, xFrac, yFrac);
+    }
   }
 
   async locate(opts) {
@@ -333,6 +326,7 @@ export class WorldAtlasController {
       focusedPolity: this.hoverLegendPolity || this.focusedPolity,
       focusedRegion: this.focusedRegion,
       focusedPersonProfile: this.focusedPersonProfile,
+      activeMilestone: this.activeMilestone,
       activeTrace: this.activeTrace,
       journey: this.gameplay.journey,
       quiz: this.gameplay.quiz,
@@ -356,6 +350,7 @@ export class WorldAtlasController {
       this.year,
       this.layers,
       Boolean(this.ghostFeatures?.length),
+      this.data.manifest?.snapshots || [],
     );
     this.panels.renderChroniclePane(st);
   }
@@ -378,6 +373,7 @@ export class WorldAtlasController {
     syncAutoplayBtnUi(false);
   }
 
+  noteUserGesture() { noteWorldUserGesture(); }
   handleKeydown(e) { handleWorldKeydown(this, e); }
   _showTooltip(ev, text) { showWorldTooltip(ev, text); }
   _hideTooltip() { hideWorldTooltip(); }
