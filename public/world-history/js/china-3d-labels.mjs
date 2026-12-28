@@ -1,6 +1,6 @@
 // Canvas 2D geometry tracing and collision-free label rendering helpers for China 3D Terrain Sandbox.
 
-import { STAGE_RECT, geoToStage } from './china-3d-dem.mjs?v=20261230';
+import { STAGE_RECT, geoToStage } from './china-3d-dem.mjs?v=20261231';
 
 export const TEX_W = 2320;
 export const TEX_H = 1560;
@@ -74,7 +74,9 @@ export function drawPolitySurfaceLabels(ctx, app, polities, focusedTitle, occupi
     const px = isNb ? 19 : p.role === 'protectorate' || p.role === 'minor' ? 23 : 31;
     if (!tryPlaceTexLabel(occupied, tx, ty, lbl, px, isNb ? 8 : 14)) continue;
     seen.add(p.title);
-    ctx.font = isNb ? `600 ${px}px "PingFang SC", sans-serif` : `700 ${px}px "Noto Serif SC", "Songti SC", serif`;
+    ctx.font = isNb
+      ? `600 ${px}px "PingFang SC", "Noto Sans SC", sans-serif`
+      : `700 ${px}px "Source Han Serif SC", "Noto Serif SC", "Noto Serif CJK SC", "Songti SC", "STSong", "SimSun", serif`;
     ctx.lineWidth = isNb ? 3.6 : 5.2;
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
     ctx.fillStyle = isNb ? 'rgba(61, 59, 55, 0.86)' : '#1A1917';

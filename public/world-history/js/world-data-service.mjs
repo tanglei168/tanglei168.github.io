@@ -1,24 +1,24 @@
-// World Atlas Data Service: deep-time/prehistory/5000-yr chronology, 60-snapshot loader,
-// 100% Chinese lexicon & academic lore/persons hydration, spatial point-in-polygon genealogy, and China sync.
+// World Atlas Data Service: deep-time/prehistory/5000-yr chronology, 60-snapshot loader with
+// synchronous memory cache + Cache Storage persistence + sliding-window & idle background prefetcher,
+// 100% Chinese lexicon & academic lore/persons hydration, spatial genealogy, and China sync.
 
-import { WORLD_CITIES, isCityVisibleAtYear } from './world-cities-data.mjs?v=20261230';
-import { WORLD_DINOSAURS, dinosaursForYear } from './world-dino-catalog.mjs?v=20261230';
+import { WORLD_CITIES } from './world-cities-data.mjs?v=20261231';
+import { WORLD_DINOSAURS } from './world-dino-catalog.mjs?v=20261231';
 import {
   WORLD_ERAS,
-  findWorldEra,
   getLandmarkEvents,
   setWorldLoreBundle,
-} from './world-eras-data.mjs?v=20261230';
-import { setWorldPersonsBundle } from './world-journeys-data.mjs?v=20261230';
-import { WORLD_PASSES } from './world-passes-corridors.mjs?v=20261230';
+} from './world-eras-data.mjs?v=20261231';
+import { setWorldPersonsBundle } from './world-journeys-data.mjs?v=20261231';
+import { WORLD_PASSES } from './world-passes-corridors.mjs?v=20261231';
 import {
   POLITY_LABEL_ANCHORS,
   WORLD_REGIONS,
   setPolityLexicon,
   setPolitySearchIndex,
   translatePolityName,
-} from './world-polity-names.mjs?v=20261230';
-import { CHINA_SOVEREIGN_ISLANDS } from './world-sovereign-islands.mjs?v=20261230';
+} from './world-polity-names.mjs?v=20261231';
+import { CHINA_SOVEREIGN_ISLANDS } from './world-sovereign-islands.mjs?v=20261231';
 import {
   formatWorldYear,
   greatCircleKm,
@@ -27,7 +27,7 @@ import {
   polityTint,
   regionForCoord,
   resolveChinaSyncInfo,
-} from './world-geo-utils.mjs?v=20261230';
+} from './world-geo-utils.mjs?v=20261231';
 
 export {
   formatWorldYear,
@@ -39,6 +39,27 @@ export {
   resolveChinaSyncInfo,
 };
 
+const SNAP_CACHE_NAME = 'shanhai-world-snapshots-v20261231';
+
+async function fetchSnapshotJson(url) {
+  if (typeof window !== 'undefined' && 'caches' in window) {
+    try {
+      const box = await window.caches.open(SNAP_CACHE_NAME);
+      const hit = await box.match(url);
+      if (hit && hit.ok) return hit.json();
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`Snapshot HTTP ${res.status}`);
+      box.put(url, res.clone()).catch(() => {});
+      return res.json();
+    } catch (_) {
+      // Fall back to direct network fetch when Cache Storage is unavailable
+    }
+  }
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`Snapshot HTTP ${res.status}`);
+  return res.json();
+}
+
 export class WorldDataService {
   constructor(d3) {
     this.d3 = d3;
@@ -48,6 +69,8 @@ export class WorldDataService {
     this.chinaModernFeature = null;
     this.worldLand = null;
     this.cache = new Map();
+    this.resolvedSnapshots = new Map();
+    this.idleStarted = false;
     this.regionMap = new Map(WORLD_REGIONS.map((r) => [r.id, r]));
   }
 
@@ -80,28 +103,84 @@ export class WorldDataService {
     return this.manifest;
   }
 
-  async warmKeySnapshots() {
-    const focusYears = new Set([
+  hasSnapshotSync(snapItem) {
+    if (!snapItem) return false;
+    const fname = snapItem.filename || snapItem.file;
+    return Boolean(fname && this.resolvedSnapshots.has(fname));
+  }
+
+  getSnapshotSync(snapItem) {
+    if (!snapItem) return null;
+    const fname = snapItem.filename || snapItem.file;
+    return (fname && this.resolvedSnapshots.get(fname)) || null;
+  }
+
+  prefetchAround(year, radius = 2) {
+    const snaps = this.manifest?.snapshots || [];
+    if (snaps.length === 0) return;
+    let idx = snaps.findIndex((s) => s.year >= year);
+    if (idx === -1) idx = snaps.length - 1;
+    const offsets = [];
+    for (let d = 1; d <= radius; d += 1) {
+      offsets.push(idx + d, idx - d);
+    }
+    offsets.unshift(idx);
+    for (const i of offsets) {
+      if (i >= 0 && i < snaps.length && !this.hasSnapshotSync(snaps[i])) {
+        this.loadSnapshot(snaps[i]).catch(() => {});
+      }
+    }
+  }
+
+  startIdlePrefetch(anchorYear = 2026) {
+    if (this.idleStarted || typeof window === 'undefined') return;
+    this.idleStarted = true;
+    const snaps = this.manifest?.snapshots || [];
+    if (snaps.length === 0) return;
+
+    const priorityYears = [
+      anchorYear,
       ...WORLD_ERAS.map((e) => e.focusYear),
-      -220000000,
-      -125000000,
-      -70000,
-      -3000,
-      -200,
-      700,
-      1279,
-      1500,
-      1650,
-      1880,
-      1945,
-      2010,
-    ]);
-    await Promise.all(
-      [...focusYears].map((yr) => {
-        const meta = this.snapshotFor(yr);
-        return meta ? this.loadSnapshot(meta).catch(() => null) : Promise.resolve(null);
-      }),
-    );
+      -220000000, -160000000, -125000000, -68000000,
+      -70000, -3000, -500, -200, 100, 700, 1279, 1500, 1650, 1880, 1945, 2010,
+    ];
+    const queue = [];
+    const seen = new Set();
+    const enqueueMeta = (meta) => {
+      if (!meta) return;
+      const fname = meta.filename || meta.file;
+      if (!fname || seen.has(fname)) return;
+      seen.add(fname);
+      queue.push(meta);
+    };
+    for (const yr of priorityYears) enqueueMeta(this.snapshotFor(yr));
+    const sortedByDist = snaps.slice().sort((a, b) => Math.abs(a.year - anchorYear) - Math.abs(b.year - anchorYear));
+    for (const meta of sortedByDist) enqueueMeta(meta);
+
+    const scheduleIdle = window.requestIdleCallback
+      ? (cb) => window.requestIdleCallback(cb, { timeout: 1200 })
+      : (cb) => setTimeout(cb, 140);
+
+    let activeWorkers = 0;
+    const pump = () => {
+      while (activeWorkers < 2 && queue.length > 0) {
+        const next = queue.shift();
+        if (this.hasSnapshotSync(next)) continue;
+        activeWorkers += 1;
+        this.loadSnapshot(next)
+          .catch(() => {})
+          .finally(() => {
+            activeWorkers -= 1;
+            if (queue.length > 0) scheduleIdle(pump);
+          });
+      }
+    };
+    scheduleIdle(pump);
+  }
+
+  warmKeySnapshots() {
+    this.startIdlePrefetch(2026);
+    return Promise.resolve();
   }
 
   snapshotFor(year) {
@@ -110,6 +189,12 @@ export class WorldDataService {
       if (snaps[i].year <= year) return snaps[i];
     }
     return snaps[0] || null;
+  }
+
+  firstSnapshotAtOrAfter(minYear) {
+    const snaps = this.manifest?.snapshots || [];
+    const hit = snaps.find((s) => s.year >= minYear);
+    return hit ? hit.year : snaps[0]?.year ?? -3000;
   }
 
   adjacentSnapshotYear(year, dir) {
@@ -130,19 +215,19 @@ export class WorldDataService {
   async loadSnapshot(snapItem) {
     if (!snapItem) return [];
     const fname = snapItem.filename || snapItem.file;
+    if (this.resolvedSnapshots.has(fname)) return this.resolvedSnapshots.get(fname);
     if (this.cache.has(fname)) return this.cache.get(fname);
-    const promise = fetch(`./data/world/snapshots/${fname}`)
-      .then((res) => {
-        if (!res.ok) throw new Error(`Snapshot HTTP ${res.status}`);
-        return res.json();
+    const promise = fetchSnapshotJson(`./data/world/snapshots/${fname}`)
+      .then((geo) => {
+        const prepared = this._prepareFeatures(geo, snapItem.year <= -1000000);
+        this.resolvedSnapshots.set(fname, prepared);
+        return prepared;
       })
-      .then((geo) => this._prepareFeatures(geo, snapItem.year <= -1000000))
       .catch((err) => {
         this.cache.delete(fname);
         throw err;
       });
     this.cache.set(fname, promise);
-    if (this.cache.size > 64) this.cache.delete(this.cache.keys().next().value);
     return promise;
   }
 
@@ -260,58 +345,33 @@ export class WorldDataService {
       erasToScan.map(async (era) => {
         const snapMeta = this.snapshotFor(era.focusYear);
         const feats = await this.loadSnapshot(snapMeta).catch(() => []);
-        const hit = nearIsland && era.toYear >= 1949
-          ? { _zhName: '中华人民共和国', _rawName: "People's Republic of China", properties: {} }
-          : this.findFeatureAt(feats, lng, lat);
-
-        const eraCurated = curatedEvents
-          .filter((ev) => ev.year >= era.fromYear && ev.year <= era.toYear)
-          .map((ev) => ({
-            year: ev.year,
-            headline: `${ev.titleZh} — ${ev.detailZh}`,
-            site: nearPass?.nameZh || nearCity?.nameZh || '',
-            sourceZh: ev.sourceZh,
-            coord: [lng, lat],
-          }));
-        const fallbackMs = era.milestones.filter(
-          (m) => Array.isArray(m.coord) && greatCircleKm([lng, lat], m.coord) < 380,
-        );
-        const mergedEvents = eraCurated.length > 0 ? eraCurated : fallbackMs;
-
-        const isCap = Boolean(
-          nearCity &&
-            Array.isArray(nearCity.capitals) &&
-            nearCity.capitals.some((cy) => cy >= era.fromYear && cy <= era.toYear),
-        );
+        const hit = this.findFeatureAt(feats, lng, lat);
+        let regime = hit ? hit._zhName : '未建制域 / 自然聚落生境';
+        if (nearIsland && era.focusYear >= 1945) regime = '中华人民共和国';
+        const ev =
+          curatedEvents.find((item) => item.year >= era.fromYear && item.year <= era.toYear) ||
+          era.milestones.find((m) => greatCircleKm([lng, lat], m.coord) < 420) ||
+          null;
         return {
           era,
-          snapYear: snapMeta ? snapMeta.year : era.focusYear,
-          polityZh: hit ? hit._zhName : '自然生境 / 早期聚落未单列区',
-          polityRaw: hit ? hit._rawName : '',
-          subjectTo:
-            hit?.properties?.SUBJECTO && hit.properties.SUBJECTO !== hit._rawName
-              ? translatePolityName(hit.properties.SUBJECTO)
-              : '',
-          isCapital: isCap,
-          events: mergedEvents,
+          regime,
+          rawRegime: hit ? hit._rawName : '',
+          isCapital: Boolean(nearCity && nearCity.capitals?.some((cy) => cy >= era.fromYear && cy <= era.toYear)),
+          event: ev
+            ? { year: ev.year, headline: ev.titleZh || ev.headline, detail: ev.detailZh || ev.note || '' }
+            : null,
         };
       }),
     );
 
-    const reg = this.regionMap.get(regionForCoord([lng, lat])) || WORLD_REGIONS[0];
-    const inChinaBounds = Boolean(nearIsland) || (lng >= 73 && lng <= 136 && lat >= 3 && lat <= 54);
     return {
       coord: [lng, lat],
-      region: reg,
-      nearIsland,
-      nearCity,
-      nearPass,
-      inChinaBounds,
-      activeDinos: currentYear <= -65000000 ? dinosaursForYear(currentYear) : [],
-      era: findWorldEra(currentYear),
+      island: nearIsland,
+      city: nearCity,
+      pass: nearPass,
+      curatedEvents,
+      activeDinos: currentYear <= -65000000 ? WORLD_DINOSAURS.filter((d) => currentYear >= d.span[0] && currentYear <= d.span[1]) : [],
       timeline,
     };
   }
 }
-
-export { isCityVisibleAtYear };

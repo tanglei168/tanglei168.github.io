@@ -1,12 +1,12 @@
 // 15-Era Piecewise Nonlinear Scrubber Dock with 4 Macro-Epoch Quick Lenses
-// (全时空 2.3亿年 / 恐龙中生代 / 人类史前7万年 / 世界文明5000年), Transport Playback, and Toolbar Bindings.
+// (全时空 2.3亿年 / 恐龙中生代 / 人类史前7万年 / 世界文明5000年), RAF-throttled scrubbing, and Transport Bindings.
 
-import { WORLD_ERAS, findWorldEra } from './world-eras-data.mjs?v=20261230';
+import { WORLD_ERAS, findWorldEra } from './world-eras-data.mjs?v=20261231';
 import {
   formatWorldYear,
   normalizeWorldYear,
   resolveChinaSyncInfo,
-} from './world-data-service.mjs?v=20261230';
+} from './world-data-service.mjs?v=20261231';
 
 const PLAY_SPEEDS = [1, 2, 0.5, 0.25];
 
@@ -23,6 +23,15 @@ function activeErasList() {
   const macro = MACRO_EPOCHS.find((m) => m.id === activeMacroId) || MACRO_EPOCHS[0];
   const list = WORLD_ERAS.filter(macro.filter);
   return list.length > 0 ? list : WORLD_ERAS;
+}
+
+export function getActiveMacroRange() {
+  const eras = activeErasList();
+  return {
+    id: activeMacroId,
+    minYear: eras[0].fromYear,
+    maxYear: eras[eras.length - 1].toYear,
+  };
 }
 
 export function setMacroEpochLens(macroId, ctrl = null) {
@@ -129,11 +138,15 @@ export function syncWorldScrubberUi(year, snapMeta) {
 export function bindWorldDomControls(ctrl) {
   const track = document.getElementById('w-scrubber-track');
   let dragging = false;
+  let dragRaf = 0;
+  let pendingClientX = 0;
+
   const scrubAt = (clientX) => {
     const r = track.getBoundingClientRect();
     const frac = (clientX - r.left) / Math.max(1, r.width);
-    ctrl.jumpToYear(scrubberFracToYear(frac));
+    ctrl.jumpToYear(scrubberFracToYear(frac), false);
   };
+
   track.addEventListener('pointerdown', (e) => {
     ctrl.stopAutoplay();
     dragging = true;
@@ -141,11 +154,26 @@ export function bindWorldDomControls(ctrl) {
     scrubAt(e.clientX);
   });
   track.addEventListener('pointermove', (e) => {
-    if (dragging) scrubAt(e.clientX);
+    if (!dragging) return;
+    pendingClientX = e.clientX;
+    if (dragRaf) return;
+    dragRaf = requestAnimationFrame(() => {
+      dragRaf = 0;
+      if (dragging) scrubAt(pendingClientX);
+    });
   });
-  track.addEventListener('pointerup', () => {
+  const finishDrag = () => {
+    if (!dragging) return;
     dragging = false;
-  });
+    if (dragRaf) {
+      cancelAnimationFrame(dragRaf);
+      dragRaf = 0;
+      scrubAt(pendingClientX);
+    }
+    ctrl._syncUrl();
+  };
+  track.addEventListener('pointerup', finishDrag);
+  track.addEventListener('pointercancel', finishDrag);
 
   document.getElementById('w-act-prev').onclick = () => {
     ctrl.stopAutoplay();
@@ -163,10 +191,7 @@ export function bindWorldDomControls(ctrl) {
   document.getElementById('w-act-speed').onclick = () => {
     ctrl.playSpeedIdx = (ctrl.playSpeedIdx + 1) % PLAY_SPEEDS.length;
     document.getElementById('w-lbl-speed').textContent = `${PLAY_SPEEDS[ctrl.playSpeedIdx]}×`;
-    if (ctrl.playing) {
-      ctrl.stopAutoplay();
-      ctrl.toggleAutoplay();
-    }
+    if (ctrl.playing) ctrl.rescheduleAutoplay();
   };
 
   document.getElementById('w-act-reset').onclick = () => {
@@ -219,12 +244,12 @@ export function bindWorldDomControls(ctrl) {
     if (box) {
       box.onchange = () => {
         ctrl.layers[key] = box.checked;
-        ctrl._refreshStageOnly();
+        ctrl._refreshStageAndPanels();
       };
     }
   }
 }
 
 export function getWorldPlayStepMs(speedIdx) {
-  return Math.round(2200 / PLAY_SPEEDS[speedIdx % PLAY_SPEEDS.length]);
+  return Math.round(1650 / PLAY_SPEEDS[speedIdx % PLAY_SPEEDS.length]);
 }

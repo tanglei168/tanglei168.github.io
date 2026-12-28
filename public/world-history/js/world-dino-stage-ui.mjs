@@ -41,12 +41,13 @@ export function blobTexture(THREE) {
 }
 
 export function disposeTree(obj) {
+  const sharedAsset = Boolean(obj?.userData?.isModel);
   obj.traverse((o) => {
-    o.geometry?.dispose?.();
+    if (!sharedAsset) o.geometry?.dispose?.();
     const m = o.material;
     const mats = Array.isArray(m) ? m : m ? [m] : [];
     for (const mat of mats) {
-      mat.map?.dispose?.();
+      if (!sharedAsset) mat.map?.dispose?.();
       mat.dispose?.();
     }
   });

@@ -2,21 +2,30 @@
 // Mesozoic 3D Dinosaur Turntable, 3-Tier Academic Persons, Statutory Sovereign Islands, and Deep-Link state sync.
 
 import '../vendor/d3/d3.min.js';
-import { findDinosaurById } from './world-dino-catalog.mjs?v=20261230';
-import { findWorldEra } from './world-eras-data.mjs?v=20261230';
-import { WorldDataService, normalizeWorldYear } from './world-data-service.mjs?v=20261230';
-import { World2DStage } from './world-2d-stage.mjs?v=20261230';
-import { World3DGlobe } from './world-3d-globe.mjs?v=20261230';
-import { WorldPanelsRenderer } from './world-panels.mjs?v=20261230';
-import { WorldGameplayController } from './world-gameplay.mjs?v=20261230';
-import { createWorldControllerHooks } from './world-controller-hooks.mjs?v=20261230';
+import { dinosaursForYear, findDinosaurById } from './world-dino-catalog.mjs?v=20261231';
+import { prewarmDinoAssets } from './world-dino-gltf.mjs?v=20261231';
+import { findWorldEra } from './world-eras-data.mjs?v=20261231';
+import { WorldDataService, normalizeWorldYear } from './world-data-service.mjs?v=20261231';
+import { World2DStage } from './world-2d-stage.mjs?v=20261231';
+import { World3DGlobe } from './world-3d-globe.mjs?v=20261231';
+import { WorldPanelsRenderer } from './world-panels.mjs?v=20261231';
+import { WorldGameplayController } from './world-gameplay.mjs?v=20261231';
+import {
+  createWorldControllerHooks,
+  handleWorldKeydown,
+  hideWorldTooltip,
+  runToggleWorldAutoplay,
+  scheduleNextWorldPlayStep,
+  showWorldTooltip,
+  syncAutoplayBtnUi,
+  syncWorldUrlState,
+} from './world-controller-hooks.mjs?v=20261231';
 import {
   bindWorldDomControls,
   buildWorldEraScrubber,
-  getWorldPlayStepMs,
   syncWorldScrubberUi,
-} from './world-scrubber.mjs?v=20261230';
-import { locateOnWorldAtlas, queryWorldSearchCatalog } from './world-search-locate.mjs?v=20261230';
+} from './world-scrubber.mjs?v=20261231';
+import { locateOnWorldAtlas, queryWorldSearchCatalog } from './world-search-locate.mjs?v=20261231';
 
 export class WorldAtlasController {
   constructor(shellHooks) {
@@ -35,6 +44,8 @@ export class WorldAtlasController {
     this.playing = false;
     this.playSpeedIdx = 0;
     this.playTimer = null;
+    this.playSessionId = 0;
+    this.loadingTimer = null;
     this.reqVersion = 0;
 
     this.layers = {
@@ -83,8 +94,12 @@ export class WorldAtlasController {
     const q = initialParams || new URLSearchParams(location.search);
     const startYear = normalizeWorldYear(q.get('year'), 2026);
     await this.jumpToYear(startYear, false);
-    await Promise.all([this.data.warmKeySnapshots(), this.globe3d.ensureGlobeMesh()]);
-    if (q.get('dim') === '3d') await this.setDimension('3d');
+    if (q.get('dim') === '3d') {
+      await this.setDimension('3d');
+    } else {
+      this.globe3d.ensureGlobeMesh().catch(() => {});
+    }
+    this.data.startIdlePrefetch(startYear);
     this.applyQueryParams(q);
   }
 
@@ -110,6 +125,7 @@ export class WorldAtlasController {
   async openDinosaur(dino) {
     if (!dino) return;
     this.stopAutoplay();
+    prewarmDinoAssets([dino], { includeFossil: true });
     if (this.year > -65000000 || Math.abs(this.year - dino.snapshotYear) > 45000000) {
       await this.jumpToYear(dino.snapshotYear);
     }
@@ -177,8 +193,39 @@ export class WorldAtlasController {
     return next;
   }
 
+  _clearLoadingIndicator() {
+    if (this.loadingTimer) {
+      clearTimeout(this.loadingTimer);
+      this.loadingTimer = null;
+    }
+    document.getElementById('w-loading')?.classList.add('is-hidden');
+  }
+
+  _finalizeYearApply(snapMeta, feats, prevSnapYear, prevFeatures, syncUrl, skipGlobeTexture = false) {
+    const showGhost =
+      prevSnapYear !== null &&
+      prevSnapYear !== snapMeta.year &&
+      prevSnapYear > -3000 &&
+      snapMeta.year > -3000 &&
+      Math.abs(snapMeta.year - prevSnapYear) <= 250;
+    if (prevSnapYear !== snapMeta.year) {
+      this.ghostFeatures = showGhost ? prevFeatures : null;
+    }
+    this.snapshot = snapMeta;
+    this.features = feats;
+    this._clearLoadingIndicator();
+    this._refreshStageAndPanels({ skipGlobeTexture });
+    this.data.prefetchAround(this.year, 2);
+    if (this.year <= -65000000) prewarmDinoAssets(dinosaursForYear(this.year));
+    if (syncUrl) this._syncUrl();
+    if (this.shellHooks.onWorldYearChange) {
+      this.shellHooks.onWorldYearChange(this.year, findWorldEra(this.year));
+    }
+  }
+
   async jumpToYear(targetYear, syncUrl = true) {
     const token = ++this.reqVersion;
+    const prevYear = this.year;
     const prevFeatures = this.features;
     const prevSnapYear = this.snapshot ? this.snapshot.year : null;
     this.year = normalizeWorldYear(targetYear, this.year);
@@ -186,32 +233,38 @@ export class WorldAtlasController {
     syncWorldScrubberUi(this.year, snapMeta);
 
     if (this.year > -65000000) this.panels.closeDinosaurCard();
+    if (!snapMeta) return false;
 
-    const loadingEl = document.getElementById('w-loading');
-    if (loadingEl) loadingEl.classList.remove('is-hidden');
+    if (prevSnapYear === snapMeta.year && this.features.length > 0) {
+      const sameStatutory = (prevYear >= 1949) === (this.year >= 1949);
+      this._finalizeYearApply(snapMeta, this.features, prevSnapYear, prevFeatures, syncUrl, sameStatutory);
+      return true;
+    }
+
+    if (this.data.hasSnapshotSync(snapMeta)) {
+      const feats = this.data.getSnapshotSync(snapMeta);
+      this._finalizeYearApply(snapMeta, feats, prevSnapYear, prevFeatures, syncUrl, false);
+      return true;
+    }
+
+    if (this.loadingTimer) clearTimeout(this.loadingTimer);
+    this.loadingTimer = setTimeout(() => {
+      if (token === this.reqVersion) {
+        document.getElementById('w-loading')?.classList.remove('is-hidden');
+      }
+    }, 180);
+
     try {
       const feats = await this.data.loadSnapshot(snapMeta);
       if (token !== this.reqVersion) return false;
-      const showGhost =
-        prevSnapYear !== null &&
-        prevSnapYear !== snapMeta.year &&
-        prevSnapYear > -3000 &&
-        snapMeta.year > -3000 &&
-        Math.abs(snapMeta.year - prevSnapYear) <= 250;
-      this.ghostFeatures = showGhost ? prevFeatures : null;
-      this.snapshot = snapMeta;
-      this.features = feats;
-      if (loadingEl) loadingEl.classList.add('is-hidden');
-      this._refreshStageAndPanels();
-      if (syncUrl) this._syncUrl();
-      if (this.shellHooks.onWorldYearChange) {
-        this.shellHooks.onWorldYearChange(this.year, findWorldEra(this.year));
-      }
+      this._finalizeYearApply(snapMeta, feats, prevSnapYear, prevFeatures, syncUrl, false);
       return true;
     } catch (_) {
-      if (loadingEl) loadingEl.classList.add('is-hidden');
-      this._refreshStageAndPanels();
-      if (syncUrl) this._syncUrl();
+      if (token === this.reqVersion) {
+        this._clearLoadingIndicator();
+        this._refreshStageAndPanels();
+        if (syncUrl) this._syncUrl();
+      }
       return false;
     }
   }
@@ -228,6 +281,21 @@ export class WorldAtlasController {
     this.jumpToYear(m.year).then(() => {
       if (Array.isArray(m.coord)) this.flyTo(m.coord[0], m.coord[1], 2.8);
       this.panels.showMilestoneBalloon(m);
+    });
+  }
+
+  selectCorridor(cor) {
+    if (!cor) return;
+    const seg = cor.segments?.[0] || [];
+    const mid = seg[Math.floor(seg.length * 0.5)] || null;
+    if (mid) this.flyTo(mid[0], mid[1], 2.1);
+    const kindZh = cor.kind === 'road' ? '陆上历史商道与走廊' : '海上丝路与跨洋航道';
+    const fromZh = cor.span[0] < 0 ? `前${Math.abs(cor.span[0])}年` : `${cor.span[0]}年`;
+    this.panels.showMilestoneBalloon({
+      year: this.year,
+      site: `${kindZh}（${fromZh}—${cor.span[1]}年）`,
+      headline: cor.title,
+      note: cor.summary,
     });
   }
 
@@ -271,101 +339,49 @@ export class WorldAtlasController {
     };
   }
 
-  _refreshStageOnly() {
+  _refreshStageOnly(opts = {}) {
     const st = this._currentRenderState();
     this.stage2d.render(st);
-    this.globe3d.render(st);
+    this.globe3d.render(st, opts);
   }
 
-  _refreshStageAndPanels() {
+  _refreshStageAndPanels(opts = {}) {
     const st = this._currentRenderState();
     this.stage2d.render(st);
-    this.globe3d.render(st);
-    this.panels.renderLegend(this.features, this.focusedPolity, this.focusedRegion, this.year);
+    this.globe3d.render(st, opts);
+    this.panels.renderLegend(
+      this.features,
+      this.focusedPolity,
+      this.focusedRegion,
+      this.year,
+      this.layers,
+      Boolean(this.ghostFeatures?.length),
+    );
     this.panels.renderChroniclePane(st);
   }
 
+  rescheduleAutoplay() {
+    if (this.playing) scheduleNextWorldPlayStep(this, this.playSessionId);
+  }
+
   toggleAutoplay() {
-    if (this.playing) {
-      this.stopAutoplay();
-      return;
-    }
-    this.playing = true;
-    document.getElementById('w-act-autoplay')?.classList.add('is-playing');
-    this.playTimer = setInterval(() => {
-      if (this.year >= 2026) {
-        this.stopAutoplay();
-        return;
-      }
-      this.jumpToYear(this.data.adjacentSnapshotYear(this.year, 1));
-    }, getWorldPlayStepMs(this.playSpeedIdx));
+    return runToggleWorldAutoplay(this);
   }
 
   stopAutoplay() {
     this.playing = false;
+    this.playSessionId += 1;
     if (this.playTimer) {
-      clearInterval(this.playTimer);
+      clearTimeout(this.playTimer);
       this.playTimer = null;
     }
-    document.getElementById('w-act-autoplay')?.classList.remove('is-playing');
+    syncAutoplayBtnUi(false);
   }
 
-  handleKeydown(e) {
-    if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
-    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
-      e.preventDefault();
-      if (this.gameplay.journey) {
-        this.gameplay.stepStop(e.key === 'ArrowRight' ? 1 : -1);
-      } else {
-        this.stopAutoplay();
-        const next = e.shiftKey
-          ? this.year + (e.key === 'ArrowRight' ? 10 : -10)
-          : this.data.adjacentSnapshotYear(this.year, e.key === 'ArrowRight' ? 1 : -1);
-        this.jumpToYear(next);
-      }
-    } else if (e.key === ' ') {
-      e.preventDefault();
-      if (this.gameplay.journey) this.gameplay.toggleJourneyAutoplay();
-      else this.toggleAutoplay();
-    } else if (e.key === 'Escape') {
-      this.panels.hideMilestoneBalloon();
-      this.panels.toggleCompare(false);
-      this.panels.closeGenealogyCard();
-      this.panels.closeDinosaurCard();
-      this.panels.closePersonCard();
-      this.activeTrace = null;
-      this.focusedPersonProfile = null;
-      this._refreshStageOnly();
-    }
-  }
-
-  _showTooltip(ev, text) {
-    const tip = document.getElementById('w-hover-tip');
-    const stage = document.getElementById('w-viewport-frame');
-    if (!tip || !stage) return;
-    const r = stage.getBoundingClientRect();
-    tip.textContent = text;
-    tip.classList.remove('is-hidden');
-    tip.style.left = `${Math.min(r.width - 230, Math.max(10, ev.clientX - r.left + 14))}px`;
-    tip.style.top = `${Math.max(10, ev.clientY - r.top - 36)}px`;
-  }
-
-  _hideTooltip() {
-    document.getElementById('w-hover-tip')?.classList.add('is-hidden');
-  }
-
-  _syncUrl() {
-    if (window.__WORLD_CULTURE_SCOPE !== 'world') return;
-    const p = new URLSearchParams();
-    p.set('scope', 'world');
-    if (this.dimension === '3d') p.set('dim', '3d');
-    p.set('year', String(this.year));
-    if (this.gameplay.journey && this.gameplay.journey.kind === 'person') {
-      p.set('person', this.gameplay.journey.key);
-      p.set('stop', String(this.gameplay.journey.activeIdx));
-    }
-    history.replaceState(null, '', `${location.pathname}?${p.toString()}`);
-  }
+  handleKeydown(e) { handleWorldKeydown(this, e); }
+  _showTooltip(ev, text) { showWorldTooltip(ev, text); }
+  _hideTooltip() { hideWorldTooltip(); }
+  _syncUrl() { syncWorldUrlState(this); }
 
   resize() {
     this.stage2d.resize();

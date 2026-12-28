@@ -1,7 +1,8 @@
-// Stage, Panels, and Gameplay callback factories for WorldAtlasController.
+// Stage, Panels, Gameplay callback factories and UI/Keyboard/Autoplay helpers for WorldAtlasController.
 
-import { findJourneyByKey } from './world-journeys-data.mjs?v=20261230';
-import { formatWorldYear } from './world-data-service.mjs?v=20261230';
+import { findJourneyByKey } from './world-journeys-data.mjs?v=20261231';
+import { formatWorldYear } from './world-data-service.mjs?v=20261231';
+import { getActiveMacroRange, getWorldPlayStepMs } from './world-scrubber.mjs?v=20261231';
 
 export function createWorldControllerHooks(ctrl) {
   const stageCallbacks = {
@@ -11,6 +12,8 @@ export function createWorldControllerHooks(ctrl) {
     onLeavePolity: () => ctrl._hideTooltip(),
     onSelectCity: (c) => ctrl.openGenealogy(c.coord[0], c.coord[1], c.nameZh),
     onSelectPass: (p) => ctrl.openGenealogy(p.coord[0], p.coord[1], p.nameZh),
+    onHoverCorridor: (ev, cor) => ctrl._showTooltip(ev, `${cor.title}（点击查看路线详情）`),
+    onSelectCorridor: (cor) => ctrl.selectCorridor(cor),
     onSelectDino: (dino) => ctrl.openDinosaur(dino),
     onSelectIsland: (isl) => ctrl.openSovereignIsland(isl),
     onSelectMilestone: (m) => ctrl.selectMilestone(m),
@@ -65,6 +68,7 @@ export function createWorldControllerHooks(ctrl) {
       }
     },
     selectMilestone: (m) => ctrl.selectMilestone(m),
+    selectCorridor: (cor) => ctrl.selectCorridor(cor),
     jumpToYear: (yr) => ctrl.jumpToYear(yr),
     openGenealogy: (lng, lat, title) => ctrl.openGenealogy(lng, lat, title),
     drillToChina: (cnYear) => ctrl.shellHooks.switchScope('china', { year: cnYear }),
@@ -94,4 +98,118 @@ export function createWorldControllerHooks(ctrl) {
   };
 
   return { stageCallbacks, panelActions, gameplayHooks };
+}
+
+export function syncAutoplayBtnUi(playing) {
+  const btn = document.getElementById('w-act-autoplay');
+  if (!btn) return;
+  btn.classList.toggle('is-playing', playing);
+  btn.setAttribute('aria-pressed', playing ? 'true' : 'false');
+  btn.setAttribute('aria-label', playing ? '暂停自动播放' : '自动播放');
+}
+
+export function scheduleNextWorldPlayStep(ctrl, sessionId) {
+  if (!ctrl.playing || sessionId !== ctrl.playSessionId) return;
+  if (ctrl.playTimer) clearTimeout(ctrl.playTimer);
+  const range = getActiveMacroRange();
+  const upcoming = ctrl.data.adjacentSnapshotYear(ctrl.year, 1);
+  if (upcoming <= range.maxYear) ctrl.data.prefetchAround(upcoming, 2);
+
+  ctrl.playTimer = setTimeout(async () => {
+    if (!ctrl.playing || sessionId !== ctrl.playSessionId) return;
+    const curRange = getActiveMacroRange();
+    if (ctrl.year >= curRange.maxYear) {
+      ctrl.stopAutoplay();
+      return;
+    }
+    const target = Math.min(ctrl.data.adjacentSnapshotYear(ctrl.year, 1), curRange.maxYear);
+    await ctrl.jumpToYear(target);
+    if (!ctrl.playing || sessionId !== ctrl.playSessionId) return;
+    if (ctrl.year >= curRange.maxYear) {
+      ctrl.stopAutoplay();
+      return;
+    }
+    scheduleNextWorldPlayStep(ctrl, sessionId);
+  }, getWorldPlayStepMs(ctrl.playSpeedIdx));
+}
+
+export async function runToggleWorldAutoplay(ctrl) {
+  if (ctrl.playing) {
+    ctrl.stopAutoplay();
+    return;
+  }
+  ctrl.playing = true;
+  const sessionId = ++ctrl.playSessionId;
+  syncAutoplayBtnUi(true);
+
+  const range = getActiveMacroRange();
+  const firstYr =
+    ctrl.year >= range.maxYear
+      ? ctrl.data.firstSnapshotAtOrAfter(range.minYear)
+      : Math.min(ctrl.data.adjacentSnapshotYear(ctrl.year, 1), range.maxYear);
+
+  await ctrl.jumpToYear(firstYr);
+  if (!ctrl.playing || sessionId !== ctrl.playSessionId) return;
+  if (ctrl.year >= range.maxYear) {
+    ctrl.stopAutoplay();
+    return;
+  }
+  scheduleNextWorldPlayStep(ctrl, sessionId);
+}
+
+export function handleWorldKeydown(ctrl, e) {
+  if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
+  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+    e.preventDefault();
+    if (ctrl.gameplay.journey) {
+      ctrl.gameplay.stepStop(e.key === 'ArrowRight' ? 1 : -1);
+    } else {
+      ctrl.stopAutoplay();
+      const next = e.shiftKey
+        ? ctrl.year + (e.key === 'ArrowRight' ? 10 : -10)
+        : ctrl.data.adjacentSnapshotYear(ctrl.year, e.key === 'ArrowRight' ? 1 : -1);
+      ctrl.jumpToYear(next);
+    }
+  } else if (e.key === ' ') {
+    e.preventDefault();
+    if (ctrl.gameplay.journey) ctrl.gameplay.toggleJourneyAutoplay();
+    else ctrl.toggleAutoplay();
+  } else if (e.key === 'Escape') {
+    ctrl.panels.hideMilestoneBalloon();
+    ctrl.panels.toggleCompare(false);
+    ctrl.panels.closeGenealogyCard();
+    ctrl.panels.closeDinosaurCard();
+    ctrl.panels.closePersonCard();
+    ctrl.activeTrace = null;
+    ctrl.focusedPersonProfile = null;
+    ctrl._refreshStageOnly();
+  }
+}
+
+export function showWorldTooltip(ev, text) {
+  const tip = document.getElementById('w-hover-tip');
+  const stage = document.getElementById('w-viewport-frame');
+  if (!tip || !stage) return;
+  const r = stage.getBoundingClientRect();
+  tip.textContent = text;
+  tip.classList.remove('is-hidden');
+  tip.style.left = `${Math.min(r.width - 230, Math.max(10, ev.clientX - r.left + 14))}px`;
+  tip.style.top = `${Math.max(10, ev.clientY - r.top - 36)}px`;
+}
+
+export function hideWorldTooltip() {
+  document.getElementById('w-hover-tip')?.classList.add('is-hidden');
+}
+
+export function syncWorldUrlState(ctrl) {
+  if (window.__WORLD_CULTURE_SCOPE !== 'world') return;
+  const p = new URLSearchParams();
+  p.set('scope', 'world');
+  if (ctrl.dimension === '3d') p.set('dim', '3d');
+  p.set('year', String(ctrl.year));
+  if (ctrl.gameplay.journey && ctrl.gameplay.journey.kind === 'person') {
+    p.set('person', ctrl.gameplay.journey.key);
+    p.set('stop', String(ctrl.gameplay.journey.activeIdx));
+  }
+  history.replaceState(null, '', `${location.pathname}?${p.toString()}`);
 }

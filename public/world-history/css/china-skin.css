@@ -17,12 +17,18 @@
   --hairline: #EAE5D9;
   --card-shadow: 0 16px 48px rgba(26, 25, 23, 0.16);
   --corner-radius: 16px;
-  --serif-stack: var(--font);
+  --serif-stack: var(--serif);
   --sans-stack: var(--font);
-  --calligraphy-stack: var(--font);
+  --calligraphy-stack: var(--kai);
   --dynasty-accent: #244F75;
   background: #ffffff;
   font-family: var(--font);
+}
+
+#china-workspace #atlas-svg {
+  --serif-stack: var(--serif);
+  --sans-stack: var(--font);
+  --calligraphy-stack: var(--kai);
 }
 
 #china-workspace #atlas-shell { height: 100%; }

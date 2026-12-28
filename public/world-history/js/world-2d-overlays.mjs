@@ -1,12 +1,13 @@
-// D3 2D overlay renderers for World Atlas: corridors, straits, era-aware cities, milestones,
-// Mesozoic dinosaurs, statutory Chinese sovereign islands, journeys, pins, and collision-free labels.
+// D3 2D overlay renderers for World Atlas: interactive corridors & captions, straits, era-aware cities,
+// milestones, Mesozoic dinosaurs, statutory Chinese sovereign islands, journeys, pins, and Jiangshan-serif labels.
 
-import { WORLD_CITIES, cityDisplayNameForYear, isCityVisibleAtYear } from './world-cities-data.mjs?v=20261230';
-import { dinosaursForYear } from './world-dino-catalog.mjs?v=20261230';
-import { WORLD_CORRIDORS, WORLD_PASSES } from './world-passes-corridors.mjs?v=20261230';
-import { MODERN_COUNTRY_LABELS } from './world-polity-names.mjs?v=20261230';
-import { CHINA_SOVEREIGN_ISLANDS } from './world-sovereign-islands.mjs?v=20261230';
-import { formatWorldYear } from './world-data-service.mjs?v=20261230';
+import { WORLD_CITIES, cityDisplayNameForYear, isCityVisibleAtYear } from './world-cities-data.mjs?v=20261231';
+import { dinosaursForYear } from './world-dino-catalog.mjs?v=20261231';
+import { WORLD_CORRIDORS, WORLD_PASSES } from './world-passes-corridors.mjs?v=20261231';
+import { MODERN_COUNTRY_LABELS } from './world-polity-names.mjs?v=20261231';
+import { CHINA_SOVEREIGN_ISLANDS } from './world-sovereign-islands.mjs?v=20261231';
+import { formatWorldYear } from './world-data-service.mjs?v=20261231';
+import { compactPolityMapLabel } from './world-3d-label-sprites.mjs?v=20261231';
 
 export function render2DCorridorsAndPasses(stage, year, visible, inQuiz) {
   stage.corridorGroup.selectAll('*').remove();
@@ -14,11 +15,38 @@ export function render2DCorridorsAndPasses(stage, year, visible, inQuiz) {
   const activeCors = WORLD_CORRIDORS.filter((c) => year >= c.span[0] && year <= c.span[1]);
   for (const cor of activeCors) {
     for (const seg of cor.segments) {
-      stage.corridorGroup
-        .append('path')
-        .datum({ type: 'LineString', coordinates: seg })
-        .attr('class', `w2d-corridor w2d-corridor-${cor.kind}`)
-        .attr('d', stage.geoPath);
+      const datum = { type: 'LineString', coordinates: seg };
+      const sg = stage.corridorGroup
+        .append('g')
+        .attr('class', 'w2d-corridor-seg')
+        .on('pointerenter', (ev) => stage.cb.onHoverCorridor?.(ev, cor))
+        .on('pointermove', (ev) => stage.cb.onHoverCorridor?.(ev, cor))
+        .on('pointerleave', () => stage.cb.onLeavePolity?.())
+        .on('click', (ev) => {
+          ev.stopPropagation();
+          stage.cb.onSelectCorridor?.(cor);
+        });
+      sg.append('path').datum(datum).attr('class', `w2d-corridor w2d-corridor-${cor.kind}`).attr('d', stage.geoPath);
+      sg.append('path').datum(datum).attr('class', 'w2d-corridor-hit').attr('d', stage.geoPath);
+    }
+    if (!inQuiz && Array.isArray(cor.segments[0]) && cor.segments[0].length >= 2) {
+      const idx = cor.key === 'silk_overland' ? 3 : Math.floor(cor.segments[0].length * 0.5);
+      const mid = cor.segments[0][Math.min(cor.segments[0].length - 1, idx)];
+      const capG = stage.corridorGroup
+        .append('g')
+        .datum({ coord: mid, cor })
+        .attr('class', 'w2d-corridor-cap')
+        .on('pointerenter', (ev) => stage.cb.onHoverCorridor?.(ev, cor))
+        .on('pointerleave', () => stage.cb.onLeavePolity?.())
+        .on('click', (ev) => {
+          ev.stopPropagation();
+          stage.cb.onSelectCorridor?.(cor);
+        });
+      capG
+        .append('text')
+        .attr('class', `w2d-corridor-label is-${cor.kind}`)
+        .attr('dy', -5)
+        .text(cor.title);
     }
   }
   if (inQuiz) return;
@@ -183,6 +211,10 @@ export function rescale2DZoomOverlays(stage, t) {
     .selectAll('text')
     .style('display', (d) => (t.k >= (d.minZoomLabel || 1.8) ? null : 'none'));
   stage.corridorGroup.selectAll('g.w2d-pass').attr('transform', (p) => `translate(${stage.projection(p.coord)}) scale(${inv}) rotate(45)`);
+  stage.corridorGroup
+    .selectAll('g.w2d-corridor-cap')
+    .attr('transform', (d) => `translate(${stage.projection(d.coord)}) scale(${inv})`)
+    .style('display', t.k >= 1.05 ? null : 'none');
   stage.milestoneGroup.selectAll('g').attr('transform', (m) => `translate(${stage.projection(m.coord)}) scale(${inv})`);
   stage.journeyGroup.selectAll('g.w2d-stop').attr('transform', (s) => `translate(${stage.projection(s.coord)}) scale(${inv})`);
   stage.pinGroup.selectAll('g').attr('transform', (coord) => `translate(${stage.projection(coord)}) scale(${inv})`);
@@ -192,15 +224,24 @@ export function rescale2DZoomOverlays(stage, t) {
     stage.labelGroup.selectAll('text').remove();
   } else {
     const occupied = [];
+    if (st.layers.cities && st.year > -1000000) {
+      for (const c of WORLD_CITIES) {
+        if (!isCityVisibleAtYear(c, st.year)) continue;
+        const cp = t.apply(stage.projection(c.coord));
+        const cname = cityDisplayNameForYear(c, st.year);
+        occupied.push({ x: cp[0], y: cp[1] - 9, w: cname.length * 11.5 + 10 });
+      }
+    }
     const seen = new Set();
-    const fontPx = stage.width < 640 ? 11 : 13.5;
+    const fontPx = stage.width < 640 ? 11.5 : 14;
     const visible = st.features
       .filter((f) => {
         if (!f._rawName || seen.has(f._rawName) || f._area * t.k * t.k < 0.0014) return false;
         const p = t.apply(stage.projection(f._center));
-        const bw = Math.min(180, f._zhName.length * fontPx + 14);
+        const shortZh = compactPolityMapLabel(f._zhName);
+        const bw = Math.min(185, shortZh.length * (fontPx * 1.08) + 14);
         if (p[0] < 12 || p[0] > stage.width - 12 || p[1] < 12 || p[1] > stage.height - 12) return false;
-        if (occupied.some((o) => Math.abs(p[0] - o.x) < (bw + o.w) * 0.5 && Math.abs(p[1] - o.y) < 22)) return false;
+        if (occupied.some((o) => Math.abs(p[0] - o.x) < (bw + o.w) * 0.5 && Math.abs(p[1] - o.y) < 20)) return false;
         occupied.push({ x: p[0], y: p[1], w: bw });
         seen.add(f._rawName);
         return true;
@@ -215,8 +256,8 @@ export function rescale2DZoomOverlays(stage, t) {
       .attr('x', (f) => stage.projection(f._center)[0])
       .attr('y', (f) => stage.projection(f._center)[1])
       .attr('font-size', fontPx / t.k)
-      .attr('stroke-width', 3 / t.k)
-      .text((f) => (f._zhName.length > 18 ? `${f._zhName.slice(0, 17)}…` : f._zhName));
+      .attr('stroke-width', 3.2 / t.k)
+      .text((f) => compactPolityMapLabel(f._zhName));
   }
 
   if (!st || st.year <= -1000000 || !st.layers.modernNames || st.quiz) {

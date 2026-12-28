@@ -11,7 +11,7 @@ import {
   paintWorldGlobeTexture,
   rebuildWorldGlobeOverlays,
   vec3ToLngLat,
-} from './world-3d-painter.mjs?v=20261230';
+} from './world-3d-painter.mjs?v=20261231';
 
 export class World3DGlobe {
   constructor(d3, hostEl, callbacks) {
@@ -212,16 +212,26 @@ export class World3DGlobe {
     this.chinaModernFeature = chinaModernFeature;
   }
 
-  render(state) {
+  render(state, opts = {}) {
     this.lastState = state;
     if (!this.active || !this.globeMesh) return;
-    paintWorldGlobeTexture(this, state);
+    if (!opts.skipGlobeTexture || !this._hasPaintedTex) {
+      paintWorldGlobeTexture(this, state);
+      this._hasPaintedTex = true;
+    }
     rebuildWorldGlobeOverlays(this, state);
   }
 
   _bindPointer() {
     this.canvasEl.addEventListener('pointerdown', (e) => {
       this.pointerDown = { x: e.clientX, y: e.clientY };
+    });
+    this.canvasEl.addEventListener('pointermove', (e) => {
+      if (!this.active || e.buttons !== 0) return;
+      this._onHover(e);
+    });
+    this.canvasEl.addEventListener('pointerleave', () => {
+      this.cb.onLeavePolity?.();
     });
     this.canvasEl.addEventListener('click', (e) => {
       if (!this.active || !this.pointerDown) return;
@@ -233,6 +243,34 @@ export class World3DGlobe {
       e.preventDefault();
       this._onClick(e, true);
     });
+  }
+
+  _onHover(e) {
+    const now = performance.now();
+    if (this._lastHoverMs && now - this._lastHoverMs < 48) return;
+    this._lastHoverMs = now;
+    const rect = this.canvasEl.getBoundingClientRect();
+    const ndc = new THREE.Vector2(
+      ((e.clientX - rect.left) / rect.width) * 2 - 1,
+      -((e.clientY - rect.top) / rect.height) * 2 + 1,
+    );
+    this.raycaster.setFromCamera(ndc, this.camera);
+    const mHits = this.raycaster.intersectObjects(this.interactiveMeshes, false);
+    if (mHits.length > 0) {
+      const d = mHits[0].object.userData || {};
+      this.canvasEl.style.cursor = 'pointer';
+      if (d.kind === 'corridor' && d.corridor) {
+        this.cb.onHoverCorridor?.(e, d.corridor);
+        return;
+      }
+      if (d.kind === 'polity-label' && d.feature) {
+        this.cb.onHoverPolity?.(e, d.feature, this.lastState?.snapYear ?? 2010);
+        return;
+      }
+    } else {
+      this.canvasEl.style.cursor = 'grab';
+    }
+    this.cb.onLeavePolity?.();
   }
 
   _onClick(e, isDouble) {
@@ -251,6 +289,8 @@ export class World3DGlobe {
         else if (d.kind === 'island') this.cb.onSelectIsland?.(d.island);
         else if (d.kind === 'city') this.cb.onSelectCity(d.city);
         else if (d.kind === 'pass') this.cb.onSelectPass(d.pass);
+        else if (d.kind === 'corridor') this.cb.onSelectCorridor?.(d.corridor);
+        else if (d.kind === 'polity-label') this.cb.onSelectPolity?.(d.feature);
         else if (d.kind === 'journey-stop') this.cb.onSelectJourneyStop(d.idx);
         return;
       }

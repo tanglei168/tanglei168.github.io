@@ -35,16 +35,16 @@
 
 .w2d-graticule {
   fill: none;
-  stroke: rgba(96, 128, 128, 0.22);
-  stroke-width: 0.6;
+  stroke: rgba(96, 128, 128, 0.18);
+  stroke-width: 0.48;
   vector-effect: non-scaling-stroke;
   pointer-events: none;
 }
 
 .w2d-polity {
   fill-opacity: 0.66;
-  stroke: rgba(80, 84, 72, 0.55);
-  stroke-width: 0.75;
+  stroke: rgba(80, 84, 72, 0.48);
+  stroke-width: 0.62;
   vector-effect: non-scaling-stroke;
   cursor: pointer;
   transition: fill-opacity 0.14s ease;
@@ -53,39 +53,40 @@
 .w2d-polity:hover {
   fill-opacity: 0.86;
   stroke: #244F75;
-  stroke-width: 1.5;
+  stroke-width: 1.25;
 }
 
 .w2d-polity.is-focused {
   fill-opacity: 0.88;
   stroke: #244F75;
-  stroke-width: 2.2;
+  stroke-width: 1.75;
 }
 
 .w2d-polity.is-dim {
   fill-opacity: 0.16;
-  stroke-opacity: 0.25;
+  stroke-opacity: 0.22;
 }
 
 .w2d-polity.is-fuzzy-border {
-  stroke-dasharray: 4 3;
+  stroke-dasharray: 3.5 2.5;
   fill-opacity: 0.56;
 }
 
 .w2d-ghost-path {
   fill: none;
-  stroke: #D48124;
-  stroke-width: 1.7;
-  stroke-dasharray: 7 5;
+  stroke: #7d6a55;
+  stroke-opacity: 0.68;
+  stroke-width: 1.15;
+  stroke-dasharray: 4 3.5;
   vector-effect: non-scaling-stroke;
   pointer-events: none;
 }
 
 .w2d-modern-border {
   fill: none;
-  stroke: rgba(61, 59, 55, 0.42);
-  stroke-width: 0.8;
-  stroke-dasharray: 4 4;
+  stroke: rgba(61, 59, 55, 0.38);
+  stroke-width: 0.68;
+  stroke-dasharray: 3.5 3.5;
   vector-effect: non-scaling-stroke;
   pointer-events: none;
 }
@@ -93,7 +94,7 @@
 .w2d-china-statutory-border {
   fill: none;
   stroke: #b23a2e;
-  stroke-width: 1.6;
+  stroke-width: 1.45;
   vector-effect: non-scaling-stroke;
   pointer-events: none;
 }
@@ -101,23 +102,52 @@
 .w2d-nine-dash-line {
   fill: none;
   stroke: #b23a2e;
-  stroke-width: 2.0;
-  stroke-dasharray: 7 5;
+  stroke-width: 1.65;
+  stroke-dasharray: 5.5 3.5;
   vector-effect: non-scaling-stroke;
   pointer-events: none;
 }
 
 .w2d-corridor {
   fill: none;
-  stroke-width: 1.9;
-  stroke-dasharray: 6 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
   pointer-events: none;
+  transition: stroke-width 0.14s ease;
 }
 
-.w2d-corridor-road { stroke: #D48124; }
-.w2d-corridor-sea { stroke: #244F75; }
-.w2d-corridor-canal { stroke: #244F75; }
+.w2d-corridor-hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 10;
+  vector-effect: non-scaling-stroke;
+  pointer-events: stroke;
+  cursor: pointer;
+}
+
+.w2d-corridor-road { stroke: #9c6317; stroke-width: 1.35; stroke-dasharray: 2.5 3.5; }
+.w2d-corridor-sea { stroke: #2c5d8f; stroke-width: 1.35; stroke-dasharray: 2 4; }
+.w2d-corridor-canal { stroke: #1f6f8b; stroke-width: 1.45; stroke-dasharray: 5 2.5; }
+
+.w2d-corridor-seg:hover .w2d-corridor {
+  stroke-width: 2.25;
+}
+
+.w2d-corridor-label {
+  font-family: var(--serif);
+  font-size: 9.8px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-anchor: middle;
+  stroke: rgba(246, 243, 235, 0.95);
+  stroke-width: 2.8px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  cursor: pointer;
+}
+.w2d-corridor-label.is-road { fill: #5e3b10; }
+.w2d-corridor-label.is-sea, .w2d-corridor-label.is-canal { fill: #1d4266; }
 
 .w2d-pass rect {
   fill: #ffffff;
@@ -223,10 +253,13 @@
 }
 
 .w2d-label {
-  font-weight: 600;
+  font-family: var(--serif);
+  font-weight: 700;
+  letter-spacing: 0.08em;
   text-anchor: middle;
-  fill: #1A1917;
-  stroke: rgba(255, 255, 255, 0.92);
+  fill: #1c1612;
+  stroke: rgba(246, 243, 235, 0.95);
+  stroke-linejoin: round;
   paint-order: stroke;
   pointer-events: none;
 }
@@ -242,15 +275,15 @@
 
 .w2d-journey-arc {
   fill: none;
-  stroke: rgba(61, 59, 55, 0.55);
-  stroke-width: 2.1;
-  stroke-dasharray: 6 4;
+  stroke: rgba(61, 59, 55, 0.5);
+  stroke-width: 1.45;
+  stroke-dasharray: 4.5 3.5;
   vector-effect: non-scaling-stroke;
 }
 
 .w2d-journey-arc.is-active {
   stroke: #244F75;
-  stroke-width: 3;
+  stroke-width: 2.1;
   stroke-dasharray: none;
 }
 

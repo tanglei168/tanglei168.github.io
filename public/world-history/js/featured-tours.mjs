@@ -1,6 +1,6 @@
 // Curated Featured Tours across World 2D/3D Globe & China 3D Topographic Sandbox + Cloud/Local Bookmarks.
 
-import { formatWorldYear } from './world-data-service.mjs?v=20261230';
+import { formatWorldYear } from './world-data-service.mjs?v=20261231';
 
 export const FEATURED_TOURS = Object.freeze([
   {

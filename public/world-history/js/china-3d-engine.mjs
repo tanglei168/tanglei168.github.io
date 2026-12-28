@@ -12,9 +12,9 @@ import {
   loadChinaDem,
   world3DToGeo,
   world3DToStage,
-} from './china-3d-dem.mjs?v=20261230';
-import { China3DTextureCompositor } from './china-3d-texture.mjs?v=20261230';
-import { China3DOverlayManager } from './china-3d-overlays.mjs?v=20261230';
+} from './china-3d-dem.mjs?v=20261231';
+import { China3DTextureCompositor } from './china-3d-texture.mjs?v=20261231';
+import { China3DOverlayManager } from './china-3d-overlays.mjs?v=20261231';
 
 export class China3DSandboxEngine {
   constructor(hostEl, atlasApp) {

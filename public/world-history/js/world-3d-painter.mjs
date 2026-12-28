@@ -1,11 +1,16 @@
 // Equirectangular globe texture painter and 3D spherical markers/arcs/dinosaurs builder for World3DGlobe.
 
 import * as THREE from '../vendor/three/three.module.min.js';
-import { dinosaursForYear } from './world-dino-catalog.mjs?v=20261230';
-import { buildDinosaurMesh } from './world-dino-meshes.mjs?v=20261230';
-import { hasDinoModel, swapInDinoModel } from './world-dino-gltf.mjs?v=20261230';
-import { WORLD_CORRIDORS } from './world-passes-corridors.mjs?v=20261230';
-import { GlobeMarkerBuilder } from './world-3d-markers.mjs?v=20261230';
+import { dinosaursForYear } from './world-dino-catalog.mjs?v=20261231';
+import { buildDinosaurMesh } from './world-dino-meshes.mjs?v=20261231';
+import {
+  buildCachedDinoModelSync,
+  hasCachedDinoModel,
+  hasDinoModel,
+  loadDinoModel,
+} from './world-dino-gltf.mjs?v=20261231';
+import { WORLD_CORRIDORS } from './world-passes-corridors.mjs?v=20261231';
+import { GlobeMarkerBuilder } from './world-3d-markers.mjs?v=20261231';
 
 export const GLOBE_R = 10;
 export const TEX_W = 2048;
@@ -37,8 +42,9 @@ export function vec3ToLngLat(v) {
 function disposeChildren(group) {
   while (group.children.length > 0) {
     const c = group.children.pop();
-    if (c.children && c.children.length) disposeChildren(c);
-    if (c.geometry) c.geometry.dispose();
+    const sharedGlb = Boolean(c?.userData?.isModel);
+    if (c.children && c.children.length && !sharedGlb) disposeChildren(c);
+    if (!sharedGlb && c.geometry) c.geometry.dispose();
     if (c.material) {
       if (Array.isArray(c.material)) c.material.forEach((m) => m.dispose());
       else c.material.dispose();
@@ -46,8 +52,6 @@ function disposeChildren(group) {
   }
 }
 
-// Forest palette: lift the PBR globe with a soft self-lit wash of its own texture so the light
-// paper-like land/ocean colours survive the night-side shading; pale sky backdrop and halo.
 function applyGlobePalette(globe) {
   if (globe._forestPalette || !globe.globeMesh) return;
   globe._forestPalette = true;
@@ -88,8 +92,8 @@ export function paintWorldGlobeTexture(globe, state) {
 
   ctx.beginPath();
   globe.texPath(globe.d3.geoGraticule10());
-  ctx.strokeStyle = 'rgba(96, 128, 128, 0.2)';
-  ctx.lineWidth = 0.9;
+  ctx.strokeStyle = 'rgba(96, 128, 128, 0.16)';
+  ctx.lineWidth = 0.6;
   ctx.stroke();
 
   if (state.layers.polities) {
@@ -102,12 +106,12 @@ export function paintWorldGlobeTexture(globe, state) {
       ctx.beginPath();
       globe.texPath(f);
       ctx.fillStyle = f._rawName ? f._tint : 'rgba(236, 232, 222, 0.35)';
-      ctx.globalAlpha = isDim ? 0.18 : isFoc ? 0.82 : isPaleo ? 0.88 : state.layers.terrain ? 0.56 : 0.75;
+      ctx.globalAlpha = isDim ? 0.18 : isFoc ? 0.82 : isPaleo ? 0.88 : state.layers.terrain ? 0.54 : 0.72;
       ctx.fill();
-      ctx.globalAlpha = isDim ? 0.25 : 0.92;
-      if (!isPaleo && f._borderPrecision <= 1 && !isFoc) ctx.setLineDash([5, 4]);
-      ctx.strokeStyle = isFoc ? '#244F75' : isPaleo ? 'rgba(74, 70, 56, 0.7)' : 'rgba(80, 84, 72, 0.55)';
-      ctx.lineWidth = isFoc ? 2.5 : 1.05;
+      ctx.globalAlpha = isDim ? 0.22 : 0.84;
+      if (!isPaleo && f._borderPrecision <= 1 && !isFoc) ctx.setLineDash([4, 3]);
+      ctx.strokeStyle = isFoc ? '#244F75' : isPaleo ? 'rgba(74, 70, 56, 0.58)' : 'rgba(80, 84, 72, 0.46)';
+      ctx.lineWidth = isFoc ? 1.85 : 0.72;
       ctx.stroke();
       ctx.restore();
     }
@@ -115,9 +119,9 @@ export function paintWorldGlobeTexture(globe, state) {
 
   if (!isPaleo && state.layers.polities && state.ghostFeatures && state.ghostFeatures.length) {
     ctx.save();
-    ctx.setLineDash([7, 5]);
-    ctx.strokeStyle = 'rgba(181, 101, 29, 0.85)';
-    ctx.lineWidth = 1.8;
+    ctx.setLineDash([4, 3.5]);
+    ctx.strokeStyle = 'rgba(125, 106, 85, 0.68)';
+    ctx.lineWidth = 1.15;
     for (const gf of state.ghostFeatures) {
       if (!gf._rawName) continue;
       ctx.beginPath();
@@ -129,9 +133,9 @@ export function paintWorldGlobeTexture(globe, state) {
 
   if (!isPaleo && state.layers.modernBorders && globe.modernCountries) {
     ctx.save();
-    ctx.setLineDash([4, 4]);
-    ctx.strokeStyle = 'rgba(61, 59, 55, 0.42)';
-    ctx.lineWidth = 1.0;
+    ctx.setLineDash([3.5, 3.5]);
+    ctx.strokeStyle = 'rgba(61, 59, 55, 0.36)';
+    ctx.lineWidth = 0.72;
     ctx.beginPath();
     globe.texPath(globe.modernCountries);
     ctx.stroke();
@@ -144,7 +148,7 @@ export function paintWorldGlobeTexture(globe, state) {
   if (showStatutoryChina && globe.chinaModernFeature) {
     ctx.save();
     ctx.strokeStyle = '#b23a2e';
-    ctx.lineWidth = 1.9;
+    ctx.lineWidth = 1.45;
     ctx.beginPath();
     globe.texPath(globe.chinaModernFeature);
     ctx.stroke();
@@ -153,35 +157,36 @@ export function paintWorldGlobeTexture(globe, state) {
 
   if (!isPaleo && globe.nineDash && ((state.snapYear >= 1945 && state.layers.polities) || state.layers.modernBorders)) {
     ctx.save();
-    ctx.setLineDash([6, 4]);
+    ctx.setLineDash([5, 3.5]);
     ctx.strokeStyle = '#b23a2e';
-    ctx.lineWidth = 2.1;
+    ctx.lineWidth = 1.65;
     ctx.beginPath();
     globe.texPath(globe.nineDash);
     ctx.stroke();
     ctx.restore();
   }
 
-  if (state.layers.polities && state.layers.labels && !state.quiz) {
-    const seen = new Set();
-    ctx.save();
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.font = '700 18px "PingFang SC", "Noto Sans SC", sans-serif';
-    ctx.lineWidth = 3.6;
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
-    ctx.fillStyle = '#1A1917';
-    for (const f of state.features) {
-      if (!f._rawName || seen.has(f._rawName) || f._area < 0.008) continue;
-      seen.add(f._rawName);
-      const [tx, ty] = globe.texProj(f._center);
-      ctx.strokeText(f._zhName, tx, ty);
-      ctx.fillText(f._zhName, tx, ty);
-    }
-    ctx.restore();
-  }
-
   globe.globeTexture.needsUpdate = true;
+}
+
+function globeSurfaceRadius(globe, lng, lat) {
+  const dem = globe.dem;
+  if (!dem || !dem.grid) return GLOBE_R;
+  const u = (lng + 180) / 360;
+  const w = (90 - lat) / 180;
+  const cx = Math.min(dem.cols - 1, Math.max(0, Math.floor(u * dem.cols)));
+  const cy = Math.min(dem.rows - 1, Math.max(0, Math.floor(w * dem.rows)));
+  const meters = dem.grid[cy * dem.cols + cx];
+  return GLOBE_R + (meters > 0 ? Math.pow(meters / 6000, 0.85) * 0.36 : 0);
+}
+
+function registerDinoPickables(root, dino, picks) {
+  root.traverse((child) => {
+    if (child.isMesh) {
+      child.userData = { kind: 'dino', dino };
+      picks.push(child);
+    }
+  });
 }
 
 export function rebuildWorldGlobeOverlays(globe, state) {
@@ -193,11 +198,12 @@ export function rebuildWorldGlobeOverlays(globe, state) {
   const inQuiz = Boolean(state.quiz);
   const isPaleo = state.year <= -1000000;
 
-  // Standing 3D Dinosaur Sculptures on the Mesozoic 3D Paleogeographic Globe
+  // Standing 3D Dinosaur Sculptures on the Mesozoic 3D Paleogeographic Globe (single-pass GLB mount)
   if (!inQuiz && state.year <= -65000000) {
     const dinos = dinosaursForYear(state.year);
+    const picks = globe.interactiveMeshes;
     for (const dino of dinos) {
-      const dinoGroup = buildDinosaurMesh(THREE, dino);
+      const dinoGroup = new THREE.Group();
       const targetSize = Math.max(0.45, Math.min(1.05, 0.34 + Math.log10(Math.max(1.2, dino.lengthM)) * 0.48));
       const scale = targetSize / Math.max(1.2, dino.lengthM);
       dinoGroup.scale.setScalar(scale);
@@ -217,35 +223,30 @@ export function rebuildWorldGlobeOverlays(globe, state) {
       ring.position.y = 0.02 / scale;
       ring.rotation.x = -Math.PI * 0.5;
       ring.scale.setScalar(1 / scale);
+      ring.userData = { kind: 'dino', dino };
+      picks.push(ring);
       dinoGroup.add(ring);
 
-      const procMeshes = [];
-      dinoGroup.traverse((child) => {
-        if (child.isMesh) {
-          child.userData = { kind: 'dino', dino };
-          globe.interactiveMeshes.push(child);
-          procMeshes.push(child);
-        }
-      });
       globe.overlayGroup.add(dinoGroup);
       globe.dinoIdleTargets.push(dinoGroup);
-      if (hasDinoModel(dino)) {
-        const picks = globe.interactiveMeshes;
-        swapInDinoModel(THREE, dinoGroup, dino, { isStale: () => !dinoGroup.parent || globe.interactiveMeshes !== picks })
-          .then((model) => {
-            if (!model) return;
-            const dead = new Set(procMeshes);
-            for (let i = picks.length - 1; i >= 0; i -= 1) {
-              if (dead.has(picks[i])) picks.splice(i, 1);
-            }
-            model.traverse((child) => {
-              if (child.isMesh) {
-                child.userData = { kind: 'dino', dino };
-                picks.push(child);
-              }
-            });
-          })
-          .catch(() => {});
+
+      const useGlb = hasDinoModel(dino);
+      if (!useGlb || hasCachedDinoModel(dino)) {
+        const specimen = useGlb
+          ? buildCachedDinoModelSync(THREE, dino) || buildDinosaurMesh(THREE, dino)
+          : buildDinosaurMesh(THREE, dino);
+        dinoGroup.add(specimen);
+        dinoGroup.userData.animateIdle = specimen.userData?.animateIdle;
+        registerDinoPickables(specimen, dino, picks);
+      } else {
+        loadDinoModel(THREE, dino)
+          .catch(() => buildDinosaurMesh(THREE, dino))
+          .then((specimen) => {
+            if (!specimen || !dinoGroup.parent || globe.interactiveMeshes !== picks) return;
+            dinoGroup.add(specimen);
+            dinoGroup.userData.animateIdle = specimen.userData?.animateIdle;
+            registerDinoPickables(specimen, dino, picks);
+          });
       }
     }
   }
@@ -253,12 +254,36 @@ export function rebuildWorldGlobeOverlays(globe, state) {
   if (!isPaleo && state.layers.corridors) {
     for (const cor of WORLD_CORRIDORS) {
       if (state.year < cor.span[0] || state.year > cor.span[1]) continue;
-      const color = cor.kind === 'sea' ? 0x244F75 : 0xD48124;
+      const isRoad = cor.kind === 'road';
+      const color = isRoad ? 0x9c6317 : cor.kind === 'canal' ? 0x1f6f8b : 0x2c5d8f;
       for (const seg of cor.segments) {
-        const pts = seg.map(([lng, lat]) => lngLatToVec3(lng, lat, GLOBE_R + 0.08));
-        const curve = new THREE.CatmullRomCurve3(pts);
-        const geom = new THREE.TubeGeometry(curve, Math.max(16, seg.length * 5), 0.024, 6, false);
-        globe.overlayGroup.add(new THREE.Mesh(geom, new THREE.MeshBasicMaterial({ color })));
+        const rawPts = seg.map(([lng, lat]) => lngLatToVec3(lng, lat, globeSurfaceRadius(globe, lng, lat) + 0.035));
+        const curve = new THREE.CatmullRomCurve3(rawPts);
+        const steps = Math.max(36, seg.length * 10);
+        const sampled = curve.getPoints(steps).map((p) => {
+          const [lng, lat] = vec3ToLngLat(p);
+          return p.normalize().multiplyScalar(globeSurfaceRadius(globe, lng, lat) + 0.032);
+        });
+        const lineGeom = new THREE.BufferGeometry().setFromPoints(sampled);
+        const lineMat = new THREE.LineDashedMaterial({
+          color,
+          dashSize: isRoad ? 0.065 : cor.kind === 'canal' ? 0.095 : 0.052,
+          gapSize: isRoad ? 0.055 : cor.kind === 'canal' ? 0.048 : 0.062,
+          transparent: true,
+          opacity: 0.84,
+        });
+        const line = new THREE.Line(lineGeom, lineMat);
+        line.computeLineDistances();
+        globe.overlayGroup.add(line);
+
+        const hitGeom = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(sampled), Math.max(16, seg.length * 4), 0.048, 5, false);
+        const hitMesh = new THREE.Mesh(
+          hitGeom,
+          new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }),
+        );
+        hitMesh.userData = { kind: 'corridor', corridor: cor };
+        globe.overlayGroup.add(hitMesh);
+        globe.interactiveMeshes.push(hitMesh);
       }
     }
   }
@@ -266,13 +291,13 @@ export function rebuildWorldGlobeOverlays(globe, state) {
   if (state.journey && Array.isArray(state.journey.stops)) {
     const stops = state.journey.stops;
     for (let i = 0; i < stops.length - 1; i += 1) {
-      const p1 = lngLatToVec3(stops[i].coord[0], stops[i].coord[1], GLOBE_R + 0.12);
-      const p2 = lngLatToVec3(stops[i + 1].coord[0], stops[i + 1].coord[1], GLOBE_R + 0.12);
+      const p1 = lngLatToVec3(stops[i].coord[0], stops[i].coord[1], GLOBE_R + 0.1);
+      const p2 = lngLatToVec3(stops[i + 1].coord[0], stops[i + 1].coord[1], GLOBE_R + 0.1);
       const chord = p1.distanceTo(p2);
-      const mid = p1.clone().add(p2).normalize().multiplyScalar(GLOBE_R + 0.28 + chord * 0.24);
+      const mid = p1.clone().add(p2).normalize().multiplyScalar(GLOBE_R + 0.24 + chord * 0.2);
       const curve = new THREE.QuadraticBezierCurve3(p1, mid, p2);
       const isCur = state.journey.activeIdx === i + 1 || (state.journey.activeIdx < 0 && i === 0);
-      const tube = new THREE.TubeGeometry(curve, 36, isCur ? 0.075 : 0.045, 8, false);
+      const tube = new THREE.TubeGeometry(curve, 36, isCur ? 0.038 : 0.022, 8, false);
       globe.overlayGroup.add(
         new THREE.Mesh(
           tube,
@@ -285,7 +310,7 @@ export function rebuildWorldGlobeOverlays(globe, state) {
       if (isCur) {
         globe.activeArcCurve = curve;
         globe.travelSpark = new THREE.Mesh(
-          new THREE.SphereGeometry(0.16, 12, 12),
+          new THREE.SphereGeometry(0.11, 12, 12),
           new THREE.MeshBasicMaterial({ color: 0xF3C98B }),
         );
         globe.overlayGroup.add(globe.travelSpark);

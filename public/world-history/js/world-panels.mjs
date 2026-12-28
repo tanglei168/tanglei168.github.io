@@ -2,18 +2,19 @@
 // Interactive Legend, 4-Question Era Guide, 61-Snapshot Overview, Contemporaneous Persons/Dinosaurs Strip,
 // Synchronous China Drill-Down, 8-Region Comparison, and Multi-Epoch Genealogy Card.
 
-import { dinosaursForYear } from './world-dino-catalog.mjs?v=20261230';
-import { getSnapshotOverviewNote } from './world-eras-data.mjs?v=20261230';
-import { personsActiveNearYear } from './world-journeys-data.mjs?v=20261230';
-import { WORLD_REGIONS } from './world-polity-names.mjs?v=20261230';
-import { formatWorldYear, resolveChinaSyncInfo } from './world-data-service.mjs?v=20261230';
+import { dinosaursForYear } from './world-dino-catalog.mjs?v=20261231';
+import { getSnapshotOverviewNote } from './world-eras-data.mjs?v=20261231';
+import { personsActiveNearYear } from './world-journeys-data.mjs?v=20261231';
+import { WORLD_REGIONS } from './world-polity-names.mjs?v=20261231';
+import { formatWorldYear, resolveChinaSyncInfo } from './world-data-service.mjs?v=20261231';
 import {
+  appendWorldLineLegend,
   closeDinosaurMuseumCard,
   closePersonOrDualCard,
   openDinosaurMuseumCard,
   openPersonOrDualCard,
   renderAcademicPolityDossier,
-} from './world-panels-cards.mjs?v=20261230';
+} from './world-panels-cards.mjs?v=20261231';
 
 function el(tag, className = '', text = '') {
   const n = document.createElement(tag);
@@ -29,27 +30,13 @@ export class WorldPanelsRenderer {
     this.compareOpen = false;
   }
 
-  openDinosaurCard(dino) {
-    openDinosaurMuseumCard(dino, this.act);
-  }
+  openDinosaurCard(dino) { openDinosaurMuseumCard(dino, this.act); }
+  closeDinosaurCard() { closeDinosaurMuseumCard(); }
+  openPersonProfileCard(person) { openPersonOrDualCard({ kind: 'person', person }, this.act); }
+  openDualComparisonCard(dual) { openPersonOrDualCard({ kind: 'dual', dual }, this.act); }
+  closePersonCard() { closePersonOrDualCard(this.act); }
 
-  closeDinosaurCard() {
-    closeDinosaurMuseumCard();
-  }
-
-  openPersonProfileCard(person) {
-    openPersonOrDualCard({ kind: 'person', person }, this.act);
-  }
-
-  openDualComparisonCard(dual) {
-    openPersonOrDualCard({ kind: 'dual', dual }, this.act);
-  }
-
-  closePersonCard() {
-    closePersonOrDualCard(this.act);
-  }
-
-  renderLegend(features, focusedPolity, focusedRegion, year = 1500) {
+  renderLegend(features, focusedPolity, focusedRegion, year = 1500, layers = {}, hasGhost = false) {
     const host = document.getElementById('w-map-key');
     if (!host) return;
     host.replaceChildren();
@@ -74,6 +61,7 @@ export class WorldPanelsRenderer {
         regRow.append(rb);
       }
       host.append(regRow);
+      appendWorldLineLegend(host, year, layers, hasGhost, this.act);
     } else {
       const dinoRow = el('div', 'wk-regions');
       for (const d of dinosaursForYear(year)) {

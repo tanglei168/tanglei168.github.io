@@ -1,20 +1,28 @@
 // Realistic CC-BY 4.0 & CC0 glTF dinosaur models and fossil skeletons (IVPP PBR reconstructions,
-// Sketchfab via Objaverse, and Smithsonian NMNH Open Access). Models load lazily in the browser,
-// cache per URL, clone per use, normalize to the procedural frame (metres, head toward +X, feet at
-// y = 0), preserve PBR maps, keep eye/cornea materials wet-glossy, and clamp skin/bone matte.
+// Sketchfab via Objaverse, and Smithsonian NMNH Open Access). Models cache both in-flight Promises
+// and resolved GLTF scenes so prewarmed or revisited specimens instantiate synchronously with zero
+// two-phase placeholder flash, preserving PBR maps, wet-glossy eyes, and matte skin/bone clamping.
 
-import { patchSkinShader, applyAmbientLift } from './world-dino-skin-shader.mjs?v=20261230';
-import { DINO_MODEL_ASSETS } from './world-dino-assets.mjs?v=20261230';
+import { patchSkinShader, applyAmbientLift } from './world-dino-skin-shader.mjs?v=20261231';
+import { DINO_MODEL_ASSETS } from './world-dino-assets.mjs?v=20261231';
 
 export { DINO_MODEL_ASSETS };
 
+const HUMAN_URL = new URL('../assets/dinos/human-170m.glb', import.meta.url).href;
 const cache = new Map();
+const resolvedGltf = new Map();
 let loaderPromise = null;
+let loadedTools = null;
 
 function assetFor(dino, fossil) {
   const entry = DINO_MODEL_ASSETS[dino?.id];
   if (!entry) return null;
   return fossil ? entry.fossil || null : entry.flesh || null;
+}
+
+function assetUrlFor(dino, fossil) {
+  const asset = assetFor(dino, fossil);
+  return asset ? new URL(`../assets/dinos/${asset.file}`, import.meta.url).href : null;
 }
 
 export function hasDinoModel(dino, opts = {}) {
@@ -29,6 +37,15 @@ export function dinoModelCredit(dino, opts = {}) {
   return assetFor(dino, Boolean(opts.fossil))?.credit || '';
 }
 
+export function hasCachedDinoModel(dino, opts = {}) {
+  const url = assetUrlFor(dino, Boolean(opts.fossil));
+  return Boolean(loadedTools && url && resolvedGltf.has(url));
+}
+
+export function hasCachedHumanModel() {
+  return Boolean(resolvedGltf.has(HUMAN_URL));
+}
+
 function getLoaders() {
   if (!loaderPromise) {
     loaderPromise = Promise.all([
@@ -39,9 +56,11 @@ function getLoaders() {
       const draco = new d.DRACOLoader();
       draco.setDecoderPath(new URL('../vendor/three/addons/libs/draco/gltf/', import.meta.url).href);
       draco.setDecoderConfig({ type: 'wasm' });
+      if (typeof draco.preload === 'function') draco.preload();
       const loader = new g.GLTFLoader();
       loader.setDRACOLoader(draco);
-      return { loader, cloneSkinned: s.clone };
+      loadedTools = { loader, cloneSkinned: s.clone };
+      return loadedTools;
     });
   }
   return loaderPromise;
@@ -49,11 +68,33 @@ function getLoaders() {
 
 function loadGltf(url) {
   if (!cache.has(url)) {
-    const p = getLoaders().then(({ loader }) => loader.loadAsync(url));
-    p.catch(() => cache.delete(url));
+    const p = getLoaders().then(({ loader }) =>
+      loader.loadAsync(url).then((gltf) => {
+        resolvedGltf.set(url, gltf);
+        return gltf;
+      }),
+    );
+    p.catch(() => {
+      cache.delete(url);
+      resolvedGltf.delete(url);
+    });
     cache.set(url, p);
   }
   return cache.get(url);
+}
+
+export function prewarmDinoAssets(dinos = [], opts = {}) {
+  if (typeof window === 'undefined') return;
+  getLoaders().catch(() => {});
+  loadGltf(HUMAN_URL).catch(() => {});
+  for (const dino of dinos) {
+    const fleshUrl = assetUrlFor(dino, false);
+    if (fleshUrl) loadGltf(fleshUrl).catch(() => {});
+    if (opts.includeFossil) {
+      const fossilUrl = assetUrlFor(dino, true);
+      if (fossilUrl) loadGltf(fossilUrl).catch(() => {});
+    }
+  }
 }
 
 function yawFor(forward) {
@@ -78,9 +119,6 @@ function clampMatteShader(mat) {
   mat.customProgramCacheKey = () => `${prevKey}-matte-pbr`;
 }
 
-// Preserves PBR textures (map, normalMap, roughnessMap, aoMap). Eye/cornea materials stay glossy
-// (roughness <= 0.15) for wet catchlights; teeth/keratin keep semi-matte horn/enamel sheen; skin &
-// bone clamp roughness >= 0.68 and metalness <= 0.05 so models never look like plastic.
 function prepareTexturedModel(model, fossil) {
   model.traverse((obj) => {
     if (!obj.isMesh || !obj.material) return;
@@ -159,12 +197,7 @@ function hasSkinnedDescendant(scene) {
   return found;
 }
 
-export async function loadDinoModel(THREE, dino, opts = {}) {
-  const fossil = Boolean(opts.fossil);
-  const asset = assetFor(dino, fossil);
-  if (!asset) throw new Error(`no model for ${dino?.id}`);
-  const url = new URL(`../assets/dinos/${asset.file}`, import.meta.url).href;
-  const [gltf, { cloneSkinned }] = await Promise.all([loadGltf(url), getLoaders()]);
+function instantiateDinoModel(THREE, gltf, cloneSkinned, dino, asset, fossil, opts = {}) {
   const model = hasSkinnedDescendant(gltf.scene) ? cloneSkinned(gltf.scene) : gltf.scene.clone(true);
   model.updateMatrixWorld(true);
 
@@ -236,7 +269,25 @@ export async function loadDinoModel(THREE, dino, opts = {}) {
   root.userData.fossil = fossil;
   root.userData.credit = asset.credit;
   root.userData.lengthM = L;
+  root.userData.setAmbientLift = (v) => applyAmbientLift(root, v, lift);
   return root;
+}
+
+export function buildCachedDinoModelSync(THREE, dino, opts = {}) {
+  const fossil = Boolean(opts.fossil);
+  const asset = assetFor(dino, fossil);
+  const url = assetUrlFor(dino, fossil);
+  if (!asset || !url || !loadedTools || !resolvedGltf.has(url)) return null;
+  return instantiateDinoModel(THREE, resolvedGltf.get(url), loadedTools.cloneSkinned, dino, asset, fossil, opts);
+}
+
+export async function loadDinoModel(THREE, dino, opts = {}) {
+  const fossil = Boolean(opts.fossil);
+  const asset = assetFor(dino, fossil);
+  const url = assetUrlFor(dino, fossil);
+  if (!asset || !url) throw new Error(`no model for ${dino?.id}`);
+  const [gltf, { cloneSkinned }] = await Promise.all([loadGltf(url), getLoaders()]);
+  return instantiateDinoModel(THREE, gltf, cloneSkinned, dino, asset, fossil, opts);
 }
 
 function disposeParts(obj) {
@@ -246,6 +297,50 @@ function disposeParts(obj) {
     if (Array.isArray(m)) m.forEach((x) => x.dispose?.());
     else m?.dispose?.();
   });
+}
+
+function populateHumanGroupFromGltf(THREE, humanGroup, gltf) {
+  const model = gltf.scene.clone(true);
+  model.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(model, true);
+  const h = Math.max(1e-6, box.max.y - box.min.y);
+  const s = 1.7 / h;
+  const cx = (box.min.x + box.max.x) * 0.5;
+  const cz = (box.min.z + box.max.z) * 0.5;
+  model.scale.setScalar(s);
+  model.position.set(-cx * s, -box.min.y * s, -cz * s);
+  model.traverse((obj) => {
+    if (!obj.isMesh) return;
+    obj.castShadow = true;
+    obj.receiveShadow = true;
+  });
+  while (humanGroup.children.length > 0) {
+    const old = humanGroup.children[0];
+    humanGroup.remove(old);
+    disposeParts(old);
+  }
+  humanGroup.add(model);
+  humanGroup.userData.heightM = 1.7;
+  humanGroup.userData.isHumanGlb = true;
+  return model;
+}
+
+export function applyHumanModelSync(THREE, humanGroup) {
+  if (!humanGroup || !resolvedGltf.has(HUMAN_URL)) return null;
+  if (humanGroup.userData.isHumanGlb) return humanGroup.children[0] || null;
+  return populateHumanGroupFromGltf(THREE, humanGroup, resolvedGltf.get(HUMAN_URL));
+}
+
+export async function swapInHumanScaleModel(THREE, humanGroup) {
+  if (typeof window === 'undefined' || !humanGroup) return null;
+  if (humanGroup.userData.isHumanGlb) return humanGroup.children[0] || null;
+  if (resolvedGltf.has(HUMAN_URL)) return applyHumanModelSync(THREE, humanGroup);
+  try {
+    const gltf = await loadGltf(HUMAN_URL);
+    return populateHumanGroupFromGltf(THREE, humanGroup, gltf);
+  } catch (err) {
+    return null;
+  }
 }
 
 export async function swapInDinoModel(THREE, root, dino, opts = {}) {
@@ -272,39 +367,5 @@ export async function swapInDinoModel(THREE, root, dino, opts = {}) {
   root.userData.modelCredit = model.userData.credit;
   root.userData.exactAnchors = Boolean(model.userData.exactAnchors);
   root.userData.fossil = model.userData.fossil;
-  return model;
-}
-
-export async function swapInHumanScaleModel(THREE, humanGroup) {
-  if (typeof window === 'undefined' || !humanGroup) return null;
-  const url = new URL('../assets/dinos/human-170m.glb', import.meta.url).href;
-  let gltf;
-  try {
-    gltf = await loadGltf(url);
-  } catch (err) {
-    return null;
-  }
-  const model = gltf.scene.clone(true);
-  model.updateMatrixWorld(true);
-  const box = new THREE.Box3().setFromObject(model, true);
-  const h = Math.max(1e-6, box.max.y - box.min.y);
-  const s = 1.7 / h;
-  const cx = (box.min.x + box.max.x) * 0.5;
-  const cz = (box.min.z + box.max.z) * 0.5;
-  model.scale.setScalar(s);
-  model.position.set(-cx * s, -box.min.y * s, -cz * s);
-  model.traverse((obj) => {
-    if (!obj.isMesh) return;
-    obj.castShadow = true;
-    obj.receiveShadow = true;
-  });
-  while (humanGroup.children.length > 0) {
-    const old = humanGroup.children[0];
-    humanGroup.remove(old);
-    disposeParts(old);
-  }
-  humanGroup.add(model);
-  humanGroup.userData.heightM = 1.7;
-  humanGroup.userData.isHumanGlb = true;
   return model;
 }

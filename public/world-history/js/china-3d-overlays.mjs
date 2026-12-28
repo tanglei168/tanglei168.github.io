@@ -3,9 +3,9 @@
 // 3D parabolic person journey & custom poetry arcs, and 3D locate-quiz pins.
 
 import * as THREE from '../vendor/three/three.module.min.js';
-import { geoToWorld3D, stageToWorld3D } from './china-3d-dem.mjs?v=20261230';
-import { selectVisible3DSettlementsAndPasses } from './china-3d-topo.mjs?v=20261230';
-import { createPinKit, buildMapPin, buildHaloRing, animateHalo, PIN_COLORS } from './map-pin-3d.mjs?v=20261230';
+import { geoToWorld3D, stageToWorld3D } from './china-3d-dem.mjs?v=20261231';
+import { selectVisible3DSettlementsAndPasses } from './china-3d-topo.mjs?v=20261231';
+import { createPinKit, buildMapPin, buildHaloRing, animateHalo, PIN_COLORS } from './map-pin-3d.mjs?v=20261231';
 
 // Sandbox world units are ~3x the globe's, so pins are scaled up uniformly per role.
 const PIN_SCALE = Object.freeze({ capital: 3.4, city: 2.6, pass: 2.6, milestone: 2.8, stop: 2.8, trace: 3.4 });
@@ -97,27 +97,37 @@ export class China3DOverlayManager {
   _buildCorridors(app, dem, exaggeration) {
     const year = app.year;
     const colors = {
-      wall: 0x7d6a55,
-      canal: 0x2b8a9e,
-      road: 0xD48124,
-      sea: 0x244F75,
+      wall: 0x5a3826,
+      canal: 0x1f6f8b,
+      road: 0x9c6317,
+      sea: 0x2c5d8f,
     };
     for (const c of app.corridors || []) {
       if (Array.isArray(c.span) && (year < c.span[0] || year > c.span[1])) continue;
-      const color = colors[c.kind] || 0x8a6a4a;
+      const color = colors[c.kind] || 0x9c6317;
       for (const seg of c.segments || []) {
         if (!Array.isArray(seg) || seg.length < 2) continue;
-        const pts = seg.map(([lng, lat]) => geoToWorld3D(dem, lng, lat, exaggeration, 0.09));
+        const pts = seg.map(([lng, lat]) => geoToWorld3D(dem, lng, lat, exaggeration, 0.06));
         const curve = new THREE.CatmullRomCurve3(pts);
-        const steps = Math.max(12, seg.length * 4);
-        const radius = c.kind === 'wall' ? 0.085 : 0.065;
-        const geom = new THREE.TubeGeometry(curve, steps, radius, 6, false);
-        const mat = new THREE.MeshStandardMaterial({
-          color,
-          roughness: 0.45,
-          metalness: 0.12,
-        });
-        this.corridorGroup.add(new THREE.Mesh(geom, mat));
+        const steps = Math.max(24, seg.length * 6);
+        if (c.kind === 'wall') {
+          const geom = new THREE.TubeGeometry(curve, steps, 0.042, 5, false);
+          const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.65, metalness: 0.05 });
+          this.corridorGroup.add(new THREE.Mesh(geom, mat));
+        } else {
+          const sampled = curve.getPoints(steps);
+          const lineGeom = new THREE.BufferGeometry().setFromPoints(sampled);
+          const lineMat = new THREE.LineDashedMaterial({
+            color,
+            dashSize: c.kind === 'canal' ? 0.24 : 0.16,
+            gapSize: c.kind === 'canal' ? 0.12 : 0.15,
+            transparent: true,
+            opacity: 0.86,
+          });
+          const line = new THREE.Line(lineGeom, lineMat);
+          line.computeLineDistances();
+          this.corridorGroup.add(line);
+        }
       }
     }
   }

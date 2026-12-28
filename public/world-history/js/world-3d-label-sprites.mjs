@@ -1,9 +1,10 @@
-// Crisp CanvasTexture pill labels (YaYaExplore style) and a per-frame globe marker layout pass:
-// constant on-screen pin size, far-side culling, zoom gating and greedy label de-overlap.
+// Crisp CanvasTexture pill labels (YaYa Haoxue style) + Jiangshan classical serif halo sprites
+// for distortion-free, collision-resolved 3D Globe polity & corridor typography.
 
 import * as THREE from '../vendor/three/three.module.min.js';
 
-const FONT_STACK = '"PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif';
+const SANS_STACK = '"PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", sans-serif';
+const SERIF_STACK = '"Source Han Serif SC", "Noto Serif SC", "Noto Serif CJK SC", "Songti SC", "STSong", "SimSun", serif';
 const HIDDEN_LAYER = 31;
 
 export const LABEL_STYLES = Object.freeze({
@@ -17,19 +18,35 @@ export const LABEL_STYLES = Object.freeze({
   answer: { fill: '#244F75', text: '#ffffff', border: '#F3C98B', px: 12.5, weight: 700 },
 });
 
+const HALO_STYLES = Object.freeze({
+  empire: { px: 15.5, weight: 700, fill: '#1c1612', halo: 'rgba(246, 243, 235, 0.96)', haloW: 4.2, track: 1.5 },
+  kingdom: { px: 13.5, weight: 700, fill: '#241e18', halo: 'rgba(246, 243, 235, 0.94)', haloW: 3.8, track: 1.0 },
+  minor: { px: 12.0, weight: 600, fill: '#332c24', halo: 'rgba(246, 243, 235, 0.92)', haloW: 3.4, track: 0.6 },
+  'corridor-road': { px: 11.2, weight: 700, fill: '#7a4610', halo: 'rgba(246, 243, 235, 0.96)', haloW: 3.4, track: 0.6 },
+  'corridor-sea': { px: 11.2, weight: 700, fill: '#1b3e5e', halo: 'rgba(246, 243, 235, 0.96)', haloW: 3.4, track: 0.6 },
+});
+
 const texCache = new Map();
+
+export function compactPolityMapLabel(zhName) {
+  const raw = String(zhName || '').trim();
+  if (!raw) return '';
+  if (raw.length <= 8) return raw;
+  const stripped = raw.replace(/（[^）]{3,}）/g, '').trim();
+  const base = stripped.length >= 2 ? stripped : raw;
+  return base.length > 12 ? `${base.slice(0, 11)}…` : base;
+}
 
 function pixelRatio() {
   return Math.min(3, Math.max(1.5, (typeof window !== 'undefined' && window.devicePixelRatio) || 1) * 1.25);
 }
 
-// Returns { texture, cssW, cssH } where css sizes include the shadow margin.
 function pillTexture(text, styleKey) {
-  const key = `${styleKey}|${text}`;
+  const key = `pill|${styleKey}|${text}`;
   if (texCache.has(key)) return texCache.get(key);
   const st = LABEL_STYLES[styleKey] || LABEL_STYLES.city;
   const dpr = pixelRatio();
-  const font = `${st.weight} ${st.px}px ${FONT_STACK}`;
+  const font = `${st.weight} ${st.px}px ${SANS_STACK}`;
   const probe = document.createElement('canvas').getContext('2d');
   probe.font = font;
   const textW = Math.ceil(probe.measureText(text).width);
@@ -76,8 +93,57 @@ function pillTexture(text, styleKey) {
   return out;
 }
 
-// Pill sprite with constant screen size (sizeAttenuation off); `offset` = label centre in px
-// relative to the anchor (x right, y up). Textures are cached; materials are per sprite.
+function serifHaloTexture(text, tierKey) {
+  const key = `halo|${tierKey}|${text}`;
+  if (texCache.has(key)) return texCache.get(key);
+  const st = HALO_STYLES[tierKey] || HALO_STYLES.kingdom;
+  const dpr = pixelRatio();
+  const font = `${st.weight} ${st.px}px ${SERIF_STACK}`;
+  const probe = document.createElement('canvas').getContext('2d');
+  probe.font = font;
+  const chars = Array.from(String(text));
+  const glyphWidths = chars.map((ch) => probe.measureText(ch).width);
+  const totalW = glyphWidths.reduce((a, b) => a + b, 0) + Math.max(0, chars.length - 1) * st.track;
+  const padX = 8;
+  const padY = 6;
+  const cssW = Math.ceil(totalW + padX * 2);
+  const cssH = Math.ceil(st.px + padY * 2);
+  const cv = document.createElement('canvas');
+  cv.width = Math.ceil(cssW * dpr);
+  cv.height = Math.ceil(cssH * dpr);
+  const ctx = cv.getContext('2d');
+  ctx.scale(dpr, dpr);
+  ctx.font = font;
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'left';
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  ctx.lineWidth = st.haloW;
+  ctx.strokeStyle = st.halo;
+  ctx.fillStyle = st.fill;
+
+  let cursor = padX;
+  const cy = cssH * 0.5 + 0.5;
+  for (let i = 0; i < chars.length; i += 1) {
+    ctx.strokeText(chars[i], cursor, cy);
+    cursor += glyphWidths[i] + st.track;
+  }
+  cursor = padX;
+  for (let i = 0; i < chars.length; i += 1) {
+    ctx.fillText(chars[i], cursor, cy);
+    cursor += glyphWidths[i] + st.track;
+  }
+
+  const texture = new THREE.CanvasTexture(cv);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.generateMipmaps = false;
+  texture.minFilter = THREE.LinearFilter;
+  texture.magFilter = THREE.LinearFilter;
+  const out = { texture, cssW, cssH };
+  texCache.set(key, out);
+  return out;
+}
+
 export function makePillSprite(text, styleKey, offset = { x: 0, y: 14 }) {
   const { texture, cssW, cssH } = pillTexture(String(text), styleKey);
   const mat = new THREE.SpriteMaterial({
@@ -93,6 +159,21 @@ export function makePillSprite(text, styleKey, offset = { x: 0, y: 14 }) {
   return { sprite, cssW, cssH, offset };
 }
 
+export function makeSerifHaloSprite(text, tierKey = 'kingdom', offset = { x: 0, y: 0 }) {
+  const { texture, cssW, cssH } = serifHaloTexture(String(text), tierKey);
+  const mat = new THREE.SpriteMaterial({
+    map: texture,
+    transparent: true,
+    depthTest: false,
+    depthWrite: false,
+    sizeAttenuation: false,
+  });
+  const sprite = new THREE.Sprite(mat);
+  sprite.center.set(0.5 - offset.x / cssW, 0.5 - offset.y / cssH);
+  sprite.renderOrder = 14;
+  return { sprite, cssW, cssH, offset };
+}
+
 function setLayerDeep(obj, visible) {
   obj.traverse((o) => {
     if (visible) o.layers.set(0);
@@ -100,8 +181,6 @@ function setLayerDeep(obj, visible) {
   });
 }
 
-// Per-frame layout for globe markers. Items: { pin, anchor, normal, label, priority, minZoom,
-// halo, phase }. Driven by the globe's idle-animation loop hook (userData.animateIdle).
 export class GlobeMarkerLayout {
   constructor(globe) {
     this.globe = globe;
@@ -137,14 +216,14 @@ export class GlobeMarkerLayout {
       this._v.copy(cam.position).sub(it.anchor);
       const d = this._v.length();
       const facing = this._v.dot(it.normal) / Math.max(1e-6, d);
-      const front = facing > 0.2;
+      const front = facing > (it.minFacing ?? 0.2);
       if (it.pin) {
         setLayerDeep(it.pin, front);
         if (front) it.pin.scale.setScalar(Math.max(0.1, Math.min(3.2, (d / 9.5) * (720 / H) * (0.62 + 0.38 * facing))));
       }
       if (!it.label) continue;
       const lab = it.label;
-      let show = front && facing > 0.3 && zoomEq >= (it.minZoom || 0);
+      let show = front && facing > (it.minLabelFacing ?? 0.3) && zoomEq >= (it.minZoom || 0);
       if (show && it.pin) {
         const top = (it.pin.userData.pinTop || 0) * it.pin.scale.x;
         lab.sprite.position.copy(it.anchor).addScaledVector(it.normal, top);
@@ -153,8 +232,8 @@ export class GlobeMarkerLayout {
         this._p.copy(lab.sprite.position).project(cam);
         const sx = (this._p.x * 0.5 + 0.5) * W + lab.offset.x;
         const sy = (-this._p.y * 0.5 + 0.5) * H - lab.offset.y;
-        const bw = lab.cssW - 8;
-        const bh = lab.cssH - 8;
+        const bw = lab.cssW - 6;
+        const bh = lab.cssH - 6;
         const hit = occupied.some((o) => Math.abs(o.x - sx) < (o.w + bw) * 0.5 && Math.abs(o.y - sy) < (o.h + bh) * 0.5);
         if (hit && !it.force) show = false;
         else occupied.push({ x: sx, y: sy, w: bw, h: bh });

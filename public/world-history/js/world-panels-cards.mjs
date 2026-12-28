@@ -3,12 +3,14 @@
 // - 90-Polity Academic Dossier Card (capital chain, institutions, narrative, primary quote & monographs)
 // - Tier-2 Person Profile & Tier-3 Contemporaneous East-West Dual Comparison Cards
 
-import { WORLD_DINOSAURS } from './world-dino-catalog.mjs?v=20261230';
-import { DinoTurntableInspector } from './world-dino-turntable.mjs?v=20261230';
-import { evidenceTags } from './world-dino-teaching.mjs?v=20261230';
-import { getAcademicPolityProfile } from './world-eras-data.mjs?v=20261230';
-import { translatePolityName } from './world-polity-names.mjs?v=20261230';
-import { formatWorldYear } from './world-data-service.mjs?v=20261230';
+import { WORLD_DINOSAURS } from './world-dino-catalog.mjs?v=20261231';
+import { prewarmDinoAssets } from './world-dino-gltf.mjs?v=20261231';
+import { DinoTurntableInspector } from './world-dino-turntable.mjs?v=20261231';
+import { evidenceTags } from './world-dino-teaching.mjs?v=20261231';
+import { getAcademicPolityProfile } from './world-eras-data.mjs?v=20261231';
+import { WORLD_CORRIDORS } from './world-passes-corridors.mjs?v=20261231';
+import { translatePolityName } from './world-polity-names.mjs?v=20261231';
+import { formatWorldYear } from './world-data-service.mjs?v=20261231';
 
 function el(tag, className = '', text = '') {
   const n = document.createElement(tag);
@@ -143,6 +145,7 @@ export function openDinosaurMuseumCard(dino, act) {
       item.isChinaTreasure ? `[中国] ${item.nameZh}` : item.nameZh,
     );
     chip.type = 'button';
+    chip.onpointerenter = () => prewarmDinoAssets([item], { includeFossil: true });
     chip.onclick = () => act.openDinosaur(item);
     strip.append(chip);
   }
@@ -174,7 +177,9 @@ export function openDinosaurMuseumCard(dino, act) {
     card.append(cBox);
   }
 
-  requestAnimationFrame(() => getTurntable().mount(stageHost, dino));
+  const tt = getTurntable();
+  tt.mount(stageHost, dino);
+  requestAnimationFrame(() => tt.resize());
 }
 
 export function closeDinosaurMuseumCard() {
@@ -253,4 +258,39 @@ export function closePersonOrDualCard(act = null) {
   const card = document.getElementById('w-person-card');
   if (card) card.classList.add('is-hidden');
   if (act?.clearPersonPin) act.clearPersonPin();
+}
+
+export function appendWorldLineLegend(host, year, layers = {}, hasGhost = false, act = null) {
+  if (!host || year <= -1000000) return;
+  const activeCors = layers.corridors !== false
+    ? WORLD_CORRIDORS.filter((c) => year >= c.span[0] && year <= c.span[1])
+    : [];
+  const hasRoad = activeCors.some((c) => c.kind === 'road');
+  const hasSea = activeCors.some((c) => c.kind !== 'road');
+  const showRed = Boolean((year >= 1945 && layers.polities !== false) || layers.modernBorders);
+  if (!hasRoad && !hasSea && !showRed && !hasGhost) return;
+
+  const box = el('div', 'wk-lines');
+  const addRow = (cls, label) => {
+    const row = el('div', 'wk-line-row');
+    row.append(el('span', `wk-line-sample ${cls}`.trim()), el('span', '', label));
+    box.append(row);
+  };
+  if (hasRoad) addRow('', '琥珀线：陆上丝路与历史商道');
+  if (hasSea) addRow('is-sea', '靛青线：海上丝路与跨洋航道');
+  if (showRed) addRow('is-red', '朱红线：中国法定国界与十段线');
+  if (hasGhost) addRow('is-ghost', '棕灰虚线：上期政权疆域对比');
+
+  if (activeCors.length > 0 && act?.selectCorridor) {
+    const chips = el('div', 'wk-cor-chips');
+    for (const cor of activeCors) {
+      const btn = el('button', `wk-cor-chip is-${cor.kind === 'road' ? 'road' : 'sea'}`, cor.title);
+      btn.type = 'button';
+      btn.title = cor.summary;
+      btn.onclick = () => act.selectCorridor(cor);
+      chips.append(btn);
+    }
+    box.append(chips);
+  }
+  host.append(box);
 }

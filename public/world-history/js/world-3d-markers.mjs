@@ -1,17 +1,20 @@
-// World 3D globe point markers: capital/city pins, strait/pass diamonds, Chinese sovereign
-// island beacons, era milestone beacons, journey stops, trace and quiz pins (forest palette).
+// World 3D globe point & typography markers: Jiangshan-serif polity names, trade corridor tags,
+// capital/city pins, strait/pass diamonds, Chinese sovereign island beacons, milestones & journeys.
 
 import * as THREE from '../vendor/three/three.module.min.js';
-import { WORLD_CITIES, isCityVisibleAtYear, cityDisplayNameForYear } from './world-cities-data.mjs?v=20261230';
-import { WORLD_PASSES } from './world-passes-corridors.mjs?v=20261230';
-import { CHINA_SOVEREIGN_ISLANDS } from './world-sovereign-islands.mjs?v=20261230';
-import { createPinKit, buildMapPin, buildHaloRing, standOnNormal, PIN_COLORS } from './map-pin-3d.mjs?v=20261230';
-import { GlobeMarkerLayout, makePillSprite } from './world-3d-label-sprites.mjs?v=20261230';
+import { WORLD_CITIES, isCityVisibleAtYear, cityDisplayNameForYear } from './world-cities-data.mjs?v=20261231';
+import { WORLD_CORRIDORS, WORLD_PASSES } from './world-passes-corridors.mjs?v=20261231';
+import { CHINA_SOVEREIGN_ISLANDS } from './world-sovereign-islands.mjs?v=20261231';
+import { createPinKit, buildMapPin, buildHaloRing, standOnNormal, PIN_COLORS } from './map-pin-3d.mjs?v=20261231';
+import {
+  GlobeMarkerLayout,
+  compactPolityMapLabel,
+  makePillSprite,
+  makeSerifHaloSprite,
+} from './world-3d-label-sprites.mjs?v=20261231';
 
 const DEG = Math.PI / 180;
 
-// Label placements (px, x right / y up) keeping Diaoyu Dao / Chiwei Yu and the South China Sea
-// anchors from colliding: Diaoyu to the west, Chiwei to the south-east, Huangyan below.
 const ISLAND_LABEL_SIDE = Object.freeze({
   diaoyu_island: 'left',
   chiwei_islet: 'right-below',
@@ -25,7 +28,6 @@ function unitNormal(lng, lat) {
   return new THREE.Vector3(-Math.sin(phi) * Math.cos(theta), Math.cos(phi), Math.sin(phi) * Math.sin(theta));
 }
 
-// Matches the DEM lift applied to the globe mesh so pins stand on mountains, not inside them.
 function surfaceRadius(globe, radius, lng, lat) {
   const dem = globe.dem;
   if (!dem || !dem.grid) return radius;
@@ -54,7 +56,7 @@ function placeLabel(text, styleKey, side = 'above') {
 
 export function isCapitalAtYear(city, year) {
   return Boolean(
-    city.capitals?.some((cy) => Math.abs(cy - year) <= 220 || (year >= 1949 && cy === 1949 && city.key === 'beijing'))
+    city.capitals?.some((cy) => Math.abs(cy - year) <= 220 || (year >= 1949 && cy === 1949 && city.key === 'beijing')),
   );
 }
 
@@ -67,7 +69,6 @@ export class GlobeMarkerBuilder {
     globe.dinoIdleTargets.push(this.layout);
   }
 
-  // Adds a pin (and optional label/halo) at lng/lat; registers pickables with the globe.
   pin(coord, variant, userData, opts = {}) {
     const [lng, lat] = coord;
     const normal = unitNormal(lng, lat);
@@ -104,8 +105,102 @@ export class GlobeMarkerBuilder {
     return group;
   }
 
+  surfaceText(coord, text, tierKey, userData, opts = {}) {
+    if (!text || !Array.isArray(coord)) return;
+    const [lng, lat] = coord;
+    const normal = unitNormal(lng, lat);
+    const anchor = normal.clone().multiplyScalar(surfaceRadius(this.globe, this.radius, lng, lat) + (opts.lift ?? 0.06));
+    const label = makeSerifHaloSprite(text, tierKey, opts.offset || { x: 0, y: 0 });
+    label.sprite.position.copy(anchor);
+    if (userData) {
+      label.sprite.userData = userData;
+      this.globe.interactiveMeshes.push(label.sprite);
+    }
+    this.globe.overlayGroup.add(label.sprite);
+    this.layout.add({
+      pin: null,
+      anchor,
+      normal,
+      label,
+      priority: opts.priority || 30,
+      minZoom: opts.minZoom || 0,
+      minLabelFacing: opts.minFacing ?? 0.34,
+      force: Boolean(opts.force),
+    });
+  }
+
+  _buildPolitySerifLabels(state, isPaleo) {
+    const byRaw = new Map();
+    for (const f of state.features || []) {
+      if (!f._rawName || !Array.isArray(f._center)) continue;
+      if (!isPaleo && state.focusedRegion && f._region !== state.focusedRegion) continue;
+      const cur = byRaw.get(f._rawName);
+      if (!cur) {
+        byRaw.set(f._rawName, {
+          feature: f,
+          totalArea: f._area || 0,
+          bestPieceArea: f._area || 0,
+          center: f._center,
+        });
+      } else {
+        cur.totalArea += f._area || 0;
+        if ((f._area || 0) > cur.bestPieceArea) {
+          cur.bestPieceArea = f._area || 0;
+          cur.center = f._center;
+          cur.feature = f;
+        }
+      }
+    }
+
+    const items = [...byRaw.values()]
+      .filter((it) => it.totalArea >= 0.0018 || state.focusedPolity === it.feature._rawName)
+      .sort((a, b) => b.totalArea - a.totalArea)
+      .slice(0, 72);
+
+    for (const it of items) {
+      const f = it.feature;
+      const isFoc = Boolean(state.focusedPolity && state.focusedPolity === f._rawName);
+      const isTribalZone = /群体|文化$/.test(f._zhName);
+      const area = it.totalArea;
+      const tier = isTribalZone ? 'minor' : area >= 0.018 || isFoc ? 'empire' : area >= 0.006 ? 'kingdom' : 'minor';
+      const minZoom = isFoc ? 0 : isTribalZone ? 1.08 : area >= 0.018 ? 0.5 : area >= 0.006 ? 0.72 : 1.35;
+      const basePri = isFoc ? 88 : area >= 0.018 ? 55 : area >= 0.006 ? 43 : 25;
+      const priority = isTribalZone && !isFoc ? Math.max(16, basePri - 22) : basePri;
+      const labelZh = compactPolityMapLabel(f._zhName);
+      this.surfaceText(
+        it.center,
+        labelZh,
+        tier,
+        { kind: 'polity-label', feature: f },
+        { priority, minZoom, minFacing: 0.34, force: isFoc },
+      );
+    }
+  }
+
+  _buildCorridorCaptions(year) {
+    for (const cor of WORLD_CORRIDORS) {
+      if (year < cor.span[0] || year > cor.span[1]) continue;
+      const seg = cor.segments?.[0];
+      if (!Array.isArray(seg) || seg.length < 2) continue;
+      const idx = cor.key === 'silk_overland' ? 3 : Math.floor(seg.length * 0.5);
+      const mid = seg[Math.min(seg.length - 1, idx)];
+      const tier = cor.kind === 'road' ? 'corridor-road' : 'corridor-sea';
+      this.surfaceText(
+        mid,
+        cor.title,
+        tier,
+        { kind: 'corridor', corridor: cor },
+        { priority: 26, minZoom: 0.95, lift: 0.11, minFacing: 0.35 },
+      );
+    }
+  }
+
   build(state, { inQuiz, isPaleo, showStatutory }) {
     const year = state.year;
+
+    if (!inQuiz && state.layers.polities && state.layers.labels) {
+      this._buildPolitySerifLabels(state, isPaleo);
+    }
 
     if (!inQuiz && !isPaleo && showStatutory) {
       for (const isl of CHINA_SOVEREIGN_ISLANDS) {
@@ -121,6 +216,7 @@ export class GlobeMarkerBuilder {
     }
 
     if (!inQuiz && !isPaleo && state.layers.corridors) {
+      this._buildCorridorCaptions(year);
       for (const pass of WORLD_PASSES) {
         if (year < pass.appear) continue;
         this.pin(pass.coord, 'pass', { kind: 'pass', pass }, {

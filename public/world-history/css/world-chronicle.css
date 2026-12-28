@@ -131,9 +131,12 @@
 }
 
 .w-transport { display: flex; align-items: center; gap: 6px; }
-.w-round-btn { width: 40px; height: 40px; border-radius: 50%; border: 0; background: var(--brand); color: #ffffff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.w-round-btn { width: 40px; height: 40px; border-radius: 50%; border: 0; background: var(--brand); color: #ffffff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: background 0.15s ease, transform 0.12s ease; }
 .w-round-btn:hover { background: var(--brand-hover); }
-.w-round-btn.is-playing { background: var(--brand-deep); }
+.w-round-btn.is-playing { background: var(--brand-deep); box-shadow: 0 0 0 3px rgba(36, 79, 117, 0.18); }
+.w-round-btn .w-ico-pause { display: none; }
+.w-round-btn.is-playing .w-ico-play { display: none; }
+.w-round-btn.is-playing .w-ico-pause { display: block; }
 .w-rail-wrap { flex: 1; min-width: 0; }
 .w-rail-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 5px; min-width: 0; }
 
