@@ -1,4 +1,4 @@
-// Pure chronology, great-circle distance, macro-region classification, palette, and China era sync helpers.
+// Pure chronology, great-circle distance, macro-region classification, palette, capital rules, and China era sync helpers.
 
 const DEG_TO_RAD = Math.PI / 180;
 const EARTH_R_KM = 6371.0088;
@@ -74,6 +74,21 @@ export function hasFeatureName(f) {
   return Boolean(f?.properties && typeof f.properties.NAME === 'string' && f.properties.NAME.trim());
 }
 
+export function isCityActiveCapital(city, year) {
+  if (!city) return false;
+  if (city.key === 'taipei') return false;
+  if (city.isChinaLink) {
+    if (year >= 1949) return city.key === 'beijing';
+    if (year >= 1927) return city.key === 'nanjing';
+    if (year >= 1421) return city.key === 'beijing';
+    if (year >= 1368) return city.key === 'nanjing';
+    if (year >= 1271) return city.key === 'beijing';
+    if (year >= 1129) return city.key === 'liangzhu' || city.key === 'beijing';
+    return Boolean(city.capitals?.some((cy) => cy < 1129 && Math.abs(cy - year) <= 150));
+  }
+  return Boolean(city.capitals?.some((cy) => Math.abs(cy - year) <= 220));
+}
+
 export function resolveChinaSyncInfo(year) {
   const y = Number(year);
   if (y <= -145000000) {
@@ -94,19 +109,25 @@ export function resolveChinaSyncInfo(year) {
   if (y < -770) return { label: '西周（丰镐分封宗法与礼乐文明时期）', canDrill: false, chinaYear: -403 };
   if (y < -403) return { label: '东周 · 春秋列国争霸与老子孔子轴心时代', canDrill: false, chinaYear: -403 };
 
+  if (y >= 1949) {
+    return { label: '中华人民共和国', dynastyTitle: '中华人民共和国', canDrill: true, chinaYear: Math.min(2026, y) };
+  }
+
   const app = globalThis.window?.atlasApp;
   if (app && Array.isArray(app.dynasties)) {
     const idx = typeof app._findDynastyIndex === 'function' ? app._findDynastyIndex(y) : -1;
     const dyn = app.dynasties[idx];
     if (dyn) {
       const era = typeof app.formatEraLabel === 'function' ? app.formatEraLabel(y, dyn) : '';
+      const cleanLabel = era && era !== dyn.title && !era.startsWith(dyn.title) ? `${dyn.title} · ${era}` : dyn.title;
       return {
-        label: era ? `${dyn.title} · ${era}` : dyn.title,
+        label: cleanLabel,
         dynastyTitle: dyn.title,
         canDrill: true,
         chinaYear: Math.max(-403, Math.min(2026, y)),
       };
     }
   }
-  return { label: y >= 1949 ? '中华人民共和国' : '中国历代纪年', canDrill: true, chinaYear: Math.max(-403, Math.min(2026, y)) };
+  if (y >= 1912) return { label: '中华民国（1912—1949）', canDrill: true, chinaYear: y };
+  return { label: '中国历代纪年', canDrill: true, chinaYear: Math.max(-403, Math.min(2026, y)) };
 }

@@ -1,13 +1,13 @@
 // D3 2D overlay renderers for World Atlas: interactive corridors & captions, straits, era-aware cities,
 // milestones, Mesozoic dinosaurs, statutory Chinese sovereign islands, journeys, pins, and Jiangshan-serif labels.
 
-import { WORLD_CITIES, cityDisplayNameForYear, isCityVisibleAtYear } from './world-cities-data.mjs?v=20261233';
-import { dinosaursForYear } from './world-dino-catalog.mjs?v=20261233';
-import { WORLD_CORRIDORS, WORLD_PASSES } from './world-passes-corridors.mjs?v=20261233';
-import { MODERN_COUNTRY_LABELS } from './world-polity-names.mjs?v=20261233';
-import { CHINA_SOVEREIGN_ISLANDS } from './world-sovereign-islands.mjs?v=20261233';
-import { formatWorldYear } from './world-data-service.mjs?v=20261233';
-import { compactPolityMapLabel } from './world-3d-label-sprites.mjs?v=20261233';
+import { WORLD_CITIES, cityDisplayNameForYear, isCityVisibleAtYear } from './world-cities-data.mjs?v=20261234';
+import { dinosaursForYear } from './world-dino-catalog.mjs?v=20261234';
+import { WORLD_CORRIDORS, WORLD_PASSES } from './world-passes-corridors.mjs?v=20261234';
+import { MODERN_COUNTRY_LABELS } from './world-polity-names.mjs?v=20261234';
+import { CHINA_SOVEREIGN_ISLANDS } from './world-sovereign-islands.mjs?v=20261234';
+import { formatWorldYear, isCityActiveCapital } from './world-data-service.mjs?v=20261234';
+import { compactPolityMapLabel } from './world-3d-label-sprites.mjs?v=20261234';
 
 export function render2DCorridorsAndPasses(stage, year, visible, inQuiz) {
   stage.corridorGroup.selectAll('*').remove();
@@ -75,7 +75,7 @@ export function render2DCitiesAndMilestones(stage, year, era, layers, inQuiz) {
       .selectAll('g')
       .data(cities, (c) => c.key)
       .join('g')
-      .attr('class', (c) => `w2d-city${c.capitals?.some((cy) => Math.abs(cy - year) <= 220 || (year >= 1949 && cy === 1949 && c.key === 'beijing')) ? ' is-capital' : ''}`)
+      .attr('class', (c) => `w2d-city${isCityActiveCapital(c, year) ? ' is-capital' : ''}`)
       .on('click', (ev, c) => {
         ev.stopPropagation();
         stage.cb.onSelectCity(c);
@@ -233,31 +233,41 @@ export function rescale2DZoomOverlays(stage, t) {
       }
     }
     const seen = new Set();
-    const fontPx = stage.width < 640 ? 11.5 : 14;
-    const visible = st.features
-      .filter((f) => {
-        if (!f._rawName || seen.has(f._rawName) || f._area * t.k * t.k < 0.0014) return false;
-        const p = t.apply(stage.projection(f._center));
-        const shortZh = compactPolityMapLabel(f._zhName);
-        const bw = Math.min(185, shortZh.length * (fontPx * 1.08) + 14);
-        if (p[0] < 12 || p[0] > stage.width - 12 || p[1] < 12 || p[1] > stage.height - 12) return false;
-        if (occupied.some((o) => Math.abs(p[0] - o.x) < (bw + o.w) * 0.5 && Math.abs(p[1] - o.y) < 20)) return false;
+    const basePx = stage.width < 640 ? 11.5 : 14;
+    const placed = [];
+    const sortedFeats = [...st.features].sort((a, b) => (b._area || 0) - (a._area || 0));
+    const offsets = [[0, 0], [-10.5, 6.8], [-11.5, 7.2], [-13.5, 6.2], [-7.5, 4.2], [0, 5.2], [0, -5.2], [7.5, 4.2]];
+    for (const f of sortedFeats) {
+      if (!f._rawName || seen.has(f._rawName) || f._area * t.k * t.k < 0.0014) continue;
+      const shortZh = compactPolityMapLabel(f._zhName);
+      const px = shortZh.length >= 6 && t.k < 1.6 ? Math.max(11, basePx - 2.2) : basePx;
+      const bw = Math.min(180, shortZh.length * (px * 1.02) + 8);
+      const cands = f._area >= 0.015 ? offsets : [[0, 0]];
+      for (const [dlng, dlat] of cands) {
+        const geo = dlng === 0 && dlat === 0 ? f._center : [f._center[0] + dlng, f._center[1] + dlat];
+        if ((dlng !== 0 || dlat !== 0) && !stage.d3.geoContains(f, geo)) continue;
+        const proj = stage.projection(geo);
+        const p = t.apply(proj);
+        if (p[0] < 12 || p[0] > stage.width - 12 || p[1] < 12 || p[1] > stage.height - 12) continue;
+        if (occupied.some((o) => Math.abs(p[0] - o.x) < (bw + o.w) * 0.45 && Math.abs(p[1] - o.y) < 14)) continue;
         occupied.push({ x: p[0], y: p[1], w: bw });
         seen.add(f._rawName);
-        return true;
-      })
-      .slice(0, 90);
+        placed.push({ key: f._rawName, text: shortZh, x: proj[0], y: proj[1], px });
+        break;
+      }
+      if (placed.length >= 90) break;
+    }
 
     stage.labelGroup
       .selectAll('text')
-      .data(visible, (f) => f._rawName)
+      .data(placed, (d) => d.key)
       .join('text')
       .attr('class', 'w2d-label')
-      .attr('x', (f) => stage.projection(f._center)[0])
-      .attr('y', (f) => stage.projection(f._center)[1])
-      .attr('font-size', fontPx / t.k)
+      .attr('x', (d) => d.x)
+      .attr('y', (d) => d.y)
+      .attr('font-size', (d) => d.px / t.k)
       .attr('stroke-width', 3.2 / t.k)
-      .text((f) => compactPolityMapLabel(f._zhName));
+      .text((d) => d.text);
   }
 
   if (!st || st.year <= -1000000 || !st.layers.modernNames || st.quiz) {

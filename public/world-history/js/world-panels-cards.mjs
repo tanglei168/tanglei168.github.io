@@ -3,14 +3,15 @@
 // - 90-Polity Academic Dossier Card (capital chain, institutions, narrative, primary quote & monographs)
 // - Tier-2 Person Profile & Tier-3 Contemporaneous East-West Dual Comparison Cards
 
-import { WORLD_DINOSAURS } from './world-dino-catalog.mjs?v=20261233';
-import { prewarmDinoAssets } from './world-dino-gltf.mjs?v=20261233';
-import { DinoTurntableInspector } from './world-dino-turntable.mjs?v=20261233';
-import { evidenceTags } from './world-dino-teaching.mjs?v=20261233';
-import { getAcademicPolityProfile } from './world-eras-data.mjs?v=20261233';
-import { WORLD_CORRIDORS } from './world-passes-corridors.mjs?v=20261233';
-import { translatePolityName } from './world-polity-names.mjs?v=20261233';
-import { formatWorldYear } from './world-data-service.mjs?v=20261233';
+import { WORLD_DINOSAURS, dinosaursForYear } from './world-dino-catalog.mjs?v=20261234';
+import { prewarmDinoAssets } from './world-dino-gltf.mjs?v=20261234';
+import { DinoTurntableInspector } from './world-dino-turntable.mjs?v=20261234';
+import { evidenceTags } from './world-dino-teaching.mjs?v=20261234';
+import { getAcademicPolityProfile } from './world-eras-data.mjs?v=20261234';
+import { personsActiveNearYear } from './world-journeys-data.mjs?v=20261234';
+import { WORLD_CORRIDORS } from './world-passes-corridors.mjs?v=20261234';
+import { translatePolityName } from './world-polity-names.mjs?v=20261234';
+import { formatWorldYear } from './world-data-service.mjs?v=20261234';
 
 function el(tag, className = '', text = '') {
   const n = document.createElement(tag);
@@ -293,4 +294,90 @@ export function appendWorldLineLegend(host, year, layers = {}, hasGhost = false,
     box.append(chips);
   }
   host.append(box);
+}
+
+export function renderEraQuickPopover(panels, year, era) {
+  const pop = document.getElementById('w-quick-popover');
+  const btnPeople = document.getElementById('w-btn-ico-people');
+  const btnFourq = document.getElementById('w-btn-ico-fourq');
+  const countEl = document.getElementById('w-ico-people-count');
+  const isMesozoic = year <= -65000000;
+  const dinos = isMesozoic ? dinosaursForYear(year) : [];
+  const active = isMesozoic ? { journeys: [], duals: [], profiles: [] } : personsActiveNearYear(year);
+  const total = isMesozoic ? dinos.length : active.journeys.length + active.duals.length + active.profiles.length;
+
+  if (countEl) countEl.textContent = String(total);
+  if (btnPeople) {
+    btnPeople.title = isMesozoic ? `当期 3D 古生物模型（${total} 种）` : `时代人物行迹与同频群像（${total} 位）`;
+    btnPeople.classList.toggle('is-active', panels.quickTab === 'people');
+    btnPeople.setAttribute('aria-expanded', panels.quickTab === 'people' ? 'true' : 'false');
+  }
+  if (btnFourq) {
+    btnFourq.classList.toggle('is-active', panels.quickTab === 'fourq');
+    btnFourq.setAttribute('aria-expanded', panels.quickTab === 'fourq' ? 'true' : 'false');
+  }
+  if (!pop) return;
+  if (!panels.quickTab) {
+    pop.classList.add('is-hidden');
+    pop.replaceChildren();
+    return;
+  }
+
+  pop.classList.remove('is-hidden');
+  pop.replaceChildren();
+  const head = el('div', 'w-qp-head');
+  const heading = panels.quickTab === 'people'
+    ? (isMesozoic ? `当期 3D 古生物模型 · ${total} 种` : `时代人物行迹与同频群像 · ${total} 位`)
+    : '时代四问精讲导读';
+  const closeBtn = el('button', 'w-qp-close', '×');
+  closeBtn.type = 'button';
+  closeBtn.setAttribute('aria-label', '收起面板');
+  closeBtn.onclick = () => { panels.quickTab = null; renderEraQuickPopover(panels, year, era); };
+  head.append(el('span', '', heading), closeBtn);
+  pop.append(head);
+
+  if (panels.quickTab === 'people') {
+    const chips = el('div', 'w-jump-pills');
+    if (isMesozoic) {
+      for (const d of dinos) {
+        const b = el('button', 'w-jump-pill', d.isChinaTreasure ? `◆ ${d.nameZh}` : d.nameZh);
+        b.type = 'button';
+        b.onclick = () => panels.act.openDinosaur(d);
+        chips.append(b);
+      }
+    } else if (total === 0) {
+      chips.append(el('span', 'w-cmp-empty', '当前深时阶段暂无具名历史人物'));
+    } else {
+      for (const j of active.journeys.slice(0, 6)) {
+        const b = el('button', 'w-jump-pill is-journey-pill', `行迹 · ${j.nameZh}`);
+        b.type = 'button';
+        b.onclick = () => panels.act.openJourneyPerson(j);
+        chips.append(b);
+      }
+      for (const d of active.duals.slice(0, 2)) {
+        const b = el('button', 'w-jump-pill is-dual-pill', `同频 · ${d.titleZh.split('：')[0]}`);
+        b.type = 'button';
+        b.onclick = () => panels.openDualComparisonCard(d);
+        chips.append(b);
+      }
+      for (const p of active.profiles.slice(0, 6)) {
+        const b = el('button', 'w-jump-pill', p.nameZh);
+        b.type = 'button';
+        b.onclick = () => panels.act.focusPersonProfile(p);
+        chips.append(b);
+      }
+    }
+    pop.append(chips);
+  } else if (era.fourQuestions) {
+    const grid = el('div', 'w-fourq-grid');
+    for (const [k, v] of [
+      ['空间大势', era.fourQuestions.spatialZh], ['制度科技', era.fourQuestions.legacyZh],
+      ['转折现场', era.fourQuestions.turningPointZh], ['中外镜鉴', era.fourQuestions.chinaMirrorZh],
+    ]) {
+      const row = el('div', 'w-fourq-item');
+      row.append(el('strong', 'w-fourq-k', k), el('span', 'w-fourq-v', v));
+      grid.append(row);
+    }
+    pop.append(grid);
+  }
 }

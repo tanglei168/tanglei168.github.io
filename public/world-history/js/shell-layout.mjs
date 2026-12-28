@@ -6,7 +6,7 @@ import {
   createTimelineZoomState,
   panTimelineWindow,
   zoomTimelineWindow,
-} from './world-timeline-zoom.mjs?v=20261233';
+} from './world-timeline-zoom.mjs?v=20261234';
 
 export function mountChinaSearchDock() {
   const wrap = document.querySelector('#china-workspace #scrubber-rail-wrap');
@@ -58,4 +58,14 @@ export function mountChinaSearchDock() {
     win = createTimelineZoomState();
     applyTransform();
   });
+
+  const cnLayersLbl = document.getElementById('lbl-layers-btn');
+  if (cnLayersLbl) {
+    const syncSettingLbl = () => {
+      if (cnLayersLbl.textContent === '图层') cnLayersLbl.textContent = '设置';
+      else if (cnLayersLbl.textContent === '圖層') cnLayersLbl.textContent = '設置';
+    };
+    syncSettingLbl();
+    new MutationObserver(syncSettingLbl).observe(cnLayersLbl, { childList: true, characterData: true, subtree: true });
+  }
 }

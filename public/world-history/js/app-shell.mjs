@@ -1,11 +1,13 @@
 // Unified YaYa-forest Shell orchestrating World Global (2D + 3D Globe) & China Detail (2D + 3D Topographic Sandbox).
 
-import { installChinaBridge } from './china-bridge.mjs?v=20261233';
-import { WorldAtlasController } from './world-controller.mjs?v=20261233';
-import { formatWorldYear } from './world-data-service.mjs?v=20261233';
-import { mountBookmarksPopover, mountFeaturedToursPopover } from './featured-tours.mjs?v=20261233';
-import { mountChinaSearchDock } from './shell-layout.mjs?v=20261233';
-import { bindCrossScopeOmniSearch } from './shell-omni-search.mjs?v=20261233';
+import { installChinaBridge } from './china-bridge.mjs?v=20261234';
+import { WorldAtlasController } from './world-controller.mjs?v=20261234';
+import { formatWorldYear } from './world-data-service.mjs?v=20261234';
+import { mountBookmarksPopover, mountFeaturedToursPopover } from './featured-tours.mjs?v=20261234';
+import { mountChinaSearchDock } from './shell-layout.mjs?v=20261234';
+import { bindCrossScopeOmniSearch } from './shell-omni-search.mjs?v=20261234';
+
+const POPOVER_IDS = ['uc-featured-popover', 'uc-bookmark-popover', 'uc-tools-popover', 'w-layers-popover'];
 
 function resolveInitialScope(q) {
   if (q.get('scope') === 'china' || q.get('view') === 'china') return 'china';
@@ -32,6 +34,18 @@ function showToast(msg) {
   toastTimer = setTimeout(() => el.classList.add('is-hidden'), 2400);
 }
 
+function syncPopoverTriggerAria() {
+  const toolsOpen = !document.getElementById('uc-tools-popover')?.classList.contains('is-hidden');
+  const settingsOpen = !document.getElementById('w-layers-popover')?.classList.contains('is-hidden');
+  document.getElementById('uc-tools-btn')?.setAttribute('aria-expanded', toolsOpen ? 'true' : 'false');
+  document.getElementById('w-act-layers')?.setAttribute('aria-expanded', settingsOpen ? 'true' : 'false');
+}
+
+function closeAllShellPopovers() {
+  for (const pid of POPOVER_IDS) document.getElementById(pid)?.classList.add('is-hidden');
+  syncPopoverTriggerAria();
+}
+
 function syncShellButtons() {
   document.getElementById('world-workspace').classList.toggle('is-active', activeScope === 'world');
   document.getElementById('china-workspace').classList.toggle('is-active', activeScope === 'china');
@@ -39,8 +53,8 @@ function syncShellButtons() {
   document.getElementById('uc-scope-china').classList.toggle('is-active', activeScope === 'china');
   document.getElementById('uc-dim-2d').classList.toggle('is-active', activeDim === '2d');
   document.getElementById('uc-dim-3d').classList.toggle('is-active', activeDim === '3d');
-  document.getElementById('uc-world-tools')?.classList.toggle('is-hidden', activeScope !== 'world');
-  if (activeScope !== 'world') document.getElementById('w-layers-popover')?.classList.add('is-hidden');
+  document.getElementById('uc-world-layers-sec')?.classList.toggle('is-hidden', activeScope !== 'world');
+  document.getElementById('uc-china-layers-sec')?.classList.toggle('is-hidden', activeScope !== 'china');
   const lbl3d = document.getElementById('uc-dim-3d-label');
   if (lbl3d) lbl3d.textContent = activeScope === 'china' ? '3D 山河沙盘' : '3D 地球';
 }
@@ -86,10 +100,7 @@ async function applyWorldOptions(opts = {}) {
   }
   if (opts.compare) {
     worldCtrl.panels.toggleCompare(true);
-    worldCtrl.panels.renderMeanwhileModal(
-      worldCtrl.features,
-      worldCtrl.snapshot ? worldCtrl.snapshot.year : worldCtrl.year,
-    );
+    worldCtrl.panels.renderMeanwhileModal(worldCtrl.features, worldCtrl.year);
   }
   worldCtrl.resize();
   worldCtrl._syncUrl();
@@ -216,14 +227,14 @@ function installPublicApis(shellApi) {
   window.worldCultureAPI = unified;
 }
 
-function bindShellControls(shellApi, bmCtrl) {
+function bindShellControls(bmCtrl) {
   document.getElementById('uc-scope-world').onclick = () => switchScope('world');
   document.getElementById('uc-scope-china').onclick = () => switchScope('china');
   document.getElementById('uc-dim-2d').onclick = () => switchDimension('2d');
   document.getElementById('uc-dim-3d').onclick = () => switchDimension('3d');
 
   const togglePop = (id, onOpen) => {
-    for (const pid of ['uc-featured-popover', 'uc-bookmark-popover', 'w-layers-popover']) {
+    for (const pid of POPOVER_IDS) {
       const el = document.getElementById(pid);
       if (!el) continue;
       if (pid === id) {
@@ -234,21 +245,46 @@ function bindShellControls(shellApi, bmCtrl) {
         el.classList.add('is-hidden');
       }
     }
+    syncPopoverTriggerAria();
   };
 
   document.getElementById('uc-featured-btn').onclick = () => togglePop('uc-featured-popover');
   document.getElementById('uc-bookmark-btn').onclick = () =>
     togglePop('uc-bookmark-popover', () => bmCtrl.refresh());
+  document.getElementById('uc-tools-btn').onclick = () => togglePop('uc-tools-popover');
   document.getElementById('w-act-layers').onclick = () => togglePop('w-layers-popover');
-  document.getElementById('w-layers-close')?.addEventListener('click', () =>
-    document.getElementById('w-layers-popover')?.classList.add('is-hidden'),
+
+  document.getElementById('uc-tools-close')?.addEventListener('click', closeAllShellPopovers);
+  document.getElementById('w-layers-close')?.addEventListener('click', closeAllShellPopovers);
+  document.getElementById('uc-feat-close').onclick = closeAllShellPopovers;
+  document.getElementById('uc-bm-close').onclick = closeAllShellPopovers;
+
+  document.getElementById('w-act-quiz')?.addEventListener(
+    'click',
+    (e) => {
+      closeAllShellPopovers();
+      if (activeScope === 'china' && window.atlasApp) {
+        e.stopImmediatePropagation();
+        if (window.atlasApp.challenge) window.atlasApp.stopChallenge();
+        else window.atlasApp.startChallenge({ preferCurrentDynasty: true });
+      }
+    },
+    true,
   );
-  document.getElementById('uc-feat-close').onclick = () =>
-    document.getElementById('uc-featured-popover').classList.add('is-hidden');
-  document.getElementById('uc-bm-close').onclick = () =>
-    document.getElementById('uc-bookmark-popover').classList.add('is-hidden');
+  document.getElementById('w-act-compare')?.addEventListener(
+    'click',
+    (e) => {
+      closeAllShellPopovers();
+      if (activeScope === 'china') {
+        e.stopImmediatePropagation();
+        switchScope('world', { compare: true });
+      }
+    },
+    true,
+  );
 
   document.getElementById('uc-share-btn').onclick = async () => {
+    closeAllShellPopovers();
     const url = location.href;
     try {
       await navigator.clipboard.writeText(url);
@@ -259,12 +295,18 @@ function bindShellControls(shellApi, bmCtrl) {
   };
 
   const dlg = document.getElementById('uc-about-dialog');
-  document.getElementById('uc-about-btn').onclick = () => dlg.showModal();
+  document.getElementById('uc-about-btn').onclick = () => {
+    closeAllShellPopovers();
+    dlg.showModal();
+  };
   document.getElementById('uc-about-close').onclick = () => dlg.close();
 
   document.addEventListener('pointerdown', (e) => {
     const sr = document.getElementById('w-search-results');
     if (sr && !e.target.closest('.w-search-box')) sr.classList.add('is-hidden');
+    if (!e.target.closest('.uc-popover, #uc-featured-btn, #uc-bookmark-btn, #uc-tools-btn, #w-act-layers')) {
+      closeAllShellPopovers();
+    }
   });
 
   window.addEventListener('keydown', (e) => {
@@ -296,7 +338,7 @@ async function bootUnifiedShell() {
   mountFeaturedToursPopover(shellApi);
   mountChinaSearchDock();
   const bmCtrl = mountBookmarksPopover(shellApi);
-  bindShellControls(shellApi, bmCtrl);
+  bindShellControls(bmCtrl);
   bindCrossScopeOmniSearch({ getWorldCtrl: () => worldCtrl, switchScope });
 
   const cnEng = chinaBridge.initEngine();

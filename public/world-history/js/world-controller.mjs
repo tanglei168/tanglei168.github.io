@@ -2,14 +2,14 @@
 // Mesozoic 3D Dinosaur Turntable, 3-Tier Academic Persons, Statutory Sovereign Islands, and Deep-Link state sync.
 
 import '../vendor/d3/d3.min.js';
-import { dinosaursForYear, findDinosaurById } from './world-dino-catalog.mjs?v=20261233';
-import { prewarmDinoAssets } from './world-dino-gltf.mjs?v=20261233';
-import { findWorldEra } from './world-eras-data.mjs?v=20261233';
-import { WorldDataService, normalizeWorldYear } from './world-data-service.mjs?v=20261233';
-import { World2DStage } from './world-2d-stage.mjs?v=20261233';
-import { World3DGlobe } from './world-3d-globe.mjs?v=20261233';
-import { WorldPanelsRenderer } from './world-panels.mjs?v=20261233';
-import { WorldGameplayController } from './world-gameplay.mjs?v=20261233';
+import { dinosaursForYear, findDinosaurById } from './world-dino-catalog.mjs?v=20261234';
+import { prewarmDinoAssets } from './world-dino-gltf.mjs?v=20261234';
+import { findWorldEra } from './world-eras-data.mjs?v=20261234';
+import { WorldDataService, normalizeWorldYear } from './world-data-service.mjs?v=20261234';
+import { World2DStage } from './world-2d-stage.mjs?v=20261234';
+import { World3DGlobe } from './world-3d-globe.mjs?v=20261234';
+import { WorldPanelsRenderer } from './world-panels.mjs?v=20261234';
+import { WorldGameplayController } from './world-gameplay.mjs?v=20261234';
 import {
   createWorldControllerHooks,
   handleWorldKeydown,
@@ -21,13 +21,13 @@ import {
   stepWorldMilestone,
   syncAutoplayBtnUi,
   syncWorldUrlState,
-} from './world-controller-hooks.mjs?v=20261233';
+} from './world-controller-hooks.mjs?v=20261234';
 import {
   bindWorldDomControls,
   buildWorldEraScrubber,
   syncWorldScrubberUi,
-} from './world-scrubber.mjs?v=20261233';
-import { locateOnWorldAtlas, queryWorldSearchCatalog } from './world-search-locate.mjs?v=20261233';
+} from './world-scrubber.mjs?v=20261234';
+import { locateOnWorldAtlas, queryWorldSearchCatalog } from './world-search-locate.mjs?v=20261234';
 
 const CARD_XFRAC = () => (typeof window !== 'undefined' && window.innerWidth > 960 ? 0.38 : 0.5);
 
@@ -195,7 +195,10 @@ export class WorldAtlasController {
       this.ghostFeatures = showGhost ? prevFeatures : null;
     }
     this.snapshot = snapMeta;
-    this.features = feats;
+    this.features = this.data.adaptFeaturesForYear(feats, snapMeta.year, this.year);
+    if (this.year >= 1949 && this.focusedPolity === 'Republic of China') {
+      this.focusedPolity = "People's Republic of China";
+    }
     this._clearLoadingIndicator();
     this._refreshStageAndPanels({ skipGlobeTexture });
     this.data.prefetchAround(this.year, 2);
@@ -208,7 +211,6 @@ export class WorldAtlasController {
 
   async jumpToYear(targetYear, syncUrl = true) {
     const token = ++this.reqVersion;
-    const prevYear = this.year;
     const prevFeatures = this.features;
     const prevSnapYear = this.snapshot ? this.snapshot.year : null;
     this.year = normalizeWorldYear(targetYear, this.year);
@@ -218,15 +220,14 @@ export class WorldAtlasController {
     if (this.year > -65000000) this.panels.closeDinosaurCard();
     if (!snapMeta) return false;
 
-    if (prevSnapYear === snapMeta.year && this.features.length > 0) {
-      const sameStatutory = (prevYear >= 1949) === (this.year >= 1949);
-      this._finalizeYearApply(snapMeta, this.features, prevSnapYear, prevFeatures, syncUrl, sameStatutory);
-      return true;
-    }
-
     if (this.data.hasSnapshotSync(snapMeta)) {
-      const feats = this.data.getSnapshotSync(snapMeta);
-      this._finalizeYearApply(snapMeta, feats, prevSnapYear, prevFeatures, syncUrl, false);
+      const rawFeats = this.data.getSnapshotSync(snapMeta);
+      const nextFeats = this.data.adaptFeaturesForYear(rawFeats, snapMeta.year, this.year);
+      const sameTexture =
+        prevSnapYear === snapMeta.year &&
+        nextFeats.length === prevFeatures.length &&
+        nextFeats.every((f, idx) => f._zhName === prevFeatures[idx]?._zhName);
+      this._finalizeYearApply(snapMeta, rawFeats, prevSnapYear, prevFeatures, syncUrl, sameTexture);
       return true;
     }
 
@@ -238,9 +239,9 @@ export class WorldAtlasController {
     }, 180);
 
     try {
-      const feats = await this.data.loadSnapshot(snapMeta);
+      const rawFeats = await this.data.loadSnapshot(snapMeta);
       if (token !== this.reqVersion) return false;
-      this._finalizeYearApply(snapMeta, feats, prevSnapYear, prevFeatures, syncUrl, false);
+      this._finalizeYearApply(snapMeta, rawFeats, prevSnapYear, prevFeatures, syncUrl, false);
       return true;
     } catch (_) {
       if (token === this.reqVersion) {

@@ -2,8 +2,8 @@
 // Supports empty-focus curated discovery groups, right-aligned category/time badges,
 // keyboard ArrowUp / ArrowDown / Enter / Escape navigation, and cross-scope World <-> China dispatch.
 
-import { formatWorldYear } from './world-data-service.mjs?v=20261233';
-import { getCuratedWorldSearchSuggestions } from './world-search-locate.mjs?v=20261233';
+import { formatWorldYear } from './world-data-service.mjs?v=20261234';
+import { getCuratedWorldSearchSuggestions } from './world-search-locate.mjs?v=20261234';
 
 export function bindCrossScopeOmniSearch({ getWorldCtrl, switchScope }) {
   const inp = document.getElementById('w-inp-search');

@@ -1,20 +1,20 @@
 /* ==========================================================================
-   Shell overlays: featured tours, bookmarks, toast, about dialog (YaYa style)
+   Shell overlays: featured tours, bookmarks, secondary tools menu, settings
+   (2D/3D dimension + layers), toast, about dialog (YaYa warm-paper style)
    ========================================================================== */
 
-/* Featured Tours & Bookmark Popovers */
 .uc-popover {
   position: fixed;
-  top: 72px;
+  top: 70px;
   right: 24px;
-  width: 360px;
+  width: 364px;
   max-height: calc(100dvh - 84px);
   overflow: auto;
   background: var(--bg);
-  border: 0;
+  border: 1px solid var(--line);
   border-radius: var(--r-lg);
   box-shadow: var(--shadow-lg);
-  padding: 16px;
+  padding: 15px 16px;
   z-index: 120;
 }
 
@@ -30,11 +30,106 @@
   color: var(--ink);
 }
 
+.uc-tool-group-label {
+  margin: 8px 0 6px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink-3);
+  letter-spacing: 0.04em;
+}
+
+.uc-tool-menu-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.uc-tool-menu-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 10px 11px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--bg-subtle);
+  font-family: inherit;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+
+.uc-tool-menu-item:hover,
+.uc-tool-menu-item.is-active {
+  background: var(--brand-tint);
+  border-color: var(--brand);
+}
+
+.uc-tool-menu-item strong {
+  display: block;
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.uc-tool-menu-item small {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--ink-3);
+}
+
+.uc-settings-sec + .uc-settings-sec {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.uc-dim-switch-row {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+  padding: 4px;
+  border-radius: 10px;
+  background: var(--bg-sunk);
+  border: 1px solid var(--line);
+}
+
+.uc-dim-opt {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 34px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink-2);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.uc-dim-opt:hover { color: var(--ink); }
+.uc-dim-opt.is-active {
+  background: #ffffff;
+  color: var(--brand);
+  box-shadow: var(--shadow-sm);
+}
+
+.uc-settings-hint {
+  margin: 4px 0 0;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+
 .uc-tour-item {
   display: block;
   width: 100%;
   text-align: left;
-  padding: 12px 14px;
+  padding: 11px 13px;
   margin-bottom: 8px;
   border-radius: var(--r);
   border: 1px solid var(--line);

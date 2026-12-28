@@ -1,12 +1,12 @@
 // 15-Era Piecewise Nonlinear Scrubber Dock with Mouse-Wheel Timeline Zoom (1x..12x),
 // Milestone Tick Dots, Dynamic Year Ruler, 4 Macro-Epoch Lenses, and RAF-Throttled Scrubbing.
 
-import { WORLD_ERAS, findWorldEra } from './world-eras-data.mjs?v=20261233';
+import { WORLD_ERAS, findWorldEra } from './world-eras-data.mjs?v=20261234';
 import {
   formatWorldYear,
   normalizeWorldYear,
   resolveChinaSyncInfo,
-} from './world-data-service.mjs?v=20261233';
+} from './world-data-service.mjs?v=20261234';
 import {
   collectMilestoneDots,
   computeTimelineRulerTicks,
@@ -16,7 +16,7 @@ import {
   panTimelineWindow,
   viewToGlobalFrac,
   zoomTimelineWindow,
-} from './world-timeline-zoom.mjs?v=20261233';
+} from './world-timeline-zoom.mjs?v=20261234';
 
 const PLAY_SPEEDS = [1, 2, 0.5, 0.25];
 
@@ -208,11 +208,7 @@ export function syncWorldScrubberUi(year, snapMeta) {
   if (inp) inp.value = String(year);
   if (track) track.setAttribute('aria-valuenow', String(year));
   if (bubble) {
-    const snapNote =
-      snapMeta && snapMeta.year !== year && !(year === 2026 && snapMeta.year === 2010)
-        ? `（快照 ${formatWorldYear(snapMeta.year)}）`
-        : '';
-    bubble.textContent = `${formatWorldYear(year)}${snapNote} · ${era.title} ｜ 同期中国：${cnSync.label}`;
+    bubble.textContent = `${formatWorldYear(year)} · ${era.title} ｜ 同期中国：${cnSync.label}`;
   }
   renderZoomedBandsRulerAndDots(era.key);
 }
@@ -332,7 +328,7 @@ export function bindWorldDomControls(ctrl) {
   document.getElementById('w-act-compare').onclick = () => {
     ctrl.panels.toggleCompare();
     if (ctrl.panels.compareOpen) {
-      ctrl.panels.renderMeanwhileModal(ctrl.features, ctrl.snapshot ? ctrl.snapshot.year : ctrl.year);
+      ctrl.panels.renderMeanwhileModal(ctrl.features, ctrl.year);
     }
   };
   document.getElementById('w-compare-close').onclick = () => ctrl.panels.toggleCompare(false);

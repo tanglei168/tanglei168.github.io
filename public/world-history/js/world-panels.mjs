@@ -1,14 +1,13 @@
 // Jiangshan-mode Four-Zone UI Renderer for World Atlas:
 // - Bottom-Left Condensed Stage Progress (阶段 k/N + clickable phase dots + key-node headline + inline swatches)
-// - Right-Docked High-Density Chronicle Sidebar (collapsible drawers + above-the-fold Major Events with citations)
+// - Right-Docked High-Density Chronicle Sidebar (2 quick icons for People/4Q + inline 同年详图 in every time row + Major Events)
 // - Delegates right-docked Genealogy Card & Milestone Callout Balloon to world-genealogy-ui.mjs
 
-import { dinosaursForYear } from './world-dino-catalog.mjs?v=20261233';
-import { findWorldEra, getSnapshotOverviewNote } from './world-eras-data.mjs?v=20261233';
-import { personsActiveNearYear } from './world-journeys-data.mjs?v=20261233';
-import { WORLD_REGIONS } from './world-polity-names.mjs?v=20261233';
-import { formatWorldYear, resolveChinaSyncInfo } from './world-data-service.mjs?v=20261233';
-import { renderWorldGenealogyCard, renderWorldMilestoneBalloon } from './world-genealogy-ui.mjs?v=20261233';
+import { dinosaursForYear } from './world-dino-catalog.mjs?v=20261234';
+import { findWorldEra, getSnapshotOverviewNote } from './world-eras-data.mjs?v=20261234';
+import { WORLD_REGIONS } from './world-polity-names.mjs?v=20261234';
+import { formatWorldYear, resolveChinaSyncInfo } from './world-data-service.mjs?v=20261234';
+import { renderWorldGenealogyCard, renderWorldMilestoneBalloon } from './world-genealogy-ui.mjs?v=20261234';
 import {
   appendWorldLineLegend,
   closeDinosaurMuseumCard,
@@ -16,7 +15,8 @@ import {
   openDinosaurMuseumCard,
   openPersonOrDualCard,
   renderAcademicPolityDossier,
-} from './world-panels-cards.mjs?v=20261233';
+  renderEraQuickPopover,
+} from './world-panels-cards.mjs?v=20261234';
 
 function el(tag, className = '', text = '') {
   const n = document.createElement(tag);
@@ -43,11 +43,27 @@ function createMapFoldSvg() {
   return svg;
 }
 
+function resolveEraOverviewNote(year, candidateYear, era) {
+  if (year >= 1949 && year < 1960) {
+    return {
+      headlineZh: '中华人民共和国成立与战后亚非民族独立初潮',
+      overviewZh: era.summary,
+    };
+  }
+  const direct = getSnapshotOverviewNote(year);
+  if (direct) return direct;
+  if (candidateYear >= era.fromYear && candidateYear <= era.toYear) {
+    return getSnapshotOverviewNote(candidateYear);
+  }
+  return null;
+}
+
 export class WorldPanelsRenderer {
   constructor(actions) {
     this.act = actions;
     this.onlyEventEras = false;
     this.compareOpen = false;
+    this.quickTab = null;
   }
 
   openDinosaurCard(dino) { openDinosaurMuseumCard(dino, this.act); }
@@ -65,13 +81,25 @@ export class WorldPanelsRenderer {
 
     // 1. Jiangshan Stage Header: `{时代} · 阶段 k/N (起止年)` + clickable phase dots
     const eraSnaps = (snapshots || []).filter((s) => s.year >= era.fromYear && s.year <= era.toYear);
-    const phases = eraSnaps.length > 0 ? eraSnaps : [{ year: era.focusYear }];
+    const phases =
+      eraSnaps.length > 0
+        ? eraSnaps[0].year > era.fromYear
+          ? [{ year: era.key === 'contemporary' ? 1949 : era.fromYear, spanFrom: era.fromYear }, ...eraSnaps]
+          : eraSnaps.map((s, idx) => (idx === 0 ? { ...s, spanFrom: era.fromYear } : s))
+        : [{ year: era.focusYear, spanFrom: era.fromYear }];
     let pIdx = 0;
     for (let i = 0; i < phases.length; i += 1) {
-      if (phases[i].year <= year) pIdx = i;
+      const bound = phases[i].spanFrom ?? phases[i].year;
+      if (bound <= year) pIdx = i;
     }
-    const phaseFrom = phases[pIdx].year;
-    const phaseTo = pIdx + 1 < phases.length ? phases[pIdx + 1].year : era.toYear;
+    const phaseFrom = phases[pIdx].spanFrom ?? phases[pIdx].year;
+    const nextStart = pIdx + 1 < phases.length ? (phases[pIdx + 1].spanFrom ?? phases[pIdx + 1].year) : null;
+    const phaseTo =
+      nextStart !== null
+        ? !isPaleo && nextStart - phaseFrom > 1
+          ? nextStart - 1
+          : nextStart
+        : era.toYear;
 
     const head = el('div', 'wk-stage-head');
     head.append(
@@ -94,7 +122,7 @@ export class WorldPanelsRenderer {
       phases.forEach((ph, idx) => {
         const dot = el('button', `wk-phase-dot${idx === pIdx ? ' is-active' : ''}`);
         dot.type = 'button';
-        const note = getSnapshotOverviewNote(ph.year);
+        const note = resolveEraOverviewNote(ph.year, ph.year, era);
         dot.title = `${formatWorldYear(ph.year)}${note ? ` · ${note.headlineZh}` : ''}`;
         dot.onclick = () => this.act.jumpToYear(ph.year);
         dots.append(dot);
@@ -103,8 +131,7 @@ export class WorldPanelsRenderer {
     }
 
     // 2. Key-node one-line headline summary
-    const noteKey = year === 2026 ? 2026 : phases[pIdx].year;
-    const snapNote = getSnapshotOverviewNote(noteKey) || getSnapshotOverviewNote(year);
+    const snapNote = resolveEraOverviewNote(year, phases[pIdx].year, era);
     host.append(el('p', 'wk-node-summary', snapNote ? snapNote.headlineZh : era.title));
 
     if (isPaleo) {
@@ -156,129 +183,87 @@ export class WorldPanelsRenderer {
     if (!isPaleo) appendWorldLineLegend(host, year, layers, hasGhost, this.act);
   }
 
+  _renderQuickPopover(year, era) {
+    renderEraQuickPopover(this, year, era);
+  }
+
   renderChroniclePane(state) {
     const { year, snapYear, era, features, focusedPolity, activeMilestone } = state;
     const titleEl = document.getElementById('w-era-title');
     const spanEl = document.getElementById('w-era-span');
+    const chinaBriefEl = document.getElementById('w-era-china-brief');
+    const chinaBtnEl = document.getElementById('w-era-china-btn');
     const seatEl = document.getElementById('w-era-seat');
     const descEl = document.getElementById('w-era-summary');
-    const chinaBox = document.getElementById('w-china-sync-box');
-    const fourQBox = document.getElementById('w-era-fourq');
-    const peopleBox = document.getElementById('w-era-people');
     const polityBox = document.getElementById('w-polity-dossier');
     const msList = document.getElementById('w-milestone-list');
     if (!titleEl || !era) return;
 
     titleEl.textContent = era.title;
-    spanEl.textContent = `${formatWorldYear(era.fromYear)} — ${formatWorldYear(era.toYear)}`;
+    const fmtBrief = (y) => (y <= -10000 ? formatWorldYear(y) : y < 0 ? `前${Math.abs(y)}` : `${y}`);
+    spanEl.textContent = `${fmtBrief(era.fromYear)}—${fmtBrief(era.toYear)}`;
     seatEl.textContent = era.seat;
 
-    const noteKey = year === 2026 ? 2026 : snapYear;
-    const snapNote = getSnapshotOverviewNote(noteKey) || getSnapshotOverviewNote(snapYear);
-    descEl.textContent = snapNote ? snapNote.overviewZh : era.summary;
-
     const sync = resolveChinaSyncInfo(year);
-    chinaBox.replaceChildren();
-    const syncRow = el('div', 'w-sync-row');
-    syncRow.append(el('span', 'w-sync-tag', '同期中国'), el('strong', '', snapNote?.chinaSyncZh || sync.label));
-    const drillBtn = el('button', 'w-drill-china-link', sync.canDrill ? '同年详图 ↗' : '十八朝 ↗');
-    drillBtn.type = 'button';
-    drillBtn.onclick = () => this.act.drillToChina(sync.chinaYear);
-    chinaBox.append(syncRow, drillBtn);
+    if (chinaBriefEl) chinaBriefEl.textContent = `· 同期中国：${sync.label}`;
+    if (chinaBtnEl) {
+      chinaBtnEl.textContent = sync.canDrill ? '同年详图 ↗' : '十八朝详图 ↗';
+      chinaBtnEl.onclick = () => this.act.drillToChina(sync.chinaYear);
+    }
+
+    const snapNote = resolveEraOverviewNote(year, snapYear, era);
+    descEl.textContent = snapNote ? snapNote.overviewZh : era.summary;
+    descEl.onclick = () => descEl.classList.toggle('is-expanded');
+
+    const btnPeople = document.getElementById('w-btn-ico-people');
+    const btnFourq = document.getElementById('w-btn-ico-fourq');
+    if (btnPeople) {
+      btnPeople.onclick = () => {
+        this.quickTab = this.quickTab === 'people' ? null : 'people';
+        this._renderQuickPopover(year, era);
+      };
+    }
+    if (btnFourq) {
+      btnFourq.onclick = () => {
+        this.quickTab = this.quickTab === 'fourq' ? null : 'fourq';
+        this._renderQuickPopover(year, era);
+      };
+    }
+    this._renderQuickPopover(year, era);
 
     const focusedHit = focusedPolity ? features.find((f) => f._rawName === focusedPolity) : null;
-    renderAcademicPolityDossier(polityBox, focusedHit, snapYear, this.act);
+    renderAcademicPolityDossier(polityBox, focusedHit, year, this.act);
 
-    // Collapsible Figures / Dinosaurs strip (open by default in Mesozoic for 1-click 3D teaching aids)
-    if (peopleBox) {
-      peopleBox.replaceChildren();
-      if (year <= -65000000) {
-        const dinos = dinosaursForYear(year);
-        const det = el('details', 'w-drawer');
-        det.open = true;
-        const sum = el('summary', 'w-drawer-sum');
-        sum.append(el('span', '', '当期 3D 古生物模型'), el('span', 'w-drawer-count', `${dinos.length} 种 ▾`));
-        const chips = el('div', 'w-drawer-body w-jump-pills');
-        for (const d of dinos) {
-          const b = el('button', 'w-jump-pill', d.isChinaTreasure ? `◆ ${d.nameZh}` : d.nameZh);
-          b.type = 'button';
-          b.onclick = () => this.act.openDinosaur(d);
-          chips.append(b);
-        }
-        det.append(sum, chips);
-        peopleBox.append(det);
-      } else {
-        const active = personsActiveNearYear(year);
-        const total = active.journeys.length + active.duals.length + active.profiles.length;
-        if (total > 0) {
-          const det = el('details', 'w-drawer');
-          const sum = el('summary', 'w-drawer-sum');
-          sum.append(el('span', '', '时代人物行迹与同频群像'), el('span', 'w-drawer-count', `${total} 位 ›`));
-          const chips = el('div', 'w-drawer-body w-jump-pills');
-          for (const j of active.journeys.slice(0, 6)) {
-            const b = el('button', 'w-jump-pill is-journey-pill', `行迹 · ${j.nameZh}`);
-            b.type = 'button';
-            b.onclick = () => this.act.openJourneyPerson(j);
-            chips.append(b);
-          }
-          for (const d of active.duals.slice(0, 2)) {
-            const b = el('button', 'w-jump-pill is-dual-pill', `同频 · ${d.titleZh.split('：')[0]}`);
-            b.type = 'button';
-            b.onclick = () => this.openDualComparisonCard(d);
-            chips.append(b);
-          }
-          for (const p of active.profiles.slice(0, 6)) {
-            const b = el('button', 'w-jump-pill', p.nameZh);
-            b.type = 'button';
-            b.onclick = () => this.act.focusPersonProfile(p);
-            chips.append(b);
-          }
-          det.append(sum, chips);
-          peopleBox.append(det);
-        }
-      }
-    }
-
-    // Collapsible 4-Question Academic Guide drawer
-    if (fourQBox && era.fourQuestions) {
-      fourQBox.replaceChildren();
-      const det = el('details', 'w-drawer');
-      const sum = el('summary', 'w-drawer-sum');
-      sum.append(el('span', '', '时代四问精讲导读'), el('span', 'w-drawer-count', '展开 ›'));
-      const grid = el('div', 'w-drawer-body w-fourq-grid');
-      for (const [k, v] of [
-        ['空间大势', era.fourQuestions.spatialZh],
-        ['制度科技', era.fourQuestions.legacyZh],
-        ['转折现场', era.fourQuestions.turningPointZh],
-        ['中外镜鉴', era.fourQuestions.chinaMirrorZh],
-      ]) {
-        const row = el('div', 'w-fourq-item');
-        row.append(el('strong', 'w-fourq-k', k), el('span', 'w-fourq-v', v));
-        grid.append(row);
-      }
-      det.append(sum, grid);
-      fourQBox.append(det);
-    }
-
-    // Above-the-fold Major Events list matching Jiangshan 2D cards
+    // Above-the-fold Major Events list with inline `同年详图 ↗` in every time bar
     msList.replaceChildren();
     const defaultCite = era.citations?.[0] || '';
     for (const m of era.milestones) {
       const isHit = (activeMilestone && activeMilestone.year === m.year && activeMilestone.headline === m.headline) || m.year === year;
       const li = el('li', isHit ? 'is-active' : '');
-      const top = el('div', 'w-ev-top');
-      top.append(el('span', 'w-ev-yr', formatWorldYear(m.year)), el('span', 'w-ev-txt', m.headline), createMapFoldSvg());
-      li.append(top);
+      const timeBar = el('div', 'w-ev-time-bar');
+      timeBar.append(el('span', 'w-ev-yr', formatWorldYear(m.year)));
+      if (m.year >= -403) {
+        const cnBtn = el('button', 'w-ev-china-btn', '同年详图 ↗');
+        cnBtn.type = 'button';
+        cnBtn.title = `进入 ${formatWorldYear(m.year)} 中国历史详图`;
+        cnBtn.onclick = (e) => {
+          e.stopPropagation();
+          this.act.drillToChina(m.year);
+        };
+        timeBar.append(cnBtn);
+      }
+      timeBar.append(createMapFoldSvg());
+      li.append(timeBar, el('span', 'w-ev-txt', m.headline));
       const src = m.sourceZh || defaultCite;
       if (src) li.append(el('div', 'w-ev-cite', `据 ${src}`));
       li.onclick = () => this.act.selectMilestone(m);
       msList.append(li);
     }
 
-    if (this.compareOpen) this.renderMeanwhileModal(features, snapYear);
+    if (this.compareOpen) this.renderMeanwhileModal(features, year);
   }
 
-  renderMeanwhileModal(features, snapYear) {
+  renderMeanwhileModal(features, displayYear) {
     const modal = document.getElementById('w-compare-drawer');
     const grid = document.getElementById('w-compare-grid');
     if (!modal || !grid) return;
@@ -306,7 +291,7 @@ export class WorldPanelsRenderer {
       const list = [...uniq.values()].sort((a, b) => b.area - a.area).slice(0, 5);
       const chips = el('div', 'w-cmp-chips');
       if (list.length === 0) {
-        chips.append(el('span', 'w-cmp-empty', `${formatWorldYear(snapYear)} 快照无单列政权`));
+        chips.append(el('span', 'w-cmp-empty', `${formatWorldYear(displayYear)} 无单列政权`));
       } else {
         for (const item of list) {
           const b = el('button', 'w-cmp-pill', item.f._zhName);

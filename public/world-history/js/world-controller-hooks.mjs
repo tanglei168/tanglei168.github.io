@@ -1,10 +1,10 @@
 // Stage, Panels, Gameplay callback factories and UI/Keyboard/Autoplay helpers for WorldAtlasController.
 
-import { WORLD_ERAS } from './world-eras-data.mjs?v=20261233';
-import { findJourneyByKey } from './world-journeys-data.mjs?v=20261233';
-import { formatWorldYear } from './world-data-service.mjs?v=20261233';
-import { getActiveMacroRange, getWorldPlayStepMs } from './world-scrubber.mjs?v=20261233';
-import { adjacentWorldMilestone, shiftStepWorldYear } from './world-timeline-zoom.mjs?v=20261233';
+import { WORLD_ERAS } from './world-eras-data.mjs?v=20261234';
+import { findJourneyByKey } from './world-journeys-data.mjs?v=20261234';
+import { formatWorldYear } from './world-data-service.mjs?v=20261234';
+import { getActiveMacroRange, getWorldPlayStepMs } from './world-scrubber.mjs?v=20261234';
+import { adjacentWorldMilestone, shiftStepWorldYear } from './world-timeline-zoom.mjs?v=20261234';
 
 let gestureDismissTimer = null;
 let gestureDismissed = false;
@@ -21,8 +21,8 @@ export function createWorldControllerHooks(ctrl) {
   const stageCallbacks = {
     onUserGesture: () => noteWorldUserGesture(),
     onSelectPolity: (f) => ctrl.focusPolity(f),
-    onHoverPolity: (ev, f, snapYr) =>
-      ctrl._showTooltip(ev, `${f._zhName}（${formatWorldYear(ctrl.year === 2026 && snapYr === 2010 ? 2026 : snapYr)}）`),
+    onHoverPolity: (ev, f) =>
+      ctrl._showTooltip(ev, `${f._zhName}（${formatWorldYear(ctrl.year)}）`),
     onLeavePolity: () => ctrl._hideTooltip(),
     onSelectCity: (c) => ctrl.openGenealogy(c.coord[0], c.coord[1], c.nameZh),
     onSelectPass: (p) => ctrl.openGenealogy(p.coord[0], p.coord[1], p.nameZh),

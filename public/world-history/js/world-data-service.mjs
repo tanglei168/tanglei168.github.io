@@ -2,44 +2,47 @@
 // synchronous memory cache + Cache Storage persistence + sliding-window & idle background prefetcher,
 // 100% Chinese lexicon & academic lore/persons hydration, spatial genealogy, and China sync.
 
-import { WORLD_CITIES } from './world-cities-data.mjs?v=20261233';
-import { WORLD_DINOSAURS } from './world-dino-catalog.mjs?v=20261233';
+import { WORLD_CITIES } from './world-cities-data.mjs?v=20261234';
+import { WORLD_DINOSAURS } from './world-dino-catalog.mjs?v=20261234';
 import {
   WORLD_ERAS,
   getLandmarkEvents,
   setWorldLoreBundle,
-} from './world-eras-data.mjs?v=20261233';
-import { setWorldPersonsBundle } from './world-journeys-data.mjs?v=20261233';
-import { WORLD_PASSES } from './world-passes-corridors.mjs?v=20261233';
+} from './world-eras-data.mjs?v=20261234';
+import { setWorldPersonsBundle } from './world-journeys-data.mjs?v=20261234';
+import { WORLD_PASSES } from './world-passes-corridors.mjs?v=20261234';
 import {
   POLITY_LABEL_ANCHORS,
   WORLD_REGIONS,
   setPolityLexicon,
   setPolitySearchIndex,
   translatePolityName,
-} from './world-polity-names.mjs?v=20261233';
-import { CHINA_SOVEREIGN_ISLANDS } from './world-sovereign-islands.mjs?v=20261233';
+} from './world-polity-names.mjs?v=20261234';
+import { CHINA_SOVEREIGN_ISLANDS } from './world-sovereign-islands.mjs?v=20261234';
 import {
   formatWorldYear,
   greatCircleKm,
   hasFeatureName,
+  isCityActiveCapital,
   normalizeWorldYear,
   polityTint,
   regionForCoord,
   resolveChinaSyncInfo,
-} from './world-geo-utils.mjs?v=20261233';
+} from './world-geo-utils.mjs?v=20261234';
+import { adaptWorldFeaturesForYear } from './world-year-adapter.mjs?v=20261234';
 
 export {
   formatWorldYear,
   greatCircleKm,
   hasFeatureName,
+  isCityActiveCapital,
   normalizeWorldYear,
   polityTint,
   regionForCoord,
   resolveChinaSyncInfo,
 };
 
-const SNAP_CACHE_NAME = 'shanhai-world-snapshots-v20261233';
+const SNAP_CACHE_NAME = 'shanhai-world-snapshots-v20261234';
 
 async function fetchSnapshotJson(url) {
   if (typeof window !== 'undefined' && 'caches' in window) {
@@ -312,6 +315,10 @@ export class WorldDataService {
     return null;
   }
 
+  adaptFeaturesForYear(baseFeatures, snapYear, targetYear) {
+    return adaptWorldFeaturesForYear(this.d3, this.chinaModernFeature, baseFeatures, snapYear, targetYear);
+  }
+
   async buildCoordinateGenealogy(lng, lat, currentYear = 1500) {
     const nearIsland = CHINA_SOVEREIGN_ISLANDS.find((isl) => greatCircleKm([lng, lat], isl.coord) < 120) || null;
     let nearCity = null;
@@ -332,11 +339,14 @@ export class WorldDataService {
     const erasToScan = currentYear < -1000000 ? WORLD_ERAS : WORLD_ERAS.filter((e) => e.fromYear >= -70000);
     const timeline = await Promise.all(
       erasToScan.map(async (era) => {
-        const snapMeta = this.snapshotFor(era.focusYear);
-        const feats = await this.loadSnapshot(snapMeta).catch(() => []);
+        const isActiveEra = currentYear >= era.fromYear && currentYear <= era.toYear;
+        const probeYear = isActiveEra ? currentYear : era.focusYear;
+        const snapMeta = this.snapshotFor(probeYear);
+        const rawFeats = await this.loadSnapshot(snapMeta).catch(() => []);
+        const feats = this.adaptFeaturesForYear(rawFeats, snapMeta ? snapMeta.year : probeYear, probeYear);
         const hit = this.findFeatureAt(feats, lng, lat);
         let polityZh = hit ? hit._zhName : '未建制域 / 自然聚落生境';
-        if (nearIsland && era.focusYear >= 1945) polityZh = '中华人民共和国';
+        if (nearIsland && probeYear >= 1945) polityZh = probeYear >= 1949 ? '中华人民共和国' : '中国（抗战光复南海诸岛）';
         const rawSub = hit?.properties?.SUBJECTO;
         const subjectTo = rawSub && rawSub !== hit._rawName ? translatePolityName(rawSub) : '';
 
@@ -352,16 +362,12 @@ export class WorldDataService {
           }
         }
         events.sort((a, b) => a.year - b.year);
+        const isCap = nearCity?.isChinaLink && probeYear >= 1949
+          ? nearCity.key === 'beijing'
+          : Boolean(nearCity?.capitals?.some((cy) => cy >= era.fromYear && cy <= era.toYear));
         return {
-          era,
-          snapYear: snapMeta ? snapMeta.year : era.focusYear,
-          polityZh,
-          regime: polityZh,
-          rawRegime: hit ? hit._rawName : '',
-          subjectTo,
-          isCapital: Boolean(nearCity?.capitals?.some((cy) => cy >= era.fromYear && cy <= era.toYear)),
-          isActiveEra: currentYear >= era.fromYear && currentYear <= era.toYear,
-          events,
+          era, snapYear: snapMeta ? snapMeta.year : era.focusYear, polityZh, regime: polityZh,
+          rawRegime: hit ? hit._rawName : '', subjectTo, isCapital: isCap, isActiveEra, events,
         };
       }),
     );
@@ -369,21 +375,9 @@ export class WorldDataService {
     const capitalCount = timeline.filter((r) => r.isCapital).length;
     const eventCount = timeline.reduce((sum, r) => sum + r.events.length, 0);
     return {
-      coord: [lng, lat],
-      region,
-      nearIsland,
-      nearCity,
-      nearPass,
-      island: nearIsland,
-      city: nearCity,
-      pass: nearPass,
-      inChinaBounds,
-      capitalCount,
-      eventCount,
-      currentYear,
-      curatedEvents,
-      timeline,
+      coord: [lng, lat], region, nearIsland, nearCity, nearPass,
+      island: nearIsland, city: nearCity, pass: nearPass,
+      inChinaBounds, capitalCount, eventCount, currentYear, curatedEvents, timeline,
     };
   }
 }
-
