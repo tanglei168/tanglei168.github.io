@@ -11,7 +11,8 @@ import {
   paintWorldGlobeTexture,
   rebuildWorldGlobeOverlays,
   vec3ToLngLat,
-} from './world-3d-painter.mjs?v=20261245';
+} from './world-3d-painter.mjs?v=20261246';
+import { isWorldEn } from './world-i18n.mjs?v=20261246';
 
 export class World3DGlobe {
   constructor(d3, hostEl, callbacks) {
@@ -40,7 +41,8 @@ export class World3DGlobe {
 
     this.canvasEl = document.createElement('canvas');
     this.canvasEl.id = 'world-3d-canvas';
-    this.canvasEl.setAttribute('aria-label', '世界历史 3D 互动地球仪');
+    this.canvasEl['_hansAttr_aria-label'] = '世界历史 3D 互动地球仪';
+    this.canvasEl.setAttribute('aria-label', isWorldEn() ? '3D Interactive World Historical Globe' : '世界历史 3D 互动地球仪');
 
     this.hudEl = null;
     this.wrapEl.append(this.canvasEl);

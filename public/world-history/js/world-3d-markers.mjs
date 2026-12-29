@@ -2,18 +2,19 @@
 // capital/city pins, strait/pass diamonds, Chinese sovereign island beacons, milestones & journeys.
 
 import * as THREE from '../vendor/three/three.module.min.js';
-import { WORLD_CITIES, isCityVisibleAtYear, cityDisplayNameForYear } from './world-cities-data.mjs?v=20261245';
-import { WORLD_CORRIDORS, WORLD_PASSES } from './world-passes-corridors.mjs?v=20261245';
-import { CHINA_SOVEREIGN_ISLANDS } from './world-sovereign-islands.mjs?v=20261245';
-import { createPinKit, buildMapPin, buildHaloRing, standOnNormal, PIN_COLORS } from './map-pin-3d.mjs?v=20261245';
+import { WORLD_CITIES, isCityVisibleAtYear } from './world-cities-data.mjs?v=20261246';
+import { dinosaursForYear } from './world-dino-catalog.mjs?v=20261246';
+import { WORLD_CORRIDORS, WORLD_PASSES } from './world-passes-corridors.mjs?v=20261246';
+import { CHINA_SOVEREIGN_ISLANDS } from './world-sovereign-islands.mjs?v=20261246';
+import { createPinKit, buildMapPin, buildHaloRing, standOnNormal, PIN_COLORS } from './map-pin-3d.mjs?v=20261246';
+import { GlobeMarkerLayout, makePillSprite, makeSerifHaloSprite } from './world-3d-label-sprites.mjs?v=20261246';
+import { evaluateFeatureFocusState, isCityActiveCapital } from './world-geo-utils.mjs?v=20261246';
+import { compactPolityLabelI18n, isWorldEn, polityDisplayName } from './world-i18n.mjs?v=20261246';
 import {
-  GlobeMarkerLayout,
-  compactPolityMapLabel,
-  makePillSprite,
-  makeSerifHaloSprite,
-} from './world-3d-label-sprites.mjs?v=20261245';
-import { evaluateFeatureFocusState, isCityActiveCapital } from './world-geo-utils.mjs?v=20261245';
-import { globeEnvelopeRadius } from './trajectory-3d.mjs?v=20261245';
+  localizeCity, localizeCorridor, localizeDinosaur, localizeEra,
+  localizeIsland, localizeJourney, localizePass, localizePersonProfile, localizeQuizItem,
+} from './world-i18n-entities.mjs?v=20261246';
+import { globeEnvelopeRadius } from './trajectory-3d.mjs?v=20261246';
 
 const DEG = Math.PI / 180;
 
@@ -98,6 +99,30 @@ export class GlobeMarkerBuilder {
     return group;
   }
 
+  pillLabel(coord, text, styleKey, userData, opts = {}) {
+    if (!text || !Array.isArray(coord)) return;
+    const [lng, lat] = coord;
+    const normal = unitNormal(lng, lat);
+    const anchor = normal.clone().multiplyScalar(surfaceRadius(this.globe, this.radius, lng, lat) + (opts.lift ?? 0.42));
+    const label = placeLabel(text, styleKey, opts.side || 'above');
+    label.sprite.position.copy(anchor);
+    if (userData) {
+      label.sprite.userData = userData;
+      this.globe.interactiveMeshes.push(label.sprite);
+    }
+    this.globe.overlayGroup.add(label.sprite);
+    this.layout.add({
+      pin: null,
+      anchor,
+      normal,
+      label,
+      priority: opts.priority || 50,
+      minZoom: opts.minZoom || 0,
+      minLabelFacing: opts.minFacing ?? 0.28,
+      force: Boolean(opts.force),
+    });
+  }
+
   surfaceText(coord, text, tierKey, userData, opts = {}) {
     if (!text || !Array.isArray(coord)) return;
     const [lng, lat] = coord;
@@ -161,10 +186,10 @@ export class GlobeMarkerBuilder {
       const minZoom = isSingleFoc ? 0 : isContFoc ? 0.45 : isTribalZone ? 1.08 : area >= 0.018 ? 0.5 : area >= 0.006 ? 0.72 : 1.35;
       const basePri = isSingleFoc ? 92 : isContFoc ? 64 : area >= 0.018 ? 55 : area >= 0.006 ? 43 : 25;
       const priority = isTribalZone && !isSingleFoc ? Math.max(16, basePri - 22) : basePri;
-      const labelZh = compactPolityMapLabel(f._zhName);
+      const labelText = compactPolityLabelI18n(polityDisplayName(f));
       this.surfaceText(
         it.center,
-        labelZh,
+        labelText,
         tier,
         { kind: 'polity-label', feature: f },
         { priority, minZoom, minFacing: 0.34, force: isSingleFoc },
@@ -180,9 +205,10 @@ export class GlobeMarkerBuilder {
       const idx = cor.key === 'silk_overland' ? 3 : Math.floor(seg.length * 0.5);
       const mid = seg[Math.min(seg.length - 1, idx)];
       const tier = cor.kind === 'road' ? 'corridor-road' : 'corridor-sea';
+      const lCor = localizeCorridor(cor);
       this.surfaceText(
         mid,
-        cor.title,
+        lCor.name || lCor.title,
         tier,
         { kind: 'corridor', corridor: cor },
         { priority: 26, minZoom: 0.95, lift: 0.11, minFacing: 0.35 },
@@ -197,10 +223,25 @@ export class GlobeMarkerBuilder {
       this._buildPolitySerifLabels(state, isPaleo);
     }
 
+    if (!inQuiz && year <= -65000000 && state.layers.labels !== false) {
+      for (const dino of dinosaursForYear(year)) {
+        const ld = localizeDinosaur(dino);
+        const dinoText = isWorldEn() ? ld.nameEn || ld.name : dino.nameZh;
+        const lift = Math.max(0.45, Math.min(0.95, 0.32 + Math.log10(Math.max(1.2, dino.lengthM)) * 0.42));
+        this.pillLabel(
+          dino.paleoCoord,
+          dinoText,
+          dino.isChinaTreasure ? 'dino-china' : 'dino',
+          { kind: 'dino', dino },
+          { lift, priority: dino.isChinaTreasure ? 85 : 68, minZoom: 0.45 },
+        );
+      }
+    }
+
     if (!inQuiz && !isPaleo && showStatutory) {
       for (const isl of CHINA_SOVEREIGN_ISLANDS) {
         this.pin(isl.coord, 'island', { kind: 'island', island: isl }, {
-          text: isl.nameZh,
+          text: localizeIsland(isl).name || isl.nameZh,
           labelStyle: 'island',
           side: ISLAND_LABEL_SIDE[isl.key] || 'above',
           priority: 100,
@@ -214,8 +255,12 @@ export class GlobeMarkerBuilder {
       this._buildCorridorCaptions(year);
       for (const pass of WORLD_PASSES) {
         if (year < pass.appear) continue;
+        const lp = localizePass(pass);
+        const passText = isWorldEn()
+          ? String(lp.nameEn || lp.name || '').replace(/\s*\([^)]*\)/g, '').trim()
+          : pass.nameZh.replace(/（.*?）/g, '');
         this.pin(pass.coord, 'pass', { kind: 'pass', pass }, {
-          text: pass.nameZh.replace(/（.*?）/g, ''),
+          text: passText,
           labelStyle: 'pass',
           priority: 20,
           minZoom: 2.2,
@@ -228,7 +273,7 @@ export class GlobeMarkerBuilder {
         if (!isCityVisibleAtYear(city, year)) continue;
         const cap = isCapitalAtYear(city, year);
         this.pin(city.coord, cap ? 'capital' : 'city', { kind: 'city', city }, {
-          text: cityDisplayNameForYear(city, year),
+          text: localizeCity(city, year).activeName,
           labelStyle: cap ? 'capital' : 'city',
           priority: cap ? 60 : 40,
           minZoom: cap ? 0.9 : 1.5,
@@ -237,14 +282,17 @@ export class GlobeMarkerBuilder {
     }
 
     if (!inQuiz && state.layers.milestones && state.era && Array.isArray(state.era.milestones)) {
+      const locEra = localizeEra(state.era);
+      const locMs = locEra?.milestones || state.era.milestones;
       state.era.milestones.forEach((m, idx) => {
         if (!Array.isArray(m.coord)) return;
         const isCur = m.year === year;
+        const lm = locMs[idx] || m;
         this.pin(m.coord, isCur ? 'milestone-active' : 'milestone', null, {
           halo: true,
           haloSize: isCur ? 1.9 : 1.3,
           phase: idx * 0.27,
-          text: isCur ? m.site || '' : '',
+          text: isCur ? lm.site || '' : '',
           labelStyle: 'milestone',
           priority: isCur ? 80 : 0,
           force: isCur,
@@ -253,16 +301,35 @@ export class GlobeMarkerBuilder {
     }
 
     if (state.journey && Array.isArray(state.journey.stops)) {
+      const locJ = localizeJourney(state.journey);
+      const locStops = locJ?.stops || state.journey.stops;
       state.journey.stops.forEach((st, idx) => {
         const isCur = idx === state.journey.activeIdx;
+        const ls = locStops[idx] || st;
+        const place = ls.place || ls.siteZh || '';
+        const stopText = isCur && place ? `${idx + 1}. ${place}` : String(idx + 1);
         this.pin(st.coord, isCur ? 'stop-active' : 'stop', { kind: 'journey-stop', idx }, {
-          text: String(idx + 1),
+          text: stopText,
           labelStyle: isCur ? 'stop-active' : 'stop',
           priority: isCur ? 90 : 70,
           force: isCur,
           halo: isCur,
           haloColor: PIN_COLORS.route,
         });
+      });
+    }
+
+    if (state.focusedPersonProfile && Array.isArray(state.focusedPersonProfile.coord)) {
+      const lp = localizePersonProfile(state.focusedPersonProfile);
+      const pName = isWorldEn() ? lp.nameEn || lp.name || lp.nameZh : lp.nameZh;
+      this.pin(state.focusedPersonProfile.coord, 'capital', null, {
+        halo: true,
+        haloColor: PIN_COLORS.route,
+        haloSize: 1.7,
+        text: pName,
+        labelStyle: 'capital',
+        priority: 88,
+        force: true,
       });
     }
 
@@ -275,11 +342,13 @@ export class GlobeMarkerBuilder {
         this.pin(state.quiz.pendingCoord, 'guess', null, { halo: true, haloSize: 1.8, priority: 95 });
       }
       if (state.quiz.answered && state.quiz.currentItem) {
+        const lq = localizeQuizItem(state.quiz.currentItem);
+        const ansText = isWorldEn() ? lq.answerName || lq.target || lq.targetZh : lq.targetZh;
         this.pin(state.quiz.currentItem.coord, 'answer', null, {
           halo: true,
           haloColor: PIN_COLORS.green,
           haloSize: 2.2,
-          text: state.quiz.currentItem.targetZh || '',
+          text: ansText || '',
           labelStyle: 'answer',
           priority: 99,
           force: true,

@@ -3,15 +3,15 @@
 // 3D terrain-envelope person journey & custom poetry arcs, and 3D locate-quiz pins.
 
 import * as THREE from '../vendor/three/three.module.min.js';
-import { geoToWorld3D, stageToWorld3D } from './china-3d-dem.mjs?v=20261245';
-import { extractChinaTrajectorySpec, selectVisible3DSettlementsAndPasses } from './china-3d-topo.mjs?v=20261245';
-import { createPinKit, buildMapPin, buildHaloRing, animateHalo, PIN_COLORS } from './map-pin-3d.mjs?v=20261245';
+import { geoToWorld3D, stageToWorld3D } from './china-3d-dem.mjs?v=20261246';
+import { extractChinaTrajectorySpec, selectVisible3DSettlementsAndPasses } from './china-3d-topo.mjs?v=20261246';
+import { createPinKit, buildMapPin, buildHaloRing, animateHalo, PIN_COLORS } from './map-pin-3d.mjs?v=20261246';
 import {
   TRAJECTORY_STYLE,
   build3DTrajectoryLegMeshes,
   buildChina3DCorridorCurve,
   buildChina3DTrajectoryCurve,
-} from './trajectory-3d.mjs?v=20261245';
+} from './trajectory-3d.mjs?v=20261246';
 
 const PIN_SCALE = Object.freeze({ capital: 3.4, city: 2.6, pass: 2.6, milestone: 2.8, stop: 2.8, trace: 3.4 });
 
@@ -128,6 +128,7 @@ export class China3DOverlayManager {
     for (const c of app.corridors || []) {
       if (Array.isArray(c.span) && (year < c.span[0] || year > c.span[1])) continue;
       const color = colors[c.kind] || 0x9c6317;
+      const label = typeof app.corridorTitle === 'function' ? app.corridorTitle(c) : this._tr(app, c.title);
       for (const seg of c.segments || []) {
         const curve = buildChina3DCorridorCurve(dem, seg, exaggeration, 0.13);
         if (!curve) continue;
@@ -136,6 +137,7 @@ export class China3DOverlayManager {
           const geom = new THREE.TubeGeometry(curve, steps, 0.032, 5, false);
           const mesh = new THREE.Mesh(geom, new THREE.MeshStandardMaterial({ color, roughness: 0.65, metalness: 0.05 }));
           mesh.renderOrder = 2;
+          mesh.userData = { kind: 'corridor', corridor: c, label };
           this.corridorGroup.add(mesh);
         } else {
           const lineGeom = new THREE.BufferGeometry().setFromPoints(curve.getPoints(steps));
@@ -150,28 +152,43 @@ export class China3DOverlayManager {
           const line = new THREE.Line(lineGeom, lineMat);
           line.computeLineDistances();
           line.renderOrder = 2;
+          line.userData = { kind: 'corridor', corridor: c, label };
           this.corridorGroup.add(line);
         }
       }
     }
   }
 
+  _tr(app, rawText, isMod = false) {
+    const text = String(rawText || '');
+    if (!text || !app) return text;
+    if (app.locale === 'en') {
+      if (isMod && typeof app.trModernCity === 'function') return app.trModernCity(text);
+      if (typeof app.trTerm === 'function') return app.trTerm(text);
+      return text;
+    }
+    return typeof app._zh === 'function' ? app._zh(text) : text;
+  }
+
   _buildSettlementsAndPasses(app, dynasty, dem, exaggeration) {
+    const isMod = Boolean(dynasty && (dynasty.key === 'roc' || dynasty.key === 'prc'));
     const { settlements, passes } = selectVisible3DSettlementsAndPasses(app, dynasty);
     for (const item of settlements) {
       const { coord, isCap, label, showLabel } = item;
+      const locLabel = app?.locale === 'en' && /[\u4e00-\u9fff]/.test(label) ? this._tr(app, label, isMod) : this._tr(app, label, false);
       const pos = geoToWorld3D(dem, coord[0], coord[1], exaggeration, 0.02);
-      const ud = { kind: 'place', lng: coord[0], lat: coord[1], label };
+      const ud = { kind: 'place', lng: coord[0], lat: coord[1], label: locLabel };
       const top = this._pin(pos, isCap ? 'capital' : 'city', isCap ? PIN_SCALE.capital : PIN_SCALE.city, ud);
       if (showLabel) {
-        this._registerLabel(top, label, isCap ? 'cap' : 'city', coord, null, `place:${coord[0].toFixed(4)},${coord[1].toFixed(4)}`);
+        this._registerLabel(top, locLabel, isCap ? 'cap' : 'city', coord, null, `place:${coord[0].toFixed(4)},${coord[1].toFixed(4)}`);
       }
     }
     for (const p of passes) {
+      const locPass = app?.locale === 'en' && /[\u4e00-\u9fff]/.test(p.label) ? this._tr(app, p.label) : this._tr(app, p.label);
       const pos = geoToWorld3D(dem, p.coord[0], p.coord[1], exaggeration, 0.02);
-      const ud = { kind: 'pass', lng: p.coord[0], lat: p.coord[1], label: p.label };
+      const ud = { kind: 'pass', lng: p.coord[0], lat: p.coord[1], label: locPass };
       const top = this._pin(pos, 'pass', PIN_SCALE.pass, ud);
-      this._registerLabel(top, p.label, 'pass', p.coord, null, `pass:${p.coord[0].toFixed(4)},${p.coord[1].toFixed(4)}`);
+      this._registerLabel(top, locPass, 'pass', p.coord, null, `pass:${p.coord[0].toFixed(4)},${p.coord[1].toFixed(4)}`);
     }
   }
 
@@ -225,7 +242,11 @@ export class China3DOverlayManager {
       const ud = { kind: spec.kind, stopIdx: st.idx, lng: st.coord[0], lat: st.coord[1] };
       const halo = isCur ? { color: PIN_COLORS.route, size: 1.9 } : null;
       const top = this._pin(pos, isCur ? 'stop-active' : 'stop', PIN_SCALE.stop, ud, this.journeyGroup, halo);
-      this._registerLabel(top, st.label, isCur ? 'route-active' : 'route', st.coord, null, `stop:${spec.isPerson ? 'p' : 'r'}:${st.idx}`);
+      const ev = spec.isPerson ? app.activePerson?.events?.[st.idx] : null;
+      const rawSite = String(st.label || '').replace(/^\d+\.\s*/, '');
+      const locSite = app?.locale === 'en' ? ev?.siteEn || this._tr(app, rawSite) : this._tr(app, rawSite);
+      const stopText = locSite ? `${st.idx + 1}. ${locSite}` : String(st.idx + 1);
+      this._registerLabel(top, stopText, isCur ? 'route-active' : 'route', st.coord, null, `stop:${spec.isPerson ? 'p' : 'r'}:${st.idx}`);
     }
   }
 
@@ -237,20 +258,26 @@ export class China3DOverlayManager {
     }
 
     const q = app.challenge;
+    const isEn = app?.locale === 'en';
     if (q && Array.isArray(q.pendingGuess)) {
       const ground = stageToWorld3D(dem, q.pendingGuess[0], q.pendingGuess[1], exaggeration, 0.02);
       const pos = this._pin(ground, 'guess', PIN_SCALE.trace, null, this.pinGroup, { color: PIN_COLORS.warn, size: 2.0 });
-      this._registerLabel(pos, '点击此处确认落针', 'quiz-confirm', null, () => {
+      const confirmLbl = isEn ? 'Click Here to Confirm Pin' : this._tr(app, '点击此处确认落针');
+      this._registerLabel(pos, confirmLbl, 'quiz-confirm', null, () => {
         if (app.challenge && Array.isArray(app.challenge.pendingGuess)) {
           app._evaluateLocateClick(app.challenge.pendingGuess[0], app.challenge.pendingGuess[1]);
         }
       }, 'quiz:confirm');
     } else if (q && q.answered && q.deck[q.index]) {
+      const dynasty = app.dynasties?.[app.dynastyIdx] || app.dynasties?.[0];
+      const isMod = Boolean(dynasty && (dynasty.key === 'roc' || dynasty.key === 'prc'));
       const ansCoord = q.deck[q.index].settlement.coord;
       const ansGround = geoToWorld3D(dem, ansCoord[0], ansCoord[1], exaggeration, 0.02);
       const ansPos = this._pin(ansGround, 'answer', PIN_SCALE.trace, null, this.pinGroup, { color: PIN_COLORS.green, size: 2.4 });
-      const nextLabel = q.index + 1 >= q.deck.length ? '查看成绩 ›' : '下一题 ›';
-      this._registerLabel(ansPos, `${q.deck[q.index].settlement.ancient} · ${nextLabel}`, 'quiz-next', ansCoord, () => {
+      const ansName = this._tr(app, q.deck[q.index].settlement.ancient, isMod);
+      const isDone = q.index + 1 >= q.deck.length;
+      const nextLabel = isEn ? (isDone ? 'View Results ›' : 'Next Round ›') : this._tr(app, isDone ? '查看成绩 ›' : '下一题 ›');
+      this._registerLabel(ansPos, `${ansName} · ${nextLabel}`, 'quiz-next', ansCoord, () => {
         const nextBtn = document.getElementById('act-next-round');
         if (nextBtn && typeof nextBtn.onclick === 'function') nextBtn.onclick();
         else if (typeof app._advanceChallengeRound === 'function') app._advanceChallengeRound();
@@ -321,7 +348,8 @@ export class China3DOverlayManager {
         if (item.el.style.display !== 'none') item.el.style.display = 'none';
         continue;
       }
-      const boxW = Math.min(180, item.el.textContent.length * 13 + 18);
+      const charW = /[\u4e00-\u9fff]/.test(item.el.textContent) ? 13 : 7.4;
+      const boxW = Math.min(196, item.el.textContent.length * charW + 18);
       if (
         !item.interactive &&
         occupied.some((o) => Math.abs(o.x - sx) < (o.w + boxW) * 0.5 && Math.abs(o.y - sy) < 24)

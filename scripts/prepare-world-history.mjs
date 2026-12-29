@@ -132,6 +132,7 @@ for (const bundle of [
   'polity-index.json',
   'world-lore.json',
   'world-persons.json',
+  'world-i18n-en.json',
 ]) {
   const bundlePath = path.join(output, 'data/world', bundle);
   if (!existsSync(bundlePath)) {

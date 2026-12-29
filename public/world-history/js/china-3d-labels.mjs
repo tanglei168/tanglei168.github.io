@@ -1,6 +1,6 @@
 // Canvas 2D geometry tracing and collision-free label rendering helpers for China 3D Terrain Sandbox.
 
-import { RELIEF_STAGE_HEIGHT, STAGE_RECT, geoToStage, stageToGeo } from './china-3d-dem.mjs?v=20261245';
+import { RELIEF_STAGE_HEIGHT, STAGE_RECT, geoToStage, stageToGeo } from './china-3d-dem.mjs?v=20261246';
 
 export const TEX_W = 2320;
 export const TEX_H = 1800;
@@ -153,9 +153,22 @@ export function strokeSegmentBatch(ctx, segments) {
   ctx.stroke();
 }
 
+const CJK_RE = /[\u4e00-\u9fff]/;
+
+export function resolveChinaTerm(app, rawTitle) {
+  const text = String(rawTitle || '');
+  if (!text || !app) return text;
+  if (app.locale === 'en') {
+    return typeof app.trTerm === 'function' ? app.trTerm(text) : text;
+  }
+  return typeof app._zh === 'function' ? app._zh(text) : text;
+}
+
 function tryPlaceTexLabel(occupied, tx, ty, text, fontPx, pad = 10, ignoreRoute = false) {
   if (tx < 24 || tx > TEX_W - 24 || ty < 24 || ty > TEX_H - 24) return false;
-  const w = Math.max(fontPx * 1.4, String(text).length * fontPx * 0.96) + pad;
+  const str = String(text);
+  const charFactor = CJK_RE.test(str) ? 0.96 : 0.56;
+  const w = Math.max(fontPx * 1.4, str.length * fontPx * charFactor) + pad;
   const h = fontPx + pad * 0.7;
   const hit = occupied.some(
     (b) => (!ignoreRoute || !b.isRouteObstacle)
@@ -192,15 +205,15 @@ export function drawPolitySurfaceLabels(ctx, app, polities, focusedTitle, occupi
   for (const p of sorted) {
     if (!p?.title || !Array.isArray(p.anchor) || seen.has(p.title)) continue;
     if (focusedTitle && p.title !== focusedTitle) continue;
-    const lbl = app.locale === 'en' && typeof app.trTerm === 'function' ? app.trTerm(p.title) : p.title;
+    const lbl = app?.locale === 'en' && p.titleEn ? p.titleEn : resolveChinaTerm(app, p.title);
     const isNb = p.role === 'neighbor';
     const px = isNb ? 19 : p.role === 'protectorate' || p.role === 'minor' ? 23 : 31;
     const placed = findUnobstructedPolityTexPos(p.anchor, p.shape, lbl, px, isNb ? 8 : 14, occupied);
     if (!placed) continue;
     seen.add(p.title);
     ctx.font = isNb
-      ? `600 ${px}px "PingFang SC", "Noto Sans SC", sans-serif`
-      : `700 ${px}px "Source Han Serif SC", "Noto Serif SC", "Noto Serif CJK SC", "Songti SC", "STSong", "SimSun", serif`;
+      ? `600 ${px}px "Inter", "PingFang SC", "Noto Sans SC", sans-serif`
+      : `700 ${px}px "Georgia", "Source Han Serif SC", "Noto Serif SC", "Noto Serif CJK SC", "Songti SC", "STSong", "SimSun", serif`;
     ctx.lineWidth = isNb ? 3.6 : 5.2;
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
     ctx.fillStyle = isNb ? 'rgba(61, 59, 55, 0.86)' : '#1A1917';
@@ -214,16 +227,16 @@ export function paintSurfaceCaptionList(ctx, app, items, occupied, px, fill, che
   ctx.save();
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.font = `600 ${px}px "PingFang SC", "Noto Sans SC", sans-serif`;
+  ctx.font = `600 ${px}px "Inter", "PingFang SC", "Noto Sans SC", sans-serif`;
   ctx.lineWidth = 3.5;
   ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
   ctx.fillStyle = fill;
   const seen = new Set();
   for (const it of items) {
     if (!it?.title || !Array.isArray(it.anchor) || seen.has(it.title)) continue;
-    if (checkAllow && typeof app._allowRegionAnchor === 'function' && !app._allowRegionAnchor(it.anchor[0], it.anchor[1])) continue;
+    if (checkAllow && typeof app?._allowRegionAnchor === 'function' && !app._allowRegionAnchor(it.anchor[0], it.anchor[1])) continue;
     const [tx, ty] = geoToTex(it.anchor[0], it.anchor[1]);
-    const lbl = app.locale === 'en' && typeof app.trTerm === 'function' ? app.trTerm(it.title) : it.title;
+    const lbl = app?.locale === 'en' && it.titleEn ? it.titleEn : resolveChinaTerm(app, it.title);
     if (!tryPlaceTexLabel(occupied, tx, ty, lbl, px, 7, false)) continue;
     seen.add(it.title);
     ctx.strokeText(lbl, tx, ty);
@@ -236,7 +249,7 @@ export function drawPrcSurfaceProvinceLabels(ctx, app, snap, occupied) {
   const entries =
     snap && Array.isArray(snap.regions) && snap.regions.length > 0
       ? snap.regions
-      : (app.provinces || [])
+      : (app?.provinces || [])
           .filter((p) => !String(p.code).includes('_JD'))
           .map((p) => ({
             title: String(p.title || '').replace(/(?:省|市|壮族自治区|回族自治区|维吾尔自治区|自治区|特别行政区)$/, ''),

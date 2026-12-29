@@ -1,7 +1,9 @@
 // 10-Round Blind-Pin World Locate Challenge (舆图寻址挑战) matching Jiangshan quiz mechanics.
 
-import { WORLD_QUIZ_BANK } from './world-passes-corridors.mjs?v=20261245';
-import { formatWorldYear, greatCircleKm } from './world-data-service.mjs?v=20261245';
+import { WORLD_QUIZ_BANK } from './world-passes-corridors.mjs?v=20261246';
+import { greatCircleKm } from './world-data-service.mjs?v=20261246';
+import { formatWorldYearI18n, isWorldEn, trUi } from './world-i18n.mjs?v=20261246';
+import { localizeQuizItem } from './world-i18n-entities.mjs?v=20261246';
 
 function el(tag, className = '', text = '') {
   const n = document.createElement(tag);
@@ -11,11 +13,11 @@ function el(tag, className = '', text = '') {
 }
 
 export function evaluateWorldRank(score) {
-  if (score >= 860) return '寰宇太史令 · 万国舆图大家';
-  if (score >= 700) return '星海领航使 · 博通五洲';
-  if (score >= 520) return '万国职方郎中 · 熟谙山海';
-  if (score >= 320) return '远洋书记官 · 初识寰球';
-  return '新晋航海学徒 · 待启新程';
+  if (score >= 860) return trUi('quizRank1');
+  if (score >= 700) return trUi('quizRank2');
+  if (score >= 520) return trUi('quizRank3');
+  if (score >= 320) return trUi('quizRank4');
+  return trUi('quizRank5');
 }
 
 export class WorldQuizRunner {
@@ -46,8 +48,7 @@ export class WorldQuizRunner {
   stop() {
     if (!this.quiz) return;
     this.quiz = null;
-    const card = document.getElementById('w-challenge-card');
-    if (card) card.classList.add('is-hidden');
+    document.getElementById('w-challenge-card')?.classList.add('is-hidden');
     this.hooks.onStateChanged();
   }
 
@@ -127,58 +128,59 @@ export class WorldQuizRunner {
 
     const top = el('div', 'wc-top');
     top.append(
-      el('span', 'wc-pill', '寰宇寻址'),
-      el('span', 'wc-step', q.finished ? '十题完卷' : `第 ${q.index + 1} / ${q.deck.length} 题`),
-      el('strong', 'wc-score', `得分 ${q.score}`)
+      el('span', 'wc-pill', trUi('quizTitle')),
+      el('span', 'wc-step', q.finished ? trUi('quizFinished') : trUi('quizStep', { cur: q.index + 1, total: q.deck.length })),
+      el('strong', 'wc-score', trUi('quizScore', { score: q.score })),
     );
     const close = el('button', 'wj-close', '×');
     close.type = 'button';
+    close.setAttribute('aria-label', isWorldEn() ? 'Close challenge' : '关闭');
     close.onclick = () => this.stop();
     top.append(close);
     card.append(top);
 
     if (q.finished) {
-      const avg = Math.round(
-        q.distances.reduce((a, b) => a + b, 0) / Math.max(1, q.distances.length)
-      );
+      const avg = Math.round(q.distances.reduce((a, b) => a + b, 0) / Math.max(1, q.distances.length));
       const rank = evaluateWorldRank(q.score);
       card.append(
-        el('div', 'wc-rank', `授封官阶：${rank}`),
-        el('p', 'wc-summary', `总分 ${q.score} / 1000 · 平均球面误差 ${avg} 公里`)
+        el('div', 'wc-rank', trUi('quizRankPrefix', { rank })),
+        el('p', 'wc-summary', trUi('quizSummary', { score: q.score, avg })),
       );
-      const replay = el('button', 'wc-action-btn', '再开一局挑战');
+      const replay = el('button', 'wc-action-btn', trUi('quizReplay'));
       replay.type = 'button';
       replay.onclick = () => this.start();
       card.append(replay);
       return;
     }
 
-    const cur = q.currentItem;
+    const rawCur = q.currentItem;
+    const cur = localizeQuizItem(rawCur, q.index);
+    const promptText = cur.prompt || trUi('quizPrompt', { year: formatWorldYearI18n(cur.year), target: cur.targetZh });
     card.append(
-      el('div', 'wc-prompt', `请在舆图或 3D 地球上标定【${formatWorldYear(cur.year)}】的「${cur.targetZh}」`),
-      el('div', 'wc-clue', `史事形势线索：${cur.clue}`)
+      el('div', 'wc-prompt', promptText),
+      el('div', 'wc-clue', trUi('quizClue', { clue: cur.clue })),
     );
 
     const actions = el('div', 'wc-actions');
     if (!q.answered) {
       if (Array.isArray(q.pendingCoord)) {
-        const confirmBtn = el('button', 'wc-action-btn', '确认落针判分');
+        const confirmBtn = el('button', 'wc-action-btn', trUi('quizConfirm'));
         confirmBtn.type = 'button';
         confirmBtn.onclick = () => this.confirmGuess();
         actions.append(confirmBtn);
       } else {
-        actions.append(el('span', 'wc-hint', '点击地图或旋转 3D 地球落针预览'));
+        actions.append(el('span', 'wc-hint', trUi('quizClickHint')));
       }
     } else {
       const verdict = el(
         'span',
         'wc-verdict',
-        `误差 ${q.lastKm} km（+${q.lastPts} 分）· 答案：${cur.targetZh}（今 ${cur.modernZh}）`
+        trUi('quizVerdict', { km: q.lastKm, pts: q.lastPts, target: cur.targetZh, modern: cur.modernZh }),
       );
       const nextBtn = el(
         'button',
         'wc-action-btn',
-        q.index + 1 >= q.deck.length ? '查看封号成绩 ›' : '下一题 ›'
+        trUi(q.index + 1 >= q.deck.length ? 'quizViewRank' : 'quizNext'),
       );
       nextBtn.type = 'button';
       nextBtn.onclick = () => this.nextRound();

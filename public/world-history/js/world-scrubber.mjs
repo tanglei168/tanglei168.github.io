@@ -1,12 +1,10 @@
 // 15-Era Piecewise Nonlinear Scrubber Dock with Mouse-Wheel Timeline Zoom (1x..12x),
 // Jiangshan 34px Solid Mineral Era Bands, Snapshot Phase Ticks, Event Dots & Floating Caret Bubble.
 
-import { WORLD_ERAS, findWorldEra, getLandmarkEvents } from './world-eras-data.mjs?v=20261245';
-import {
-  formatWorldYear,
-  normalizeWorldYear,
-  resolveChinaSyncInfo,
-} from './world-data-service.mjs?v=20261245';
+import { WORLD_ERAS, findWorldEra, getLandmarkEvents } from './world-eras-data.mjs?v=20261246';
+import { normalizeWorldYear, resolveChinaSyncInfo } from './world-data-service.mjs?v=20261246';
+import { formatChinaSyncI18n, formatWorldYearI18n, isWorldEn, trUi } from './world-i18n.mjs?v=20261246';
+import { localizeEra, localizeMacroEpoch } from './world-i18n-entities.mjs?v=20261246';
 import {
   computeEraBandDecorations,
   computeFloatingBubbleLayout,
@@ -17,8 +15,8 @@ import {
   panTimelineWindow,
   viewToGlobalFrac,
   zoomTimelineWindow,
-} from './world-timeline-zoom.mjs?v=20261245';
-import { bindWorldStageAndLayerButtons } from './world-stage-controls.mjs?v=20261245';
+} from './world-timeline-zoom.mjs?v=20261246';
+import { bindWorldStageAndLayerButtons } from './world-stage-controls.mjs?v=20261246';
 
 const PLAY_SPEEDS = [1, 2, 0.5, 0.25];
 
@@ -46,11 +44,7 @@ function activeErasList() {
 
 export function getActiveMacroRange() {
   const eras = activeErasList();
-  return {
-    id: activeMacroId,
-    minYear: eras[0].fromYear,
-    maxYear: eras[eras.length - 1].toYear,
-  };
+  return { id: activeMacroId, minYear: eras[0].fromYear, maxYear: eras[eras.length - 1].toYear };
 }
 
 export function setMacroEpochLens(macroId, ctrl = null) {
@@ -87,7 +81,7 @@ function fitWorldBandLabels() {
   for (const seg of bandsEl.children) {
     if (seg.style.display === 'none') continue;
     seg.classList.remove('is-narrow');
-    const lbl = seg.querySelector('.w-band-label');
+    const lbl = seg.querySelector?.('.w-band-label') || null;
     const isNarrow = lbl ? lbl.scrollWidth > seg.clientWidth - 4 : false;
     seg.classList.toggle('is-narrow', isNarrow);
   }
@@ -95,10 +89,12 @@ function fitWorldBandLabels() {
 
 function syncMacroTriggerLabel() {
   const trig = document.getElementById('w-macro-trigger');
-  if (trig) trig.textContent = `${activeMacroMeta().shortLabel} ▾`;
+  if (!trig) return;
+  const loc = localizeMacroEpoch(activeMacroMeta()) || activeMacroMeta();
+  trig.textContent = `${loc.shortLabel || loc.label} ▾`;
 }
 
-function positionFloatingWorldBubble(rawViewFrac, year, era) {
+function positionFloatingWorldBubble(rawViewFrac, year, rawEra) {
   const clampedFrac = Math.max(0, Math.min(1, rawViewFrac));
   const handle = document.getElementById('w-scrubber-handle');
   if (handle) {
@@ -107,14 +103,18 @@ function positionFloatingWorldBubble(rawViewFrac, year, era) {
   }
   const bubbleBox = document.getElementById('w-scrubber-Bubble');
   const bubbleText = document.getElementById('w-bubble-text');
+  const banner = document.getElementById('w-status-banner');
   const track = document.getElementById('w-scrubber-track');
-  if (!bubbleBox || !bubbleText) return;
+  const era = localizeEra(rawEra) || rawEra;
   const cnSync = resolveChinaSyncInfo(year);
-  const shortText = `${formatWorldYear(year)} · ${era.title}`;
-  bubbleText.textContent = shortText;
-  bubbleBox.title = `${shortText}（同期中国：${cnSync.label}）`;
+  const sep = isWorldEn() ? ' | ' : ' ｜ ';
+  const fullStatus = `${formatWorldYearI18n(year)} · ${era.title}${sep}${formatChinaSyncI18n({ ...cnSync, year }, true)}`;
+  if (bubbleText) bubbleText.textContent = fullStatus;
+  if (banner && banner !== bubbleText) banner.textContent = fullStatus;
+  if (!bubbleBox) return;
+  bubbleBox.title = fullStatus;
   const railW = track?.clientWidth || 600;
-  const bW = bubbleBox.offsetWidth || Math.max(120, shortText.length * 12 + 20);
+  const bW = bubbleBox.offsetWidth || Math.max(120, fullStatus.length * 10 + 20);
   const { leftPx, arrowLeftPx } = computeFloatingBubbleLayout(clampedFrac, railW, bW);
   bubbleBox.style.left = `${leftPx}px`;
   bubbleBox.style.setProperty('--arrow-left', `${arrowLeftPx}px`);
@@ -148,8 +148,8 @@ function renderZoomedBandsAndRuler(activeEraKey = '') {
       const sp = document.createElement('span');
       sp.className = 'w-ruler-tick';
       sp.style.left = `${t.viewPct}%`;
-      sp.textContent = t.label;
-      sp.title = t.fullLabel;
+      sp.textContent = formatWorldYearI18n(t.year, true);
+      sp.title = formatWorldYearI18n(t.year, false);
       ticksEl.appendChild(sp);
     }
   }
@@ -159,7 +159,7 @@ function renderZoomedBandsAndRuler(activeEraKey = '') {
     const span = zoomWin.end - zoomWin.start;
     const isZoomed = span < 0.96;
     resetBtn.classList.toggle('is-hidden', !isZoomed);
-    if (isZoomed) resetBtn.textContent = `${(1 / span).toFixed(1)}× 复位`;
+    if (isZoomed) resetBtn.textContent = trUi('zoomWindowReset', { zoom: (1 / span).toFixed(1) });
   }
 }
 
@@ -170,21 +170,25 @@ function renderEraBandsDom(ctrl) {
   const snapYears = (ctrl?.data?.manifest?.snapshots || []).map((s) => s.year);
   const landmarkYears = (getLandmarkEvents() || []).map((ev) => ev.year);
   if (snapYears.length > 0) hasHydratedBandTicks = true;
+  const en = isWorldEn();
 
-  for (const era of activeErasList()) {
+  for (const rawEra of activeErasList()) {
+    const era = localizeEra(rawEra) || rawEra;
     const seg = document.createElement('button');
     seg.type = 'button';
     seg.className = 'w-era-band';
-    seg.dataset.era = era.key;
-    seg.style.background = era.tint;
-    seg.title = `${era.title}（${formatWorldYear(era.fromYear)} — ${formatWorldYear(era.toYear)}）`;
+    seg.dataset.era = rawEra.key;
+    seg.style.background = rawEra.tint;
+    const fromStr = formatWorldYearI18n(rawEra.fromYear);
+    const toStr = formatWorldYearI18n(rawEra.toYear);
+    seg.title = en ? `${era.title} (${fromStr} – ${toStr})` : `${era.title}（${fromStr} — ${toStr}）`;
 
     const lbl = document.createElement('span');
     lbl.className = 'w-band-label';
     lbl.textContent = era.badge;
     seg.appendChild(lbl);
 
-    const { phasePcts, dotPcts } = computeEraBandDecorations(era, snapYears, landmarkYears);
+    const { phasePcts, dotPcts } = computeEraBandDecorations(rawEra, snapYears, landmarkYears);
     for (const pct of phasePcts) {
       const pt = document.createElement('i');
       pt.className = 'w-band-phase-tick';
@@ -201,16 +205,16 @@ function renderEraBandsDom(ctrl) {
     if (ctrl) {
       seg.onclick = () => {
         ctrl.stopAutoplay();
-        ctrl.jumpToYear(era.focusYear);
+        ctrl.jumpToYear(rawEra.focusYear);
       };
     }
     bandsEl.appendChild(seg);
   }
   syncMacroTriggerLabel();
   if (ctrl) {
-    const era = findWorldEra(ctrl.year);
-    renderZoomedBandsAndRuler(era.key);
-    positionFloatingWorldBubble(globalToViewFrac(zoomWin, yearToScrubberFrac(ctrl.year)), ctrl.year, era);
+    const rawEra = findWorldEra(ctrl.year);
+    renderZoomedBandsAndRuler(rawEra.key);
+    positionFloatingWorldBubble(globalToViewFrac(zoomWin, yearToScrubberFrac(ctrl.year)), ctrl.year, rawEra);
   } else {
     renderZoomedBandsAndRuler('');
   }
@@ -222,22 +226,24 @@ export function buildWorldEraScrubber(ctrl) {
   const macroTrig = document.getElementById('w-macro-trigger');
   if (macroHost) {
     macroHost.replaceChildren();
-    for (const m of MACRO_EPOCHS) {
+    for (const rawM of MACRO_EPOCHS) {
+      const m = localizeMacroEpoch(rawM) || rawM;
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = `w-macro-pill${m.id === activeMacroId ? ' is-active' : ''}`;
-      btn.dataset.macro = m.id;
+      btn.className = `w-macro-pill${rawM.id === activeMacroId ? ' is-active' : ''}`;
+      btn.dataset.macro = rawM.id;
       btn.textContent = m.label;
+      btn.title = m.shortLabel || m.label;
       btn.onclick = () => {
         macroHost.classList.add('is-hidden');
         if (macroTrig) macroTrig.setAttribute('aria-expanded', 'false');
         ctrl.stopAutoplay();
-        activeMacroId = m.id;
+        activeMacroId = rawM.id;
         zoomWin = createTimelineZoomState();
         buildWorldEraScrubber(ctrl);
         const eras = activeErasList();
         if (ctrl.year < eras[0].fromYear || ctrl.year > eras[eras.length - 1].toYear) {
-          ctrl.jumpToYear(m.jumpYear);
+          ctrl.jumpToYear(rawM.jumpYear);
         } else {
           syncWorldScrubberUi(ctrl.year);
         }
@@ -262,17 +268,15 @@ export function syncWorldScrubberUi(year) {
     renderEraBandsDom(boundCtrl);
   }
   const globalFrac = yearToScrubberFrac(year);
-  if (!isDraggingTrack) {
-    zoomWin = ensureFracVisible(zoomWin, globalFrac);
-  }
+  if (!isDraggingTrack) zoomWin = ensureFracVisible(zoomWin, globalFrac);
   const rawViewFrac = globalToViewFrac(zoomWin, globalFrac);
   const inp = document.getElementById('w-inp-year');
   const track = document.getElementById('w-scrubber-track');
-  const era = findWorldEra(year);
+  const rawEra = findWorldEra(year);
   if (inp) inp.value = String(year);
   if (track) track.setAttribute('aria-valuenow', String(year));
-  renderZoomedBandsAndRuler(era.key);
-  positionFloatingWorldBubble(rawViewFrac, year, era);
+  renderZoomedBandsAndRuler(rawEra.key);
+  positionFloatingWorldBubble(rawViewFrac, year, rawEra);
 }
 
 function bindScrubberTrackGestures(ctrl, track, railWrap) {
@@ -325,9 +329,9 @@ function bindScrubberTrackGestures(ctrl, track, railWrap) {
       } else {
         zoomWin = zoomTimelineWindow(zoomWin, viewFrac, e.deltaY, 12);
       }
-      const era = findWorldEra(ctrl.year);
-      renderZoomedBandsAndRuler(era.key);
-      positionFloatingWorldBubble(globalToViewFrac(zoomWin, yearToScrubberFrac(ctrl.year)), ctrl.year, era);
+      const rawEra = findWorldEra(ctrl.year);
+      renderZoomedBandsAndRuler(rawEra.key);
+      positionFloatingWorldBubble(globalToViewFrac(zoomWin, yearToScrubberFrac(ctrl.year)), ctrl.year, rawEra);
     },
     { passive: false },
   );

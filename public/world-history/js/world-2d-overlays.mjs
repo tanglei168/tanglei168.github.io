@@ -1,19 +1,26 @@
 // D3 2D overlay renderers for World Atlas: interactive corridors & captions, straits, era-aware cities,
 // milestones, Mesozoic dinosaurs, statutory Chinese sovereign islands, journeys, pins, and Jiangshan-serif labels.
 
-import { WORLD_CITIES, cityDisplayNameForYear, isCityVisibleAtYear } from './world-cities-data.mjs?v=20261245';
-import { dinosaursForYear } from './world-dino-catalog.mjs?v=20261245';
-import { WORLD_CORRIDORS, WORLD_PASSES } from './world-passes-corridors.mjs?v=20261245';
-import { MODERN_COUNTRY_LABELS } from './world-polity-names.mjs?v=20261245';
-import { CHINA_SOVEREIGN_ISLANDS } from './world-sovereign-islands.mjs?v=20261245';
-import { evaluateFeatureFocusState, formatWorldYear, isCityActiveCapital } from './world-data-service.mjs?v=20261245';
-import { compactPolityMapLabel } from './world-3d-label-sprites.mjs?v=20261245';
+import { WORLD_CITIES, isCityVisibleAtYear } from './world-cities-data.mjs?v=20261246';
+import { dinosaursForYear } from './world-dino-catalog.mjs?v=20261246';
+import { WORLD_CORRIDORS, WORLD_PASSES } from './world-passes-corridors.mjs?v=20261246';
+import { MODERN_COUNTRY_LABELS } from './world-polity-names.mjs?v=20261246';
+import { CHINA_SOVEREIGN_ISLANDS } from './world-sovereign-islands.mjs?v=20261246';
+import { evaluateFeatureFocusState, isCityActiveCapital } from './world-data-service.mjs?v=20261246';
+import { compactPolityLabelI18n, formatWorldYearI18n, isWorldEn, polityDisplayName } from './world-i18n.mjs?v=20261246';
+import {
+  localizeCity, localizeCorridor, localizeDinosaur, localizeEra,
+  localizeIsland, localizeJourney, localizePass, localizePersonProfile, localizeQuizItem,
+} from './world-i18n-entities.mjs?v=20261246';
+
+const CJK_RE = /[\u4e00-\u9fff]/;
 
 export function render2DCorridorsAndPasses(stage, year, visible, inQuiz) {
   stage.corridorGroup.selectAll('*').remove();
   if (!visible) return;
   const activeCors = WORLD_CORRIDORS.filter((c) => year >= c.span[0] && year <= c.span[1]);
   for (const cor of activeCors) {
+    const lCor = localizeCorridor(cor);
     for (const seg of cor.segments) {
       const datum = { type: 'LineString', coordinates: seg };
       const sg = stage.corridorGroup
@@ -46,7 +53,7 @@ export function render2DCorridorsAndPasses(stage, year, visible, inQuiz) {
         .append('text')
         .attr('class', `w2d-corridor-label is-${cor.kind}`)
         .attr('dy', -5)
-        .text(cor.title);
+        .text(lCor.name || lCor.title);
     }
   }
   if (inQuiz) return;
@@ -61,7 +68,11 @@ export function render2DCorridorsAndPasses(stage, year, visible, inQuiz) {
       stage.cb.onSelectPass(p);
     });
   pg.append('rect').attr('x', -4.2).attr('y', -4.2).attr('width', 8.4).attr('height', 8.4);
-  pg.append('title').text((p) => `${p.nameZh} · ${p.rangeZh}`);
+  pg.append('title').text((p) => {
+    const lp = localizePass(p);
+    const nm = isWorldEn() ? lp.nameEn || lp.name : lp.nameZh;
+    return lp.rangeZh ? `${nm} · ${lp.rangeZh}` : nm;
+  });
 }
 
 export function render2DCitiesAndMilestones(stage, year, era, layers, inQuiz) {
@@ -81,10 +92,12 @@ export function render2DCitiesAndMilestones(stage, year, era, layers, inQuiz) {
         stage.cb.onSelectCity(c);
       });
     cg.append('circle').attr('r', 4.2);
-    cg.append('text').attr('dy', -7).text((c) => cityDisplayNameForYear(c, year));
+    cg.append('text').attr('dy', -7).text((c) => localizeCity(c, year).activeName);
   }
 
   if (layers.milestones && era && Array.isArray(era.milestones)) {
+    const locEra = localizeEra(era);
+    const locMs = locEra?.milestones || era.milestones;
     const mg = stage.milestoneGroup
       .selectAll('g')
       .data(era.milestones)
@@ -95,7 +108,10 @@ export function render2DCitiesAndMilestones(stage, year, era, layers, inQuiz) {
         stage.cb.onSelectMilestone(m);
       });
     mg.append('polygon').attr('points', '0,-6 5.5,0 0,6 -5.5,0');
-    mg.append('title').text((m) => `${formatWorldYear(m.year)} · ${m.headline}`);
+    mg.append('title').text((m, idx) => {
+      const lm = locMs[idx] || m;
+      return `${formatWorldYearI18n(lm.year)} · ${lm.headline}`;
+    });
   }
 }
 
@@ -117,7 +133,10 @@ export function render2DDinosaursAndSovereignIslands(stage, year, showStatutoryC
       });
     dg.append('circle').attr('r', 6.8);
     dg.append('path').attr('d', 'M-3.2,1.8 L0,-3.8 L3.2,1.8 Z').attr('fill', '#fff8eb');
-    dg.append('text').attr('dy', -10).text((d) => d.nameZh);
+    dg.append('text').attr('dy', -10).text((d) => {
+      const ld = localizeDinosaur(d);
+      return isWorldEn() ? ld.nameEn || ld.name : d.nameZh;
+    });
   }
 
   if (showStatutoryChina) {
@@ -134,8 +153,13 @@ export function render2DDinosaursAndSovereignIslands(stage, year, showStatutoryC
     ig.append('text')
       .attr('dx', (d) => (d.key === 'diaoyu_island' ? -8 : d.key === 'chiwei_islet' ? 10 : d.key === 'zhongsha_islands' ? -10 : 0))
       .attr('dy', (d) => (d.key === 'chiwei_islet' ? 11 : d.key === 'huangyan_island' ? 11 : -6))
-      .text((d) => d.nameZh);
-    ig.append('title').text((d) => `${d.nameZh} · ${d.groupZh}`);
+      .text((d) => localizeIsland(d).name || d.nameZh);
+    ig.append('title').text((d) => {
+      const li = localizeIsland(d);
+      const nm = li.name || d.nameZh;
+      const grp = isWorldEn() ? li.group : li.groupZh;
+      return grp ? `${nm} · ${grp}` : nm;
+    });
   }
 }
 
@@ -186,6 +210,8 @@ export function render2DJourney(stage, journey) {
         .attr('d', 'M-4.5,-3.15 L3.6,0 L-4.5,3.15 L-2.25,0 Z');
     }
   }
+  const locJ = localizeJourney(journey);
+  const locStops = locJ?.stops || stops;
   const sg = stage.journeyGroup
     .selectAll('g.w2d-stop')
     .data(stops)
@@ -197,6 +223,11 @@ export function render2DJourney(stage, journey) {
     });
   sg.append('circle').attr('r', 8.5);
   sg.append('text').attr('dy', '0.35em').text((_, idx) => String(idx + 1));
+  sg.append('title').text((st, idx) => {
+    const ls = locStops[idx] || st;
+    const place = ls.place || ls.siteZh || '';
+    return place ? `${idx + 1}. ${place}` : String(idx + 1);
+  });
 }
 
 export function render2DPins(stage, activeTrace, quiz, focusedPersonProfile = null) {
@@ -206,15 +237,19 @@ export function render2DPins(stage, activeTrace, quiz, focusedPersonProfile = nu
     g.append('circle').attr('r', 6);
   }
   if (focusedPersonProfile && Array.isArray(focusedPersonProfile.coord)) {
+    const lp = localizePersonProfile(focusedPersonProfile);
+    const pName = isWorldEn() ? lp.nameEn || lp.name || lp.nameZh : lp.nameZh;
     const pg = stage.pinGroup.append('g').attr('class', 'w2d-person-pin').datum(focusedPersonProfile.coord);
     pg.append('circle').attr('r', 7);
-    pg.append('text').attr('dy', -10).text(focusedPersonProfile.nameZh);
+    pg.append('text').attr('dy', -10).text(pName);
   }
   if (!quiz) return;
   if (Array.isArray(quiz.pendingCoord)) {
     stage.pinGroup.append('g').attr('class', 'w2d-quiz-guess').datum(quiz.pendingCoord).append('circle').attr('r', 6.5);
   }
   if (quiz.answered && quiz.currentItem) {
+    const lq = localizeQuizItem(quiz.currentItem);
+    const ansText = isWorldEn() ? lq.answerName || lq.target || lq.targetZh : lq.targetZh;
     const ans = quiz.currentItem.coord;
     const [ax, ay] = stage.projection(ans);
     for (const km of [1200, 600, 200]) {
@@ -228,7 +263,7 @@ export function render2DPins(stage, activeTrace, quiz, focusedPersonProfile = nu
     }
     const ag = stage.pinGroup.append('g').attr('class', 'w2d-quiz-ans').datum(ans);
     ag.append('circle').attr('r', 6.5);
-    ag.append('text').attr('dy', -10).text(quiz.currentItem.targetZh);
+    ag.append('text').attr('dy', -10).text(ansText);
   }
 }
 
@@ -242,8 +277,9 @@ function render2DPolityLabels(stage, t, st) {
     for (const c of WORLD_CITIES) {
       if (!isCityVisibleAtYear(c, st.year)) continue;
       const cp = t.apply(stage.projection(c.coord));
-      const cname = cityDisplayNameForYear(c, st.year);
-      occupied.push({ x: cp[0], y: cp[1] - 9, w: cname.length * 11.5 + 10 });
+      const cname = localizeCity(c, st.year).activeName;
+      const cw = CJK_RE.test(cname) ? 11.5 : 6.8;
+      occupied.push({ x: cp[0], y: cp[1] - 9, w: cname.length * cw + 10 });
     }
   }
   const seen = new Set();
@@ -261,9 +297,11 @@ function render2DPolityLabels(stage, t, st) {
     if (!f._rawName || seen.has(f._rawName)) continue;
     const focus = evaluateFeatureFocusState(f, st, isPaleo);
     if (!focus.isFocused && f._area * t.k * t.k < 0.0014) continue;
-    const shortZh = compactPolityMapLabel(f._zhName);
-    const px = focus.isFocused ? basePx + 1.2 : shortZh.length >= 6 && t.k < 1.6 ? Math.max(11, basePx - 2.2) : basePx;
-    const bw = Math.min(180, shortZh.length * (px * 1.02) + 8);
+    const shortText = compactPolityLabelI18n(polityDisplayName(f));
+    const isCjk = CJK_RE.test(shortText);
+    const isLong = isCjk ? shortText.length >= 6 : shortText.length >= 13;
+    const px = focus.isFocused ? basePx + 1.2 : isLong && t.k < 1.6 ? Math.max(10.5, basePx - 2.2) : basePx;
+    const bw = Math.min(196, shortText.length * (px * (isCjk ? 1.02 : 0.58)) + 8);
     const cands = f._area >= 0.015 ? offsets : [[0, 0]];
     for (const [dlng, dlat] of cands) {
       const geo = dlng === 0 && dlat === 0 ? f._center : [f._center[0] + dlng, f._center[1] + dlat];
@@ -274,7 +312,7 @@ function render2DPolityLabels(stage, t, st) {
       if (!focus.isFocused && occupied.some((o) => Math.abs(p[0] - o.x) < (bw + o.w) * 0.45 && Math.abs(p[1] - o.y) < 14)) continue;
       occupied.push({ x: p[0], y: p[1], w: bw });
       seen.add(f._rawName);
-      placed.push({ key: f._rawName, text: shortZh, x: proj[0], y: proj[1], px, isFocused: focus.isFocused, isDim: focus.isDim });
+      placed.push({ key: f._rawName, text: shortText, x: proj[0], y: proj[1], px, isFocused: focus.isFocused, isDim: focus.isDim });
       break;
     }
     if (placed.length >= 90) break;
@@ -330,6 +368,6 @@ export function rescale2DZoomOverlays(stage, t) {
       .attr('y', (c) => stage.projection(c.coord)[1])
       .attr('font-size', 11 / t.k)
       .attr('stroke-width', 2.4 / t.k)
-      .text((c) => c.name);
+      .text((c) => polityDisplayName(c.name));
   }
 }

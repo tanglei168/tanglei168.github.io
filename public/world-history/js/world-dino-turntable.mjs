@@ -1,10 +1,10 @@
 // Reusable single-WebGL-context 360-degree 3D Dinosaur Museum Turntable Inspector
 // with side-by-side 1.70m human scale mannequin, 1m/5m ground scale grid, 3D-projected anatomy
-// hotspots, OrbitControls, soft-shadowed round plinth and single-pass cached GLB mounting.
+// hotspots, OrbitControls, fullscreen toggle, soft-shadowed round plinth and cached GLB mounting.
 
 import * as THREE from '../vendor/three/three.module.min.js';
 import { OrbitControls } from '../vendor/three/orbit-controls.js';
-import { buildDinosaurMesh, buildHumanScaleMesh } from './world-dino-meshes.mjs?v=20261245';
+import { buildDinosaurMesh, buildHumanScaleMesh } from './world-dino-meshes.mjs?v=20261246';
 import {
   applyHumanModelSync,
   buildCachedDinoModelSync,
@@ -15,7 +15,7 @@ import {
   loadDinoModel,
   prewarmDinoAssets,
   swapInHumanScaleModel,
-} from './world-dino-gltf.mjs?v=20261245';
+} from './world-dino-gltf.mjs?v=20261246';
 import {
   gradientTexture,
   blobTexture,
@@ -23,10 +23,13 @@ import {
   rebuildPedestal,
   sampleSpecimenProfile,
   DinoHotspotController,
+  formatDinoFossilBtn,
+  formatDinoModelCredit,
+  syncDinoTurntableHudLocale,
   makeDinoChip,
   toggleDinoCardFullscreen,
   bindDinoFullscreenSync,
-} from './world-dino-stage-ui.mjs?v=20261245';
+} from './world-dino-stage-ui.mjs?v=20261246';
 
 export class DinoTurntableInspector {
   constructor() {
@@ -47,7 +50,10 @@ export class DinoTurntableInspector {
     this.hotspots = new DinoHotspotController(THREE, () => {
       this.autoRotate = false;
       if (this.controls) this.controls.autoRotate = false;
-      if (this.spinBtn) this.spinBtn.classList.remove('is-active');
+      if (this.spinBtn) {
+        this.spinBtn.classList.remove('is-active');
+        this.spinBtn.setAttribute('aria-pressed', 'false');
+      }
     });
 
     this._buildDom();
@@ -63,20 +69,17 @@ export class DinoTurntableInspector {
 
     this.canvasEl = document.createElement('canvas');
     this.canvasEl.className = 'w-dino-canvas';
-    this.canvasEl.setAttribute('aria-label', '3D 恐龙与 1.70 米人体比例 360 度互动检视台');
 
     this.loadingEl = document.createElement('div');
     this.loadingEl.className = 'w-dino-loading is-hidden';
-    const loadingPill = document.createElement('span');
-    loadingPill.className = 'w-dino-loading-pill';
-    loadingPill.textContent = '正在载入 3D 恐龙标本…';
-    this.loadingEl.appendChild(loadingPill);
+    this.loadingPill = document.createElement('span');
+    this.loadingPill.className = 'w-dino-loading-pill';
+    this.loadingEl.appendChild(this.loadingPill);
 
     this.barEl = document.createElement('div');
     this.barEl.className = 'w-dino-hud';
     this.scaleBadge = document.createElement('span');
     this.scaleBadge.className = 'w-dino-scale-tag';
-    this.scaleBadge.textContent = '1.70m 人体等比例参照';
 
     const btnWrap = document.createElement('div');
     btnWrap.className = 'w-dino-btns';
@@ -87,33 +90,36 @@ export class DinoTurntableInspector {
       this.spinBtn.classList.toggle('is-active', this.autoRotate);
       this.spinBtn.setAttribute('aria-pressed', this.autoRotate ? 'true' : 'false');
     });
-    this.humanBtn = makeDinoChip('1.70m 人类参照', true, () => {
+    this.humanBtn = makeDinoChip('', true, () => {
       this.showHuman = !this.showHuman;
       if (this.humanGroup) this.humanGroup.visible = this.showHuman;
       this.humanBtn.classList.toggle('is-active', this.showHuman);
+      this.humanBtn.setAttribute('aria-pressed', this.showHuman ? 'true' : 'false');
     });
-    this.gridBtn = makeDinoChip('1m 标尺网格', true, () => {
+    this.gridBtn = makeDinoChip('', true, () => {
       this.showGrid = !this.showGrid;
       if (this.gridGroup) this.gridGroup.visible = this.showGrid;
       this.gridBtn.classList.toggle('is-active', this.showGrid);
-    }, '切换台面 1 米 / 5 米等比例标尺网格');
-    const resetBtn = makeDinoChip('复位视角', false, () => this._frameSpecimen());
-    this.fossilBtn = makeDinoChip('复原 / 化石', false, () => {
+      this.gridBtn.setAttribute('aria-pressed', this.showGrid ? 'true' : 'false');
+    });
+    this.resetBtn = makeDinoChip('', false, () => this._frameSpecimen());
+    this.fossilBtn = makeDinoChip('', false, () => {
       this.fossilMode = !this.fossilMode;
       this._syncFossilBtn();
       this._presentCurrentDinosaur();
-    }, '切换：复原模型 / 化石骨架');
+    });
     this.fossilBtn.style.display = 'none';
-    this.fsChip = makeDinoChip('全屏', false, () => this.toggleFullscreen(), '全屏检视 3D 恐龙模型');
+    this.fsChip = makeDinoChip('', false, () => this.toggleFullscreen());
     this.fsChip.dataset.dinoFsChip = '1';
 
     this.creditEl = document.createElement('div');
     this.creditEl.className = 'w-dino-credit';
 
-    btnWrap.append(this.spinBtn, this.humanBtn, this.gridBtn, resetBtn, this.fossilBtn, this.fsChip);
+    btnWrap.append(this.spinBtn, this.humanBtn, this.gridBtn, this.resetBtn, this.fossilBtn, this.fsChip);
     this.barEl.append(this.scaleBadge, btnWrap);
     this.stageEl.append(this.canvasEl, this.hotspots.pinsEl, this.barEl, this.creditEl, this.loadingEl);
     this.rootEl.append(this.stageEl, this.hotspots.calloutEl);
+    syncDinoTurntableHudLocale(this);
   }
 
   _initScene() {
@@ -137,15 +143,13 @@ export class DinoTurntableInspector {
     this.controls.maxPolarAngle = Math.PI * 0.47;
 
     this.scene.add(new THREE.HemisphereLight(0xffffff, 0xcfcabb, 1.35));
-
     this.keyLight = new THREE.DirectionalLight(0xfff6e8, 2.1);
     this.keyLight.castShadow = true;
     this.keyLight.shadow.mapSize.set(2048, 2048);
     this.keyLight.shadow.bias = -0.0004;
     this.keyLight.shadow.normalBias = 0.02;
     this.keyLight.shadow.radius = 3;
-    this.scene.add(this.keyLight);
-    this.scene.add(this.keyLight.target);
+    this.scene.add(this.keyLight, this.keyLight.target);
 
     this.fillLight = new THREE.DirectionalLight(0xe4ecf2, 0.58);
     this.scene.add(this.fillLight);
@@ -173,9 +177,7 @@ export class DinoTurntableInspector {
       this.humanReadyPromise = swapInHumanScaleModel(THREE, this.humanGroup)
         .catch(() => null)
         .then((m) => {
-          if (!m && this.humanGroup.children.length === 0) {
-            this.humanGroup.add(buildHumanScaleMesh(THREE));
-          }
+          if (!m && this.humanGroup.children.length === 0) this.humanGroup.add(buildHumanScaleMesh(THREE));
           this.humanGroup.userData.ready = true;
         });
     }
@@ -207,12 +209,11 @@ export class DinoTurntableInspector {
     this.specimenGroup.add(mesh);
     this.activeMesh = mesh;
 
-    const isGlb = Boolean(mesh.userData.isModel);
-    const remap = Boolean(isGlb && !mesh.userData.exactAnchors);
+    const remap = Boolean(mesh.userData.isModel && !mesh.userData.exactAnchors);
     const activeProf = sampleSpecimenProfile(THREE, mesh);
     const procProf = remap ? this._getProcProfile(dino) : activeProf;
 
-    this.creditEl.textContent = isGlb ? mesh.userData.credit || '' : '模型：古生物解剖参数化复原';
+    this.creditEl.textContent = formatDinoModelCredit(mesh);
     this.hotspots.setHotspots(dino.hotspots, procProf, activeProf, remap, fossil);
     this._layoutSpecimen();
     this.loadingEl.classList.add('is-hidden');
@@ -262,12 +263,7 @@ export class DinoTurntableInspector {
     this.keyLight.target.position.copy(c);
     this.keyLight.position.copy(c).add(new THREE.Vector3(span * 0.55, span * 1.6, span * 0.85));
     const cam = this.keyLight.shadow.camera;
-    cam.left = -span;
-    cam.right = span;
-    cam.top = span;
-    cam.bottom = -span;
-    cam.near = 0.1;
-    cam.far = span * 5;
+    cam.left = -span; cam.right = span; cam.top = span; cam.bottom = -span; cam.near = 0.1; cam.far = span * 5;
     cam.updateProjectionMatrix();
     this.fillLight.position.copy(c).add(new THREE.Vector3(-span, span * 0.6, -span * 0.8));
   }
@@ -320,14 +316,14 @@ export class DinoTurntableInspector {
       this.hotspots.selectedIndex = 0;
     }
     this.currentDino = dino;
-    this.scaleBadge.textContent = `体长 ${dino.lengthM} m · 高 ${dino.heightM} m · 约 ${dino.massTons} 吨`;
     this.fossilBtn.style.display = hasDinoFossil(dino) ? '' : 'none';
+    syncDinoTurntableHudLocale(this);
     this._syncFossilBtn();
     this._presentCurrentDinosaur();
   }
 
   _syncFossilBtn() {
-    this.fossilBtn.textContent = this.fossilMode ? '化石 / 复原' : '复原 / 化石';
+    this.fossilBtn.textContent = formatDinoFossilBtn(this.fossilMode);
     this.fossilBtn.classList.toggle('is-active', Boolean(this.fossilMode));
     this.fossilBtn.setAttribute('aria-pressed', this.fossilMode ? 'true' : 'false');
   }
@@ -350,10 +346,7 @@ export class DinoTurntableInspector {
     const ds = dinoBox.getSize(new THREE.Vector3());
     const dc = dinoBox.getCenter(new THREE.Vector3());
     this.gridGroup = rebuildPedestal(THREE, this.pedestalGroup, this.blobTex, reach * 1.08 + 0.35, {
-      x: dc.x,
-      z: dc.z,
-      w: ds.x * 1.05,
-      d: Math.max(ds.z * 2.2, ds.x * 0.22),
+      x: dc.x, z: dc.z, w: ds.x * 1.05, d: Math.max(ds.z * 2.2, ds.x * 0.22),
     }, this.showGrid);
     this._fitShadow(box.clone().expandByVector(new THREE.Vector3(0.2, 0, 0.2)).union(new THREE.Box3().setFromCenterAndSize(c, new THREE.Vector3())));
     if (!keepView) this._frameSpecimen();
@@ -374,10 +367,7 @@ export class DinoTurntableInspector {
   _startLoop() {
     if (this.rafId) return;
     const tick = (now) => {
-      if (!this.rootEl.isConnected) {
-        this.rafId = 0;
-        return;
-      }
+      if (!this.rootEl.isConnected) { this.rafId = 0; return; }
       this.rafId = requestAnimationFrame(tick);
       this.activeMesh?.userData?.animateIdle?.((now - this.startTime) * 0.001);
       this.controls.update();
@@ -388,10 +378,7 @@ export class DinoTurntableInspector {
   }
 
   unmount() {
-    if (this.rafId) {
-      cancelAnimationFrame(this.rafId);
-      this.rafId = 0;
-    }
+    if (this.rafId) { cancelAnimationFrame(this.rafId); this.rafId = 0; }
     if (this.rootEl.parentElement) this.rootEl.parentElement.removeChild(this.rootEl);
   }
 }

@@ -8,7 +8,7 @@ import {
   geoToStage,
   metersToWorldY,
   sampleStageMeters,
-} from './china-3d-dem.mjs?v=20261245';
+} from './china-3d-dem.mjs?v=20261246';
 
 const DEG_TO_RAD = Math.PI / 180;
 const RAD_TO_DEG = 180 / Math.PI;

@@ -3,12 +3,12 @@
 // and resolved GLTF scenes so prewarmed or revisited specimens instantiate synchronously with zero
 // two-phase placeholder flash, preserving PBR maps, wet-glossy eyes, and matte skin/bone clamping.
 
-import { patchSkinShader, applyAmbientLift } from './world-dino-skin-shader.mjs?v=20261245';
-import { DINO_MODEL_ASSETS } from './world-dino-assets.mjs?v=20261245';
+import { patchSkinShader, applyAmbientLift } from './world-dino-skin-shader.mjs?v=20261246';
+import { DINO_MODEL_ASSETS } from './world-dino-assets.mjs?v=20261246';
 
 export { DINO_MODEL_ASSETS };
 
-const GLB_VER = '20261245';
+const GLB_VER = '20261246';
 const HUMAN_URL = new URL(`../assets/dinos/human-170m.glb?v=${GLB_VER}`, import.meta.url).href;
 const cache = new Map();
 const resolvedGltf = new Map();

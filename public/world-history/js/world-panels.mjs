@@ -1,25 +1,29 @@
 // Jiangshan-mode Four-Zone UI Renderer for World Atlas:
-// - Bottom-Left Condensed Stage Progress (阶段 k/N + clickable phase dots + key-node headline + inline swatches)
-// - Right-Docked High-Density Chronicle Sidebar (2 quick icons for People/4Q + inline 同年详图 in every time row + Major Events)
+// - Bottom-Left Condensed Stage Progress (Stage k/N + clickable phase dots + key-node headline + inline swatches)
+// - Right-Docked High-Density Chronicle Sidebar (2 quick icons for People/4Q + inline China Detail + Major Events)
 // - Delegates right-docked Genealogy Card & Milestone Callout Balloon to world-genealogy-ui.mjs
 
-import { findWorldEra } from './world-eras-data.mjs?v=20261245';
-import { WORLD_REGIONS } from './world-polity-names.mjs?v=20261245';
-import { formatWorldYear, resolveChinaSyncInfo } from './world-data-service.mjs?v=20261245';
-import { renderWorldGenealogyCard, renderWorldMilestoneBalloon } from './world-genealogy-ui.mjs?v=20261245';
+import { dinosaursForYear } from './world-dino-catalog.mjs?v=20261246';
+import { findWorldEra } from './world-eras-data.mjs?v=20261246';
+import { personsActiveNearYear } from './world-journeys-data.mjs?v=20261246';
+import { WORLD_REGIONS } from './world-polity-names.mjs?v=20261246';
+import { resolveChinaSyncInfo } from './world-data-service.mjs?v=20261246';
 import {
-  renderWorldLegendCard,
-  resolveLegendOverviewNote,
-  syncLegendMapHoverHighlight,
-} from './world-legend-card.mjs?v=20261245';
+  continentDisplayName, formatChinaSyncI18n, formatWorldYearI18n,
+  isWorldEn, polityDisplayName, trUi,
+} from './world-i18n.mjs?v=20261246';
 import {
-  closeDinosaurMuseumCard,
-  closePersonOrDualCard,
-  openDinosaurMuseumCard,
-  openPersonOrDualCard,
-  renderAcademicPolityDossier,
-  renderEraQuickPopover,
-} from './world-panels-cards.mjs?v=20261245';
+  localizeDinosaur, localizeDualComparison, localizeEra,
+  localizeJourney, localizePersonProfile, localizeSnapshotNote,
+} from './world-i18n-entities.mjs?v=20261246';
+import { renderWorldGenealogyCard, renderWorldMilestoneBalloon } from './world-genealogy-ui.mjs?v=20261246';
+import {
+  renderWorldLegendCard, resolveLegendOverviewNote, syncLegendMapHoverHighlight,
+} from './world-legend-card.mjs?v=20261246';
+import {
+  closeDinosaurMuseumCard, closePersonOrDualCard, openDinosaurMuseumCard,
+  openPersonOrDualCard, refreshOpenDetailCards, renderAcademicPolityDossier,
+} from './world-panels-cards.mjs?v=20261246';
 
 function el(tag, className = '', text = '') {
   const n = document.createElement(tag);
@@ -46,6 +50,94 @@ function createMapFoldSvg() {
   return svg;
 }
 
+export function renderEraQuickPopover(panels, year, rawEra) {
+  const era = localizeEra(rawEra);
+  const pop = document.getElementById('w-quick-popover');
+  const btnPeople = document.getElementById('w-btn-ico-people');
+  const btnFourq = document.getElementById('w-btn-ico-fourq');
+  const countEl = document.getElementById('w-ico-people-count');
+  const isMesozoic = year <= -65000000;
+  const dinos = isMesozoic ? dinosaursForYear(year) : [];
+  const active = isMesozoic ? { journeys: [], duals: [], profiles: [] } : personsActiveNearYear(year);
+  const total = isMesozoic ? dinos.length : active.journeys.length + active.duals.length + active.profiles.length;
+  const peopleHeading = trUi(isMesozoic ? 'quickDinosHeading' : 'quickPeopleHeading', { count: total });
+
+  if (countEl) countEl.textContent = String(total);
+  if (btnPeople) {
+    btnPeople.title = peopleHeading;
+    btnPeople.classList.toggle('is-active', panels.quickTab === 'people');
+    btnPeople.setAttribute('aria-expanded', panels.quickTab === 'people' ? 'true' : 'false');
+  }
+  if (btnFourq) {
+    btnFourq.title = trUi('fourqHeading');
+    btnFourq.classList.toggle('is-active', panels.quickTab === 'fourq');
+    btnFourq.setAttribute('aria-expanded', panels.quickTab === 'fourq' ? 'true' : 'false');
+  }
+  if (!pop) return;
+  if (!panels.quickTab) {
+    pop.classList.add('is-hidden');
+    pop.replaceChildren();
+    return;
+  }
+
+  pop.classList.remove('is-hidden');
+  pop.replaceChildren();
+  const head = el('div', 'w-qp-head');
+  const closeBtn = el('button', 'w-qp-close', '×');
+  closeBtn.type = 'button';
+  closeBtn.setAttribute('aria-label', isWorldEn() ? 'Close panel' : '收起面板');
+  closeBtn.onclick = () => { panels.quickTab = null; renderEraQuickPopover(panels, year, era); };
+  head.append(el('span', '', panels.quickTab === 'people' ? peopleHeading : trUi('fourqHeading')), closeBtn);
+  pop.append(head);
+
+  if (panels.quickTab === 'people') {
+    const chips = el('div', 'w-jump-pills');
+    if (isMesozoic) {
+      for (const rawD of dinos) {
+        const d = localizeDinosaur(rawD);
+        const b = el('button', 'w-jump-pill', rawD.isChinaTreasure ? `◆ ${d.nameZh}` : d.nameZh);
+        b.type = 'button';
+        b.onclick = () => panels.act.openDinosaur(rawD);
+        chips.append(b);
+      }
+    } else if (total === 0) {
+      chips.append(el('span', 'w-cmp-empty', trUi('noNamedPersons')));
+    } else {
+      for (const rawJ of active.journeys.slice(0, 6)) {
+        const b = el('button', 'w-jump-pill is-journey-pill', trUi('journeyPrefix', { name: localizeJourney(rawJ).nameZh }));
+        b.type = 'button';
+        b.onclick = () => panels.act.openJourneyPerson(rawJ);
+        chips.append(b);
+      }
+      for (const rawDual of active.duals.slice(0, 2)) {
+        const shortDual = localizeDualComparison(rawDual).titleZh.split(/[：:]/)[0].trim();
+        const b = el('button', 'w-jump-pill is-dual-pill', trUi('dualPrefix', { name: shortDual }));
+        b.type = 'button';
+        b.onclick = () => panels.openDualComparisonCard(rawDual);
+        chips.append(b);
+      }
+      for (const rawP of active.profiles.slice(0, 6)) {
+        const b = el('button', 'w-jump-pill', localizePersonProfile(rawP).nameZh);
+        b.type = 'button';
+        b.onclick = () => panels.act.focusPersonProfile(rawP);
+        chips.append(b);
+      }
+    }
+    pop.append(chips);
+  } else if (era.fourQuestions) {
+    const grid = el('div', 'w-fourq-grid');
+    for (const [k, v] of [
+      [trUi('fourqSpatial'), era.fourQuestions.spatialZh], [trUi('fourqLegacy'), era.fourQuestions.legacyZh],
+      [trUi('fourqTurning'), era.fourQuestions.turningPointZh], [trUi('fourqMirror'), era.fourQuestions.chinaMirrorZh],
+    ]) {
+      const row = el('div', 'w-fourq-item');
+      row.append(el('strong', 'w-fourq-k', k), el('span', 'w-fourq-v', v));
+      grid.append(row);
+    }
+    pop.append(grid);
+  }
+}
+
 export class WorldPanelsRenderer {
   constructor(actions) {
     this.act = actions;
@@ -55,6 +147,7 @@ export class WorldPanelsRenderer {
     this.expandedContinents = new Set();
     this.continentPages = new Map();
     this.lastEraKey = null;
+    this.lastGenealogyTitle = '';
   }
 
   openDinosaurCard(dino) { openDinosaurMuseumCard(dino, this.act); }
@@ -62,6 +155,7 @@ export class WorldPanelsRenderer {
   openPersonProfileCard(person) { openPersonOrDualCard({ kind: 'person', person }, this.act); }
   openDualComparisonCard(dual) { openPersonOrDualCard({ kind: 'dual', dual }, this.act); }
   closePersonCard() { closePersonOrDualCard(this.act); }
+  refreshOpenCards() { refreshOpenDetailCards(); }
 
   renderLegend(features, focusedPolity, focusedContinent, year = 1500, layers = {}, hasGhost = false, snapshots = []) {
     const host = document.getElementById('w-map-key');
@@ -77,13 +171,7 @@ export class WorldPanelsRenderer {
     renderWorldLegendCard(
       host,
       {
-        features,
-        focusedPolity,
-        focusedContinent,
-        year,
-        layers,
-        hasGhost,
-        snapshots,
+        features, focusedPolity, focusedContinent, year, layers, hasGhost, snapshots,
         expandedContinents: this.expandedContinents,
         pageByContinent: this.continentPages,
         onToggleExpandContinent: (cid) => {
@@ -94,9 +182,7 @@ export class WorldPanelsRenderer {
           rerender();
         },
         onStepContinentPage: (cid, delta, totalPages) => {
-          const cur = this.continentPages.get(cid) || 0;
-          const next = (cur + delta + totalPages) % totalPages;
-          this.continentPages.set(cid, next);
+          this.continentPages.set(cid, ((this.continentPages.get(cid) || 0) + delta + totalPages) % totalPages);
           rerender();
         },
       },
@@ -108,79 +194,63 @@ export class WorldPanelsRenderer {
     syncLegendMapHoverHighlight(document.getElementById('w-map-key'), rawName, continentId);
   }
 
-  _renderQuickPopover(year, era) {
-    renderEraQuickPopover(this, year, era);
-  }
+  _renderQuickPopover(year, era) { renderEraQuickPopover(this, year, era); }
 
   renderChroniclePane(state) {
     const { year, snapYear, era, features, focusedPolity, activeMilestone } = state;
     const titleEl = document.getElementById('w-era-title');
-    const spanEl = document.getElementById('w-era-span');
-    const chinaBriefEl = document.getElementById('w-era-china-brief');
-    const chinaBtnEl = document.getElementById('w-era-china-btn');
-    const seatEl = document.getElementById('w-era-seat');
-    const descEl = document.getElementById('w-era-summary');
-    const polityBox = document.getElementById('w-polity-dossier');
-    const msList = document.getElementById('w-milestone-list');
     if (!titleEl || !era) return;
-
-    titleEl.textContent = era.title;
-    const fmtBrief = (y) => (y <= -10000 ? formatWorldYear(y) : y < 0 ? `前${Math.abs(y)}` : `${y}`);
-    spanEl.textContent = `${fmtBrief(era.fromYear)}—${fmtBrief(era.toYear)}`;
-    seatEl.textContent = era.seat;
+    const en = isWorldEn();
+    const locEra = localizeEra(era);
+    titleEl.textContent = locEra.title;
+    const fmtBrief = (y) => (en ? formatWorldYearI18n(y) : (y <= -10000 ? formatWorldYearI18n(y) : y < 0 ? formatWorldYearI18n(y, true) : `${y}`));
+    document.getElementById('w-era-span').textContent = en
+      ? `${fmtBrief(locEra.fromYear)} – ${fmtBrief(locEra.toYear)}`
+      : `${fmtBrief(locEra.fromYear)}—${fmtBrief(locEra.toYear)}`;
+    document.getElementById('w-era-seat').textContent = locEra.seat;
 
     const sync = resolveChinaSyncInfo(year);
-    if (chinaBriefEl) chinaBriefEl.textContent = `· 同期中国：${sync.label}`;
+    const chinaBriefEl = document.getElementById('w-era-china-brief');
+    const chinaBtnEl = document.getElementById('w-era-china-btn');
+    if (chinaBriefEl) chinaBriefEl.textContent = `· ${formatChinaSyncI18n({ ...sync, year })}`;
     if (chinaBtnEl) {
-      chinaBtnEl.textContent = sync.canDrill ? '同年详图 ↗' : '十八朝详图 ↗';
+      chinaBtnEl.textContent = trUi(sync.canDrill ? 'chinaSameYearBtn' : 'chinaDynastiesBtn');
       chinaBtnEl.onclick = () => this.act.drillToChina(sync.chinaYear);
     }
 
-    const snapNote = resolveLegendOverviewNote(year, snapYear, era);
-    descEl.textContent = snapNote ? snapNote.overviewZh : era.summary;
+    const descEl = document.getElementById('w-era-summary');
+    const snapNote = localizeSnapshotNote(snapYear, resolveLegendOverviewNote(year, snapYear, locEra), locEra.summary);
+    descEl.textContent = snapNote ? snapNote.overviewZh : locEra.summary;
     descEl.onclick = () => descEl.classList.toggle('is-expanded');
 
     const btnPeople = document.getElementById('w-btn-ico-people');
     const btnFourq = document.getElementById('w-btn-ico-fourq');
-    if (btnPeople) {
-      btnPeople.onclick = () => {
-        this.quickTab = this.quickTab === 'people' ? null : 'people';
-        this._renderQuickPopover(year, era);
-      };
-    }
-    if (btnFourq) {
-      btnFourq.onclick = () => {
-        this.quickTab = this.quickTab === 'fourq' ? null : 'fourq';
-        this._renderQuickPopover(year, era);
-      };
-    }
-    this._renderQuickPopover(year, era);
+    if (btnPeople) btnPeople.onclick = () => { this.quickTab = this.quickTab === 'people' ? null : 'people'; this._renderQuickPopover(year, locEra); };
+    if (btnFourq) btnFourq.onclick = () => { this.quickTab = this.quickTab === 'fourq' ? null : 'fourq'; this._renderQuickPopover(year, locEra); };
+    this._renderQuickPopover(year, locEra);
 
     const focusedHit = focusedPolity ? features.find((f) => f._rawName === focusedPolity) : null;
-    renderAcademicPolityDossier(polityBox, focusedHit, year, this.act);
+    renderAcademicPolityDossier(document.getElementById('w-polity-dossier'), focusedHit, year, this.act);
 
-    // Above-the-fold Major Events list with inline `同年详图 ↗` in every time bar
+    const msList = document.getElementById('w-milestone-list');
     msList.replaceChildren();
-    const defaultCite = era.citations?.[0] || '';
-    for (const m of era.milestones) {
-      const isHit = (activeMilestone && activeMilestone.year === m.year && activeMilestone.headline === m.headline) || m.year === year;
-      const li = el('li', isHit ? 'is-active' : '');
+    const defaultCite = en ? '' : (era.citations?.[0] || '');
+    for (const m of locEra.milestones) {
+      const li = el('li', (activeMilestone && activeMilestone.year === m.year) || m.year === year ? 'is-active' : '');
       const timeBar = el('div', 'w-ev-time-bar');
-      timeBar.append(el('span', 'w-ev-yr', formatWorldYear(m.year)));
+      const yrText = formatWorldYearI18n(m.year);
+      timeBar.append(el('span', 'w-ev-yr', yrText));
       if (m.year >= -403) {
-        const cnBtn = el('button', 'w-ev-china-btn', '同年详图 ↗');
+        const cnBtn = el('button', 'w-ev-china-btn', trUi('chinaSameYearBtn'));
         cnBtn.type = 'button';
-        cnBtn.title = `进入 ${formatWorldYear(m.year)} 中国历史详图`;
-        cnBtn.onclick = (e) => {
-          e.stopPropagation();
-          this.act.drillToChina(m.year);
-        };
+        cnBtn.title = trUi('chinaDrillTitle', { year: yrText });
+        cnBtn.onclick = (e) => { e.stopPropagation(); this.act.drillToChina(m.year); };
         timeBar.append(cnBtn);
       }
       timeBar.append(createMapFoldSvg());
       li.append(timeBar, el('span', 'w-ev-txt', m.headline));
       const src = m.sourceZh || defaultCite;
-      if (src) li.append(el('div', 'w-ev-cite', `据 ${src}`));
+      if (src) li.append(el('div', 'w-ev-cite', trUi('citePrefix', { src })));
       li.onclick = () => this.act.selectMilestone(m);
       msList.append(li);
     }
@@ -193,18 +263,16 @@ export class WorldPanelsRenderer {
     const grid = document.getElementById('w-compare-grid');
     if (!modal || !grid) return;
     grid.replaceChildren();
+    const en = isWorldEn();
     for (const r of WORLD_REGIONS) {
       const card = el('article', 'w-cmp-card');
       const h = el('div', 'w-cmp-head');
       const dot = el('span', 'w-cmp-dot');
       dot.style.background = r.color;
-      const focusBtn = el('button', 'w-cmp-focus', '聚焦 ↗');
+      const focusBtn = el('button', 'w-cmp-focus', trUi('focusRegionBtn'));
       focusBtn.type = 'button';
-      focusBtn.onclick = () => {
-        this.toggleCompare(false);
-        this.act.focusRegionCamera(r);
-      };
-      h.append(dot, el('strong', '', r.name), focusBtn);
+      focusBtn.onclick = () => { this.toggleCompare(false); this.act.focusRegionCamera(r); };
+      h.append(dot, el('strong', '', en ? continentDisplayName(r.id, false) : r.name), focusBtn);
       card.append(h);
 
       const uniq = new Map();
@@ -216,15 +284,12 @@ export class WorldPanelsRenderer {
       const list = [...uniq.values()].sort((a, b) => b.area - a.area).slice(0, 5);
       const chips = el('div', 'w-cmp-chips');
       if (list.length === 0) {
-        chips.append(el('span', 'w-cmp-empty', `${formatWorldYear(displayYear)} 无单列政权`));
+        chips.append(el('span', 'w-cmp-empty', trUi('noPolityAtYear', { year: formatWorldYearI18n(displayYear) })));
       } else {
         for (const item of list) {
-          const b = el('button', 'w-cmp-pill', item.f._zhName);
+          const b = el('button', 'w-cmp-pill', polityDisplayName(item.f));
           b.type = 'button';
-          b.onclick = () => {
-            this.toggleCompare(false);
-            this.act.focusPolity(item.f);
-          };
+          b.onclick = () => { this.toggleCompare(false); this.act.focusPolity(item.f); };
           chips.append(b);
         }
       }
@@ -242,18 +307,15 @@ export class WorldPanelsRenderer {
   }
 
   openGenealogyCard(data, customTitle = '') {
+    this.lastGenealogyTitle = customTitle;
     renderWorldGenealogyCard(data, customTitle, this.act, this);
   }
 
   closeGenealogyCard() {
+    this.lastGenealogyTitle = '';
     document.getElementById('w-genealogy-card')?.classList.add('is-hidden');
   }
 
-  showMilestoneBalloon(m) {
-    renderWorldMilestoneBalloon(m, this.act);
-  }
-
-  hideMilestoneBalloon() {
-    document.getElementById('w-milestone-balloon')?.classList.add('is-hidden');
-  }
+  showMilestoneBalloon(m) { renderWorldMilestoneBalloon(m, this.act); }
+  hideMilestoneBalloon() { document.getElementById('w-milestone-balloon')?.classList.add('is-hidden'); }
 }

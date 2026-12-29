@@ -1,13 +1,19 @@
 // Unified YaYa-forest Shell orchestrating World Global (2D + 3D Globe) & China Detail (2D + 3D Topographic Sandbox).
 
-import { installChinaBridge } from './china-bridge.mjs?v=20261245';
-import { WorldAtlasController } from './world-controller.mjs?v=20261245';
-import { formatWorldYear } from './world-data-service.mjs?v=20261245';
-import { mountBookmarksPopover, mountFeaturedToursPopover } from './featured-tours.mjs?v=20261245';
-import { mountChinaSearchDock, resolveInitialDimension } from './shell-layout.mjs?v=20261245';
-import { createShellLocaleController } from './shell-locale.mjs?v=20261245';
-import { bindCrossScopeOmniSearch } from './shell-omni-search.mjs?v=20261245';
-import { isDinoCardFullscreen, setDinoCardFullscreen } from './world-dino-stage-ui.mjs?v=20261245';
+import { installChinaBridge } from './china-bridge.mjs?v=20261246';
+import { WorldAtlasController } from './world-controller.mjs?v=20261246';
+import { mountBookmarksPopover, mountFeaturedToursPopover } from './featured-tours.mjs?v=20261246';
+import { mountChinaSearchDock, resolveInitialDimension } from './shell-layout.mjs?v=20261246';
+import { createShellLocaleController } from './shell-locale.mjs?v=20261246';
+import { bindCrossScopeOmniSearch } from './shell-omni-search.mjs?v=20261246';
+import { isDinoCardFullscreen, setDinoCardFullscreen } from './world-dino-stage-ui.mjs?v=20261246';
+import {
+  ensureWorldEnLoaded,
+  formatWorldYearI18n,
+  getWorldLocale,
+  isWorldEn,
+  setWorldLocale,
+} from './world-i18n.mjs?v=20261246';
 
 const POPOVER_IDS = ['uc-featured-popover', 'uc-bookmark-popover', 'uc-tools-popover', 'w-layers-popover'];
 
@@ -23,13 +29,29 @@ let activeScope = resolveInitialScope(bootParams);
 let activeDim = resolveInitialDimension(bootParams);
 window.__WORLD_CULTURE_SCOPE = activeScope;
 
+let worldCtrl = null;
+let shellApiRef = null;
+let bmCtrlRef = null;
+let toastTimer = null;
+
 const chinaBridge = installChinaBridge();
+
+async function applyRuntimeLocale(locale) {
+  const norm = setWorldLocale(locale);
+  if (norm === 'en') {
+    await ensureWorldEnLoaded();
+    if (getWorldLocale() !== 'en') return;
+  }
+  if (shellApiRef) mountFeaturedToursPopover(shellApiRef);
+  if (bmCtrlRef) bmCtrlRef.refresh();
+  if (worldCtrl) await worldCtrl.refreshLocale();
+  chinaBridge.refresh();
+}
+
 const localeCtrl = createShellLocaleController({
   getScope: () => activeScope,
-  onAfterApply: () => chinaBridge.refresh(),
+  onAfterApply: (locale) => { applyRuntimeLocale(locale); },
 });
-let worldCtrl = null;
-let toastTimer = null;
 
 function showToast(msg) {
   const el = document.getElementById('uc-toast');
@@ -87,8 +109,7 @@ async function applyChinaOptions(opts = {}) {
     app.openGenealogyAt(opts.coord[0], opts.coord[1]);
   }
   if (opts.preset && activeDim === '3d') {
-    const eng = chinaBridge.getEngine();
-    if (eng) eng.applyPreset(opts.preset);
+    chinaBridge.getEngine()?.applyPreset(opts.preset);
   }
   chinaBridge.refresh();
   app._writeUrlState();
@@ -126,9 +147,7 @@ async function switchScope(nextScope, opts = {}) {
     if (isDinoCardFullscreen()) setDinoCardFullscreen(false);
     if (worldCtrl) worldCtrl.stopAutoplay();
   }
-  if (prevScope === 'china' && window.atlasApp && window.atlasApp.isPlaying) {
-    window.atlasApp.toggleAutoplay(false);
-  }
+  if (prevScope === 'china' && window.atlasApp?.isPlaying) window.atlasApp.toggleAutoplay(false);
 
   const explicitYear = typeof opts.year === 'number' && !Number.isNaN(opts.year);
   let syncedYear = opts.year;
@@ -141,21 +160,15 @@ async function switchScope(nextScope, opts = {}) {
   window.__WORLD_CULTURE_SCOPE = activeScope;
   syncShellButtons();
 
-  if (target === 'china') {
-    await applyChinaOptions({ ...opts, year: syncedYear, explicitYear });
-  } else {
-    await applyWorldOptions({ ...opts, year: syncedYear });
-  }
+  if (target === 'china') await applyChinaOptions({ ...opts, year: syncedYear, explicitYear });
+  else await applyWorldOptions({ ...opts, year: syncedYear });
 }
 
 async function switchDimension(nextDim) {
   activeDim = nextDim === '3d' ? '3d' : '2d';
   syncShellButtons();
-  if (activeScope === 'china') {
-    await chinaBridge.setDimension(activeDim);
-  } else if (worldCtrl) {
-    await worldCtrl.setDimension(activeDim);
-  }
+  if (activeScope === 'china') await chinaBridge.setDimension(activeDim);
+  else if (worldCtrl) await worldCtrl.setDimension(activeDim);
 }
 
 function bindChinaInlineWorldButton() {
@@ -176,14 +189,11 @@ function bindChinaInlineWorldButton() {
 }
 
 function describeCurrentState() {
-  const year =
-    activeScope === 'china' && window.atlasApp
-      ? window.atlasApp.year
-      : worldCtrl
-        ? worldCtrl.year
-        : 1500;
-  const scopeName = activeScope === 'china' ? '中国详图' : '世界全局';
-  const label = `${scopeName} · ${formatWorldYear(year)}`;
+  const year = activeScope === 'china' && window.atlasApp ? window.atlasApp.year : worldCtrl ? worldCtrl.year : 1500;
+  const scopeName = isWorldEn()
+    ? (activeScope === 'china' ? 'China Detail' : 'World Atlas')
+    : (activeScope === 'china' ? '中国详图' : '世界全局');
+  const label = `${scopeName} · ${formatWorldYearI18n(year)}`;
   const deepLink = `${location.pathname}${location.search || `?scope=${activeScope}&year=${year}`}`;
   return { scope: activeScope, dim: activeDim, year, label, deepLink };
 }
@@ -192,17 +202,15 @@ function openDeepLink(deepLink) {
   try {
     const u = new URL(deepLink, location.origin);
     const q = u.searchParams;
-    const sc = resolveInitialScope(q);
-    const dm = resolveInitialDimension(q);
-    const yr = q.has('year') ? Number(q.get('year')) : undefined;
-    switchScope(sc, {
-      dim: dm,
-      year: yr,
+    switchScope(resolveInitialScope(q), {
+      dim: resolveInitialDimension(q),
+      year: q.has('year') ? Number(q.get('year')) : undefined,
       person: q.get('person') || undefined,
       place: q.get('place') || undefined,
     });
-  } catch (_) {
-    showToast('书签链接解析失败');
+  } catch (err) {
+    console.warn('Bookmark link parse failed:', err?.message || err);
+    showToast(isWorldEn() ? 'Failed to parse bookmark link' : '书签链接解析失败');
   }
 }
 
@@ -256,16 +264,13 @@ function bindShellControls(bmCtrl) {
         const opening = el.classList.contains('is-hidden');
         el.classList.toggle('is-hidden', !opening);
         if (opening && onOpen) onOpen();
-      } else {
-        el.classList.add('is-hidden');
-      }
+      } else el.classList.add('is-hidden');
     }
     syncPopoverTriggerAria();
   };
 
   document.getElementById('uc-featured-btn').onclick = () => togglePop('uc-featured-popover');
-  document.getElementById('uc-bookmark-btn').onclick = () =>
-    togglePop('uc-bookmark-popover', () => bmCtrl.refresh());
+  document.getElementById('uc-bookmark-btn').onclick = () => togglePop('uc-bookmark-popover', () => bmCtrl.refresh());
   document.getElementById('uc-tools-btn').onclick = () => togglePop('uc-tools-popover');
   document.getElementById('w-act-layers').onclick = () => togglePop('w-layers-popover');
 
@@ -274,46 +279,33 @@ function bindShellControls(bmCtrl) {
   document.getElementById('uc-feat-close').onclick = closeAllShellPopovers;
   document.getElementById('uc-bm-close').onclick = closeAllShellPopovers;
 
-  document.getElementById('w-act-quiz')?.addEventListener(
-    'click',
-    (e) => {
-      closeAllShellPopovers();
-      if (activeScope === 'china' && window.atlasApp) {
-        e.stopImmediatePropagation();
-        if (window.atlasApp.challenge) window.atlasApp.stopChallenge();
-        else window.atlasApp.startChallenge({ preferCurrentDynasty: true });
-      }
-    },
-    true,
-  );
-  document.getElementById('w-act-compare')?.addEventListener(
-    'click',
-    (e) => {
-      closeAllShellPopovers();
-      if (activeScope === 'china') {
-        e.stopImmediatePropagation();
-        switchScope('world', { compare: true });
-      }
-    },
-    true,
-  );
+  document.getElementById('w-act-quiz')?.addEventListener('click', (e) => {
+    closeAllShellPopovers();
+    if (activeScope === 'china' && window.atlasApp) {
+      e.stopImmediatePropagation();
+      if (window.atlasApp.challenge) window.atlasApp.stopChallenge();
+      else window.atlasApp.startChallenge({ preferCurrentDynasty: true });
+    }
+  }, true);
+  document.getElementById('w-act-compare')?.addEventListener('click', (e) => {
+    closeAllShellPopovers();
+    if (activeScope === 'china') {
+      e.stopImmediatePropagation();
+      switchScope('world', { compare: true });
+    }
+  }, true);
 
   document.getElementById('uc-share-btn').onclick = async () => {
     closeAllShellPopovers();
     const url = location.href;
     try {
       await navigator.clipboard.writeText(url);
-      showToast('已复制当前时空深链到剪贴板');
-    } catch (_) {
-      showToast(url);
-    }
+      showToast(isWorldEn() ? 'Copied spatiotemporal deep link to clipboard' : '已复制当前时空深链到剪贴板');
+    } catch (_) { showToast(url); }
   };
 
   const dlg = document.getElementById('uc-about-dialog');
-  document.getElementById('uc-about-btn').onclick = () => {
-    closeAllShellPopovers();
-    dlg.showModal();
-  };
+  document.getElementById('uc-about-btn').onclick = () => { closeAllShellPopovers(); dlg.showModal(); };
   document.getElementById('uc-about-close').onclick = () => dlg.close();
 
   document.addEventListener('pointerdown', (e) => {
@@ -338,10 +330,6 @@ function bindShellControls(bmCtrl) {
 async function bootUnifiedShell() {
   syncShellButtons();
   bindChinaInlineWorldButton();
-  worldCtrl = new WorldAtlasController({
-    switchScope: (sc, opts) => switchScope(sc, opts),
-  });
-  window.worldAtlasApp = worldCtrl;
 
   const shellApi = {
     toast: showToast,
@@ -349,18 +337,25 @@ async function bootUnifiedShell() {
     openDeepLink,
     runTour: (tour) => switchScope(tour.scope, tour),
   };
+  shellApiRef = shellApi;
+
+  // Mount shell locale first on pristine static Chinese DOM so origTextMap captures clean zh baseline
+  // and ?lang=en immediately starts ensureWorldEnLoaded() in parallel with worldCtrl.boot().
+  localeCtrl.mount();
+
+  worldCtrl = new WorldAtlasController({ switchScope: (sc, opts) => switchScope(sc, opts) });
+  window.worldAtlasApp = worldCtrl;
 
   mountFeaturedToursPopover(shellApi);
   mountChinaSearchDock();
-  const bmCtrl = mountBookmarksPopover(shellApi);
-  bindShellControls(bmCtrl);
+  bmCtrlRef = mountBookmarksPopover(shellApi);
+  bindShellControls(bmCtrlRef);
   bindCrossScopeOmniSearch({ getWorldCtrl: () => worldCtrl, switchScope });
 
   const cnEng = chinaBridge.initEngine();
   await Promise.all([
-    worldCtrl.boot(
-      activeScope === 'world' ? bootParams : new URLSearchParams(`scope=world&dim=${activeDim}&year=1500`)
-    ),
+    worldCtrl.boot(activeScope === 'world' ? bootParams : new URLSearchParams(`scope=world&dim=${activeDim}&year=1500`)),
+    getWorldLocale() === 'en' ? ensureWorldEnLoaded() : Promise.resolve(null),
     cnEng ? cnEng.ensureLoaded() : Promise.resolve(null),
     window.atlasApp && typeof window.atlasApp._ensureFullSnapshots === 'function'
       ? window.atlasApp._ensureFullSnapshots().catch(() => null)
@@ -370,7 +365,7 @@ async function bootUnifiedShell() {
     if (activeDim === '3d') await chinaBridge.setDimension('3d');
     if (bootParams.get('preset')) chinaBridge.getEngine()?.applyPreset(bootParams.get('preset'));
   }
-  localeCtrl.mount();
+  if (getWorldLocale() !== 'zh') await applyRuntimeLocale(getWorldLocale());
   installPublicApis(shellApi);
 }
 

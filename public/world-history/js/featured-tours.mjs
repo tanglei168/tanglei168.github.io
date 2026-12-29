@@ -1,6 +1,9 @@
 // Curated Featured Tours across World 2D/3D Globe & China 3D Topographic Sandbox + Cloud/Local Bookmarks.
 
-import { formatWorldYear } from './world-data-service.mjs?v=20261245';
+import { formatWorldYearI18n, isWorldEn, trUi } from './world-i18n.mjs?v=20261246';
+import { localizeFeaturedTour } from './world-i18n-entities.mjs?v=20261246';
+
+const CJK_RE = /[\u4e00-\u9fff]/;
 
 export const FEATURED_TOURS = Object.freeze([
   {
@@ -98,6 +101,16 @@ export const FEATURED_TOURS = Object.freeze([
 const CLIENT_KEY_STORAGE = 'wc_atlas_client_key';
 const LOCAL_BM_FALLBACK = 'wc_atlas_bookmarks_v1';
 
+async function fetchWithTimeout(url, opts = {}, ms = 6000) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), ms);
+  try {
+    return await fetch(url, { ...opts, signal: ctrl.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export function getOrCreateClientKey() {
   try {
     const existing = localStorage.getItem(CLIENT_KEY_STORAGE);
@@ -117,7 +130,8 @@ export function mountFeaturedToursPopover(shellApi) {
   const host = document.getElementById('uc-featured-list');
   if (!host) return;
   host.replaceChildren();
-  for (const tour of FEATURED_TOURS) {
+  for (const rawTour of FEATURED_TOURS) {
+    const tour = localizeFeaturedTour(rawTour);
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'uc-tour-item';
@@ -127,8 +141,8 @@ export function mountFeaturedToursPopover(shellApi) {
     small.textContent = tour.sub;
     btn.append(strong, small);
     btn.onclick = () => {
-      document.getElementById('uc-featured-popover').classList.add('is-hidden');
-      shellApi.runTour(tour);
+      document.getElementById('uc-featured-popover')?.classList.add('is-hidden');
+      shellApi.runTour(rawTour);
     };
     host.appendChild(btn);
   }
@@ -136,7 +150,7 @@ export function mountFeaturedToursPopover(shellApi) {
 
 async function fetchBookmarks(clientKey) {
   try {
-    const res = await fetch(`/api/atlas/bookmarks?clientKey=${encodeURIComponent(clientKey)}`);
+    const res = await fetchWithTimeout(`/api/atlas/bookmarks?clientKey=${encodeURIComponent(clientKey)}`);
     if (!res.ok) throw new Error('API error');
     const json = await res.json();
     return Array.isArray(json.items) ? json.items : [];
@@ -151,7 +165,7 @@ async function fetchBookmarks(clientKey) {
 
 async function createBookmark(payload) {
   try {
-    const res = await fetch('/api/atlas/bookmarks', {
+    const res = await fetchWithTimeout('/api/atlas/bookmarks', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
@@ -170,15 +184,21 @@ async function createBookmark(payload) {
 async function deleteBookmark(clientKey, id) {
   try {
     const url = `/api/atlas/bookmarks?clientKey=${encodeURIComponent(clientKey)}&id=${encodeURIComponent(id)}`;
-    const res = await fetch(url, { method: 'DELETE' });
+    const res = await fetchWithTimeout(url, { method: 'DELETE' });
     if (!res.ok) throw new Error('API error');
   } catch (_) {
     const prev = await fetchBookmarks(clientKey);
-    localStorage.setItem(
-      LOCAL_BM_FALLBACK,
-      JSON.stringify(prev.filter((item) => Number(item.id) !== Number(id)))
-    );
+    localStorage.setItem(LOCAL_BM_FALLBACK, JSON.stringify(prev.filter((item) => Number(item.id) !== Number(id))));
   }
+}
+
+function formatBookmarkLabel(item) {
+  const rawLabel = String(item.label || '').trim();
+  if (isWorldEn() && (!rawLabel || CJK_RE.test(rawLabel)) && Number.isFinite(Number(item.year))) {
+    const sc = item.scope === 'china' ? 'China Detail' : 'World Atlas';
+    return `${sc} · ${formatWorldYearI18n(item.year)}`;
+  }
+  return rawLabel || formatWorldYearI18n(item.year);
 }
 
 export function mountBookmarksPopover(shellApi) {
@@ -194,7 +214,7 @@ export function mountBookmarksPopover(shellApi) {
       const empty = document.createElement('p');
       empty.style.fontSize = '12.5px';
       empty.style.color = 'var(--ink-2)';
-      empty.textContent = '暂无书签。点击上方按钮可收藏当前世界/中国 2D 或 3D 视图坐标。';
+      empty.textContent = trUi('bookmarksEmpty');
       listEl.appendChild(empty);
       return;
     }
@@ -204,17 +224,17 @@ export function mountBookmarksPopover(shellApi) {
       const goBtn = document.createElement('button');
       goBtn.type = 'button';
       goBtn.className = 'uc-bm-go';
-      const scopeBadge = item.scope === 'china' ? '中国' : '世界';
+      const scopeBadge = trUi(item.scope === 'china' ? 'scopeChinaShort' : 'scopeWorldShort');
       const dimBadge = String(item.dim || '2d').toUpperCase();
-      goBtn.textContent = `[${scopeBadge}·${dimBadge}] ${item.label || formatWorldYear(item.year)}`;
+      goBtn.textContent = `[${scopeBadge}·${dimBadge}] ${formatBookmarkLabel(item)}`;
       goBtn.onclick = () => {
-        document.getElementById('uc-bookmark-popover').classList.add('is-hidden');
+        document.getElementById('uc-bookmark-popover')?.classList.add('is-hidden');
         shellApi.openDeepLink(item.deep_link || item.deepLink);
       };
       const delBtn = document.createElement('button');
       delBtn.type = 'button';
       delBtn.className = 'uc-bm-del';
-      delBtn.textContent = '删除';
+      delBtn.textContent = trUi('bookmarkDelete');
       delBtn.onclick = async () => {
         await deleteBookmark(clientKey, item.id);
         renderList();
@@ -227,7 +247,7 @@ export function mountBookmarksPopover(shellApi) {
   saveBtn.onclick = async () => {
     const snap = shellApi.describeCurrentState();
     await createBookmark({ clientKey, ...snap });
-    shellApi.toast('已收藏当前时空视图书签');
+    shellApi.toast(trUi('bookmarkSavedToast'));
     renderList();
   };
 

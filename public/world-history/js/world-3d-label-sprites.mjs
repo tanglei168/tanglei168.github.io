@@ -2,9 +2,11 @@
 // for distortion-free, collision-resolved 3D Globe polity & corridor typography.
 
 import * as THREE from '../vendor/three/three.module.min.js';
+import { compactPolityLabelI18n } from './world-i18n.mjs?v=20261246';
 
-const SANS_STACK = '"PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", sans-serif';
-const SERIF_STACK = '"Source Han Serif SC", "Noto Serif SC", "Noto Serif CJK SC", "Songti SC", "STSong", "SimSun", serif';
+const CJK_RE = /[\u4e00-\u9fff]/;
+const SANS_STACK = '"Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", sans-serif';
+const SERIF_STACK = '"Georgia", "Times New Roman", "Source Han Serif SC", "Noto Serif SC", "Noto Serif CJK SC", "Songti SC", "STSong", "SimSun", serif';
 const HIDDEN_LAYER = 31;
 
 export const LABEL_STYLES = Object.freeze({
@@ -13,6 +15,8 @@ export const LABEL_STYLES = Object.freeze({
   island: { fill: '#ffffff', text: '#b23a2e', border: '#b23a2e', px: 11.5, weight: 700 },
   pass: { fill: '#ffffff', text: '#244F75', border: '#244F75', px: 11, weight: 600 },
   milestone: { fill: '#D48124', text: '#ffffff', border: '#ffffff', px: 12, weight: 700 },
+  dino: { fill: '#ffffff', text: '#244F75', border: '#244F75', px: 11.5, weight: 700 },
+  'dino-china': { fill: '#D48124', text: '#ffffff', border: '#fff8eb', px: 12, weight: 700 },
   stop: { fill: '#ffffff', text: '#c83218', border: '#e84520', px: 11.5, weight: 700 },
   'stop-active': { fill: '#e84520', text: '#ffffff', border: '#fff8eb', px: 12.5, weight: 700 },
   answer: { fill: '#244F75', text: '#ffffff', border: '#F3C98B', px: 12.5, weight: 700 },
@@ -28,13 +32,8 @@ const HALO_STYLES = Object.freeze({
 
 const texCache = new Map();
 
-export function compactPolityMapLabel(zhName) {
-  const raw = String(zhName || '').trim();
-  if (!raw) return '';
-  if (raw.length <= 8) return raw;
-  const stripped = raw.replace(/（[^）]{3,}）/g, '').trim();
-  const base = stripped.length >= 2 ? stripped : raw;
-  return base.length > 12 ? `${base.slice(0, 11)}…` : base;
+export function compactPolityMapLabel(name) {
+  return compactPolityLabelI18n(name);
 }
 
 function pixelRatio() {
@@ -44,7 +43,9 @@ function pixelRatio() {
 function pillTexture(text, styleKey) {
   const key = `pill|${styleKey}|${text}`;
   if (texCache.has(key)) return texCache.get(key);
-  if (typeof document === 'undefined') {
+  const probeEl = typeof document !== 'undefined' ? document.createElement('canvas') : null;
+  const probe = probeEl && typeof probeEl.getContext === 'function' ? probeEl.getContext('2d') : null;
+  if (!probe) {
     const out = { texture: new THREE.DataTexture(new Uint8Array(16), 2, 2, THREE.RGBAFormat), cssW: 34, cssH: 22 };
     texCache.set(key, out);
     return out;
@@ -52,7 +53,6 @@ function pillTexture(text, styleKey) {
   const st = LABEL_STYLES[styleKey] || LABEL_STYLES.city;
   const dpr = pixelRatio();
   const font = `${st.weight} ${st.px}px ${SANS_STACK}`;
-  const probe = document.createElement('canvas').getContext('2d');
   probe.font = font;
   const textW = Math.ceil(probe.measureText(text).width);
   const padX = 9;
@@ -101,7 +101,9 @@ function pillTexture(text, styleKey) {
 function serifHaloTexture(text, tierKey) {
   const key = `halo|${tierKey}|${text}`;
   if (texCache.has(key)) return texCache.get(key);
-  if (typeof document === 'undefined') {
+  const probeEl = typeof document !== 'undefined' ? document.createElement('canvas') : null;
+  const probe = probeEl && typeof probeEl.getContext === 'function' ? probeEl.getContext('2d') : null;
+  if (!probe) {
     const out = { texture: new THREE.DataTexture(new Uint8Array(16), 2, 2, THREE.RGBAFormat), cssW: 48, cssH: 24 };
     texCache.set(key, out);
     return out;
@@ -109,11 +111,11 @@ function serifHaloTexture(text, tierKey) {
   const st = HALO_STYLES[tierKey] || HALO_STYLES.kingdom;
   const dpr = pixelRatio();
   const font = `${st.weight} ${st.px}px ${SERIF_STACK}`;
-  const probe = document.createElement('canvas').getContext('2d');
   probe.font = font;
   const chars = Array.from(String(text));
+  const track = CJK_RE.test(String(text)) ? st.track : st.track * 0.35;
   const glyphWidths = chars.map((ch) => probe.measureText(ch).width);
-  const totalW = glyphWidths.reduce((a, b) => a + b, 0) + Math.max(0, chars.length - 1) * st.track;
+  const totalW = glyphWidths.reduce((a, b) => a + b, 0) + Math.max(0, chars.length - 1) * track;
   const padX = 8;
   const padY = 6;
   const cssW = Math.ceil(totalW + padX * 2);
@@ -136,12 +138,12 @@ function serifHaloTexture(text, tierKey) {
   const cy = cssH * 0.5 + 0.5;
   for (let i = 0; i < chars.length; i += 1) {
     ctx.strokeText(chars[i], cursor, cy);
-    cursor += glyphWidths[i] + st.track;
+    cursor += glyphWidths[i] + track;
   }
   cursor = padX;
   for (let i = 0; i < chars.length; i += 1) {
     ctx.fillText(chars[i], cursor, cy);
-    cursor += glyphWidths[i] + st.track;
+    cursor += glyphWidths[i] + track;
   }
 
   const texture = new THREE.CanvasTexture(cv);
@@ -155,7 +157,8 @@ function serifHaloTexture(text, tierKey) {
 }
 
 export function makePillSprite(text, styleKey, offset = { x: 0, y: 14 }) {
-  const { texture, cssW, cssH } = pillTexture(String(text), styleKey);
+  const str = String(text);
+  const { texture, cssW, cssH } = pillTexture(str, styleKey);
   const mat = new THREE.SpriteMaterial({
     map: texture,
     transparent: true,
@@ -166,11 +169,12 @@ export function makePillSprite(text, styleKey, offset = { x: 0, y: 14 }) {
   const sprite = new THREE.Sprite(mat);
   sprite.center.set(0.5 - offset.x / cssW, 0.5 - offset.y / cssH);
   sprite.renderOrder = 20;
-  return { sprite, cssW, cssH, offset };
+  return { sprite, cssW, cssH, offset, text: str };
 }
 
 export function makeSerifHaloSprite(text, tierKey = 'kingdom', offset = { x: 0, y: 0 }) {
-  const { texture, cssW, cssH } = serifHaloTexture(String(text), tierKey);
+  const str = String(text);
+  const { texture, cssW, cssH } = serifHaloTexture(str, tierKey);
   const mat = new THREE.SpriteMaterial({
     map: texture,
     transparent: true,
@@ -181,7 +185,7 @@ export function makeSerifHaloSprite(text, tierKey = 'kingdom', offset = { x: 0, 
   const sprite = new THREE.Sprite(mat);
   sprite.center.set(0.5 - offset.x / cssW, 0.5 - offset.y / cssH);
   sprite.renderOrder = 14;
-  return { sprite, cssW, cssH, offset };
+  return { sprite, cssW, cssH, offset, text: str };
 }
 
 function setLayerDeep(obj, visible) {

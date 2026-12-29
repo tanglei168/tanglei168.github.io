@@ -7,15 +7,15 @@
   <title>山海时序 · 世界深时与五千年人文及中国历代 2D/3D 历史舆图</title>
   <meta name="description" content="融合2.3亿年前恐龙古大陆3D检视台、7万年智人迁徙、五千年全球文明60期学术快照与中国战国至今十八朝3D山河沙盘，严格遵循中国法定版图规范。" />
   <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
-  <link rel="stylesheet" href="./vendor/jiangshan/css/style.css?v=20261245" />
-  <link rel="stylesheet" href="./css/tokens-shell.css?v=20261245" />
-  <link rel="stylesheet" href="./css/shell-overlays.css?v=20261245" />
-  <link rel="stylesheet" href="./css/china-3d.css?v=20261245" />
-  <link rel="stylesheet" href="./css/world-toolbar.css?v=20261245" />
-  <link rel="stylesheet" href="./css/world-svg.css?v=20261245" />
-  <link rel="stylesheet" href="./css/world-cards.css?v=20261245" />
-  <link rel="stylesheet" href="./css/world-chronicle.css?v=20261245" />
-  <link rel="stylesheet" href="./css/china-skin.css?v=20261245" />
+  <link rel="stylesheet" href="./vendor/jiangshan/css/style.css?v=20261246" />
+  <link rel="stylesheet" href="./css/tokens-shell.css?v=20261246" />
+  <link rel="stylesheet" href="./css/shell-overlays.css?v=20261246" />
+  <link rel="stylesheet" href="./css/china-3d.css?v=20261246" />
+  <link rel="stylesheet" href="./css/world-toolbar.css?v=20261246" />
+  <link rel="stylesheet" href="./css/world-svg.css?v=20261246" />
+  <link rel="stylesheet" href="./css/world-cards.css?v=20261246" />
+  <link rel="stylesheet" href="./css/world-chronicle.css?v=20261246" />
+  <link rel="stylesheet" href="./css/china-skin.css?v=20261246" />
 </head>
 <body>
   <header id="uc-topbar">
@@ -27,8 +27,8 @@
       </div>
     </div>
 
-    <div class="uc-center-switches" role="navigation" aria-label="时空尺度切换">
-      <div class="uc-seg-group" role="group" aria-label="时空尺度">
+    <div id="uc-center-switches" class="uc-center-switches" role="navigation" aria-label="时空尺度切换">
+      <div id="uc-scope-group" class="uc-seg-group" role="group" aria-label="时空尺度">
         <button id="uc-scope-world" class="uc-seg-btn is-active" type="button">
           <svg class="uc-svg" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.4"/><ellipse cx="8" cy="8" rx="2.8" ry="6.2" fill="none" stroke="currentColor" stroke-width="1.2"/><line x1="2" y1="8" x2="14" y2="8" stroke="currentColor" stroke-width="1.2"/></svg>
           <span id="uc-scope-world-lbl">世界全局</span>
@@ -53,29 +53,29 @@
 
   <div id="uc-tools-popover" class="uc-popover uc-tools-popover is-hidden" role="menu" aria-label="研学与分享工具">
     <div class="uc-pop-head">
-      <strong>研学与辅助工具</strong>
+      <strong id="uc-tools-title">研学与辅助工具</strong>
       <button id="uc-tools-close" class="wj-close" type="button" aria-label="关闭">×</button>
     </div>
-    <div class="uc-tool-group-label">互动研学</div>
+    <div id="uc-tools-grp-study" class="uc-tool-group-label">互动研学</div>
     <div class="uc-tool-menu-grid">
       <button id="w-act-quiz" class="uc-tool-menu-item" type="button">
-        <strong>舆图小试</strong>
-        <small>古都与历史地标空间寻址挑战</small>
+        <strong id="uc-quiz-title">舆图小试</strong>
+        <small id="uc-quiz-sub">古都与历史地标空间寻址挑战</small>
       </button>
       <button id="w-act-compare" class="uc-tool-menu-item" type="button">
-        <strong>同年对照</strong>
-        <small>同年世界八大文明区平行比照</small>
+        <strong id="uc-compare-title">同年对照</strong>
+        <small id="uc-compare-sub">同年世界八大文明区平行比照</small>
       </button>
     </div>
-    <div class="uc-tool-group-label">分享与说明</div>
+    <div id="uc-tools-grp-share" class="uc-tool-group-label">分享与说明</div>
     <div class="uc-tool-menu-grid">
       <button id="uc-share-btn" class="uc-tool-menu-item" type="button">
-        <strong>复制深链</strong>
-        <small>复制当前年份与地图视角链接</small>
+        <strong id="uc-share-title">复制深链</strong>
+        <small id="uc-share-sub">复制当前年份与地图视角链接</small>
       </button>
       <button id="uc-about-btn" class="uc-tool-menu-item" type="button">
-        <strong>说明</strong>
-        <small>学术史源与法定版图规范声明</small>
+        <strong id="uc-about-item-title">说明</strong>
+        <small id="uc-about-item-sub">学术史源与法定版图规范声明</small>
       </button>
     </div>
   </div>
@@ -87,7 +87,7 @@
     </div>
     <div class="uc-settings-sec">
       <div id="uc-lbl-dim-group" class="uc-tool-group-label">视图维度模式</div>
-      <div class="uc-dim-switch-row" role="group" aria-label="二维与三维模式">
+      <div id="uc-dim-switch-row" class="uc-dim-switch-row" role="group" aria-label="二维与三维模式">
         <button id="uc-dim-2d" class="uc-dim-opt" type="button">2D 平面舆图</button>
         <button id="uc-dim-3d" class="uc-dim-opt is-active" type="button">
           <svg class="uc-svg" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.8l5.8 3.2v6L8 14.2 2.2 11V5L8 1.8zM8 8v6.2M8 8l5.8-3M8 8L2.2 5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>
@@ -97,7 +97,7 @@
     </div>
     <div id="uc-lang-sec" class="uc-settings-sec">
       <div id="uc-lbl-lang-group" class="uc-tool-group-label">界面语言</div>
-      <div class="uc-lang-switch-row" role="group" aria-label="界面语言切换">
+      <div id="uc-lang-switch-row" class="uc-lang-switch-row" role="group" aria-label="界面语言切换">
         <button id="uc-lang-zh" class="uc-dim-opt is-active" type="button" aria-pressed="true">简体</button>
         <button id="uc-lang-hant" class="uc-dim-opt" type="button" aria-pressed="false">繁體</button>
         <button id="uc-lang-en" class="uc-dim-opt" type="button" aria-pressed="false">English</button>
@@ -136,7 +136,7 @@
 
   <div id="uc-featured-popover" class="uc-popover is-hidden" role="dialog" aria-label="精选时空漫游">
     <div class="uc-pop-head">
-      <strong>精选 3D 山河与全球人文漫游</strong>
+      <strong id="uc-feat-title">精选 3D 山河与全球人文漫游</strong>
       <button id="uc-feat-close" class="wj-close" type="button" aria-label="关闭">×</button>
     </div>
     <div id="uc-featured-list"></div>
@@ -144,7 +144,7 @@
 
   <div id="uc-bookmark-popover" class="uc-popover is-hidden" role="dialog" aria-label="时空书签">
     <div class="uc-pop-head">
-      <strong>时空视图书签</strong>
+      <strong id="uc-bm-title">时空视图书签</strong>
       <button id="uc-bm-close" class="wj-close" type="button" aria-label="关闭">×</button>
     </div>
     <button id="uc-save-bookmark" class="w-drill-china-btn" type="button" style="margin:0 0 10px">+ 收藏当前世界/中国视图</button>
@@ -175,7 +175,7 @@
           <div id="w-map-key" aria-live="polite"></div>
 
           <div id="w-canvas-br-dock" class="w-canvas-br-dock">
-            <div class="w-zoom-pair" role="group" aria-label="地图缩放">
+            <div id="w-zoom-pair" class="w-zoom-pair" role="group" aria-label="地图缩放">
               <button id="w-act-zoom-out" class="w-br-zoom-btn" type="button" title="缩小地图">−</button>
               <button id="w-act-zoom-in" class="w-br-zoom-btn" type="button" title="放大地图">+</button>
             </div>
@@ -197,7 +197,7 @@
           <div id="w-genealogy-card" class="is-hidden" role="dialog" aria-label="点地溯源多时期政权与大事沿革">
             <div class="w-gen-head">
               <div>
-                <span class="w-kicker">点地溯源 · 古今政区与原典沿革</span>
+                <span id="w-gen-kicker" class="w-kicker">点地溯源 · 古今政区与原典沿革</span>
                 <div id="w-gen-heading"></div>
               </div>
               <button id="w-gen-close" class="wj-close" type="button" aria-label="关闭">×</button>
@@ -216,7 +216,7 @@
 
           <div id="w-compare-drawer" class="is-hidden" role="dialog" aria-label="同年中外八大文明区对照">
             <div class="uc-pop-head">
-              <strong>同年世界八大文明区政体平行对照</strong>
+              <strong id="w-compare-title">同年世界八大文明区政体平行对照</strong>
               <button id="w-compare-close" class="wj-close" type="button" aria-label="关闭">×</button>
             </div>
             <div id="w-compare-grid"></div>
@@ -229,7 +229,7 @@
             <div class="w-era-banner">
               <div class="w-era-title-row">
                 <h2 id="w-era-title">战后民族独立与当代多极世界</h2>
-                <div class="w-era-quick-icons" role="toolbar" aria-label="时代人物与四问精讲快捷入口">
+                <div id="w-era-quick-icons" class="w-era-quick-icons" role="toolbar" aria-label="时代人物与四问精讲快捷入口">
                   <button id="w-btn-ico-people" class="w-quick-ico-btn" type="button" title="当期人物行迹与3D恐龙名录" aria-expanded="false">
                     <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M8 1.7l1.8 3.7 4.1.6-3 2.9.7 4.1L8 11.1 4.4 13l.7-4.1-3-2.9 4.1-.6L8 1.7z" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round"/></svg>
                     <span id="w-ico-people-count" class="w-quick-ico-badge">0</span>
@@ -258,7 +258,7 @@
               </div>
               <ul id="w-milestone-list"></ul>
             </div>
-            <div id="w-academic-provenance" class="w-academic-foot">
+            <div id="w-academic-provenance" class="w-academic-foot w-caveat-foot">
               中国版图严格依据《中国历史地图集》与自然资源部《公开地图内容表示规范》校验 · 完整史源见“工具 → 说明”。
             </div>
           </div>
@@ -488,21 +488,21 @@
 
   <dialog id="uc-about-dialog" aria-labelledby="uc-about-title">
     <h2 id="uc-about-title">关于《山海时序 · 世界深时与人文探索》</h2>
-    <p><strong>中国详图与法定版图基准（2D 江山时序舆图 + 3D 山河地形沙盘）</strong>：涵盖战国（前403年）至今十八个历史时期、186 幅疆域政区快照、黄河六次改道、20 座天下名关、124 位人物纪年行迹与真实高程 WebGL 3D 山河沙盘；近现代中国版图严格依据《中国历史地图集》、CHGIS V6、DataV.GeoAtlas 与自然资源部《公开地图内容表示规范》（2023）校验裁切，完整呈现藏南、阿克赛钦、台湾省、钓鱼岛及其附属岛屿、南海诸岛与南海十段线。</p>
-    <p><strong>中生代古大陆与 3D 恐龙检视台（2.3 亿年前 — 6600 万年前）</strong>：内置 4 期 GPlates PALEOMAP 古大陆重建与 17 种代表恐龙（含许氏禄丰龙、合川马门溪龙、上游永川龙、中华龙鸟与华丽羽王龙、棘鼻青岛龙五大中国国宝），支持 3D 地球直立恐龙与 360° 博物馆转盘（含 1.70m 人体比例尺）双场景交互。</p>
-    <p><strong>7 万年人类迁徙与五千年文明精讲（60 期快照 · 100% 汉译）</strong>：串联走出非洲、周口店田园洞、白令陆桥、“南稻北粟”农业起源及全球 3,054 政权学术汉译，配齐十五大时代“四问导读”、105 份核心政权原典档案、72 条一手引文多站行迹、168+ 位六大领域人物小传与 20 组中外同频对照。</p>
+    <p><strong id="uc-about-p1-h">中国详图与法定版图基准（2D 江山时序舆图 + 3D 山河地形沙盘）</strong><span id="uc-about-p1-b">：涵盖战国（前403年）至今十八个历史时期、186 幅疆域政区快照、黄河六次改道、20 座天下名关、124 位人物纪年行迹与真实高程 WebGL 3D 山河沙盘；近现代中国版图严格依据《中国历史地图集》、CHGIS V6、DataV.GeoAtlas 与自然资源部《公开地图内容表示规范》（2023）校验裁切，完整呈现藏南、阿克赛钦、台湾省、钓鱼岛及其附属岛屿、南海诸岛与南海十段线。</span></p>
+    <p><strong id="uc-about-p2-h">中生代古大陆与 3D 恐龙检视台（2.3 亿年前 — 6600 万年前）</strong><span id="uc-about-p2-b">：内置 4 期 GPlates PALEOMAP 古大陆重建与 17 种代表恐龙（含许氏禄丰龙、合川马门溪龙、上游永川龙、中华龙鸟与华丽羽王龙、棘鼻青岛龙五大中国国宝），支持 3D 地球直立恐龙与 360° 博物馆转盘（含 1.70m 人体比例尺）双场景交互。</span></p>
+    <p><strong id="uc-about-p3-h">7 万年人类迁徙与五千年文明精讲（60 期快照 · 100% 汉译）</strong><span id="uc-about-p3-b">：串联走出非洲、周口店田园洞、白令陆桥、“南稻北粟”农业起源及全球 3,054 政权学术汉译，配齐十五大时代“四问导读”、105 份核心政权原典档案、72 条一手引文多站行迹、168+ 位六大领域人物小传与 20 组中外同频对照。</span></p>
     <div style="text-align:right;margin-top:14px">
       <button id="uc-about-close" class="uc-btn" type="button">关闭</button>
     </div>
   </dialog>
 
-  <script src="./vendor/jiangshan/js/china_geo_data.js?v=20261245"></script>
-  <script src="./vendor/jiangshan/js/atlas_boot.js?v=20261245"></script>
-  <script src="./vendor/jiangshan/js/map_data.js?v=20261245"></script>
-  <script src="./vendor/jiangshan/js/lore_data.js?v=20261245"></script>
-  <script src="./vendor/jiangshan/js/zh_hant.js?v=20261245"></script>
-  <script id="atlas-app-script" src="./vendor/jiangshan/js/app.js?v=20261245" data-v-snapshots="20261245" data-v-i18n="20261245"></script>
-  <script src="./vendor/jiangshan/js/atlas_quiz.js?v=20261245"></script>
-  <script type="module" src="./js/app-shell.mjs?v=20261245"></script>
+  <script src="./vendor/jiangshan/js/china_geo_data.js?v=20261246"></script>
+  <script src="./vendor/jiangshan/js/atlas_boot.js?v=20261246"></script>
+  <script src="./vendor/jiangshan/js/map_data.js?v=20261246"></script>
+  <script src="./vendor/jiangshan/js/lore_data.js?v=20261246"></script>
+  <script src="./vendor/jiangshan/js/zh_hant.js?v=20261246"></script>
+  <script id="atlas-app-script" src="./vendor/jiangshan/js/app.js?v=20261246" data-v-snapshots="20261246" data-v-i18n="20261246"></script>
+  <script src="./vendor/jiangshan/js/atlas_quiz.js?v=20261246"></script>
+  <script type="module" src="./js/app-shell.mjs?v=20261246"></script>
 </body>
 </html>
