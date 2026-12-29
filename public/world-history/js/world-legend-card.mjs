@@ -3,11 +3,11 @@
 // - Seven Continents (七大洲) classification & bidirectional hover/locate highlighting
 // - Second-click deselection on active polity or continent (zero `全部显示` button)
 
-import { dinosaursForYear } from './world-dino-catalog.mjs?v=20261242';
-import { findWorldEra, getSnapshotOverviewNote } from './world-eras-data.mjs?v=20261242';
-import { POLITY_CONTINENT_OVERRIDES, WORLD_CONTINENTS } from './world-polity-names.mjs?v=20261242';
-import { continentForFeature, formatWorldYear } from './world-geo-utils.mjs?v=20261242';
-import { appendWorldLineLegend } from './world-panels-cards.mjs?v=20261242';
+import { dinosaursForYear } from './world-dino-catalog.mjs?v=20261243';
+import { findWorldEra, getSnapshotOverviewNote } from './world-eras-data.mjs?v=20261243';
+import { POLITY_CONTINENT_OVERRIDES, WORLD_CONTINENTS } from './world-polity-names.mjs?v=20261243';
+import { continentForFeature, formatWorldYear } from './world-geo-utils.mjs?v=20261243';
+import { appendWorldLineLegend } from './world-panels-cards.mjs?v=20261243';
 
 const FORAGING_ZONE_RE = /(?:群体|采集|渔猎|狩猎|文化复合体|原住民|科伊桑人|萨米人|霍普韦尔文化)$/;
 const POTTERY_CULTURE_RE = /文化$/;

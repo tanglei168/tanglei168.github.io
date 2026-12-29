@@ -2,7 +2,7 @@
 // evidence badges that separate fossil evidence from scientific inference.
 // Hotspot anchors are metres in the normalised GLB / procedural frame: head toward +X, ground y = 0.
 
-import { GLOBAL_DINO_TEACHING } from './world-dino-teaching-global.mjs?v=20261242';
+import { GLOBAL_DINO_TEACHING } from './world-dino-teaching-global.mjs?v=20261243';
 
 export const EVIDENCE_KIND_ZH = Object.freeze({
   fossil: '化石直接证据',

@@ -1,14 +1,15 @@
 // 15-Era Piecewise Nonlinear Scrubber Dock with Mouse-Wheel Timeline Zoom (1x..12x),
-// Milestone Tick Dots, Dynamic Year Ruler, 4 Macro-Epoch Lenses, and RAF-Throttled Scrubbing.
+// Jiangshan 34px Solid Mineral Era Bands, Snapshot Phase Ticks, Event Dots & Floating Caret Bubble.
 
-import { WORLD_ERAS, findWorldEra } from './world-eras-data.mjs?v=20261242';
+import { WORLD_ERAS, findWorldEra, getLandmarkEvents } from './world-eras-data.mjs?v=20261243';
 import {
   formatWorldYear,
   normalizeWorldYear,
   resolveChinaSyncInfo,
-} from './world-data-service.mjs?v=20261242';
+} from './world-data-service.mjs?v=20261243';
 import {
-  collectMilestoneDots,
+  computeEraBandDecorations,
+  computeFloatingBubbleLayout,
   computeTimelineRulerTicks,
   createTimelineZoomState,
   ensureFracVisible,
@@ -16,7 +17,8 @@ import {
   panTimelineWindow,
   viewToGlobalFrac,
   zoomTimelineWindow,
-} from './world-timeline-zoom.mjs?v=20261242';
+} from './world-timeline-zoom.mjs?v=20261243';
+import { bindWorldStageAndLayerButtons } from './world-stage-controls.mjs?v=20261243';
 
 const PLAY_SPEEDS = [1, 2, 0.5, 0.25];
 
@@ -31,10 +33,14 @@ let activeMacroId = 'all';
 let boundCtrl = null;
 let zoomWin = createTimelineZoomState();
 let isDraggingTrack = false;
+let hasHydratedBandTicks = false;
+
+function activeMacroMeta() {
+  return MACRO_EPOCHS.find((m) => m.id === activeMacroId) || MACRO_EPOCHS[0];
+}
 
 function activeErasList() {
-  const macro = MACRO_EPOCHS.find((m) => m.id === activeMacroId) || MACRO_EPOCHS[0];
-  const list = WORLD_ERAS.filter(macro.filter);
+  const list = WORLD_ERAS.filter(activeMacroMeta().filter);
   return list.length > 0 ? list : WORLD_ERAS;
 }
 
@@ -75,7 +81,46 @@ export function scrubberFracToYear(frac) {
   return normalizeWorldYear(e.fromYear + local * (e.toYear - e.fromYear));
 }
 
-function renderZoomedBandsRulerAndDots(activeEraKey = '') {
+function fitWorldBandLabels() {
+  const bandsEl = document.getElementById('w-era-bands');
+  if (!bandsEl) return;
+  for (const seg of bandsEl.children) {
+    if (seg.style.display === 'none') continue;
+    seg.classList.remove('is-narrow');
+    const lbl = seg.querySelector('.w-band-label');
+    const isNarrow = lbl ? lbl.scrollWidth > seg.clientWidth - 4 : false;
+    seg.classList.toggle('is-narrow', isNarrow);
+  }
+}
+
+function syncMacroTriggerLabel() {
+  const trig = document.getElementById('w-macro-trigger');
+  if (trig) trig.textContent = `${activeMacroMeta().shortLabel} ▾`;
+}
+
+function positionFloatingWorldBubble(rawViewFrac, year, era) {
+  const clampedFrac = Math.max(0, Math.min(1, rawViewFrac));
+  const handle = document.getElementById('w-scrubber-handle');
+  if (handle) {
+    handle.style.display = rawViewFrac < -0.002 || rawViewFrac > 1.002 ? 'none' : '';
+    handle.style.left = `${(clampedFrac * 100).toFixed(2)}%`;
+  }
+  const bubbleBox = document.getElementById('w-scrubber-Bubble');
+  const bubbleText = document.getElementById('w-bubble-text');
+  const track = document.getElementById('w-scrubber-track');
+  if (!bubbleBox || !bubbleText) return;
+  const cnSync = resolveChinaSyncInfo(year);
+  const shortText = `${formatWorldYear(year)} · ${era.title}`;
+  bubbleText.textContent = shortText;
+  bubbleBox.title = `${shortText}（同期中国：${cnSync.label}）`;
+  const railW = track?.clientWidth || 600;
+  const bW = bubbleBox.offsetWidth || Math.max(120, shortText.length * 12 + 20);
+  const { leftPx, arrowLeftPx } = computeFloatingBubbleLayout(clampedFrac, railW, bW);
+  bubbleBox.style.left = `${leftPx}px`;
+  bubbleBox.style.setProperty('--arrow-left', `${arrowLeftPx}px`);
+}
+
+function renderZoomedBandsAndRuler(activeEraKey = '') {
   const eras = activeErasList();
   const n = eras.length;
   const winSpan = Math.max(1e-5, zoomWin.end - zoomWin.start);
@@ -92,25 +137,13 @@ function renderZoomedBandsRulerAndDots(activeEraKey = '') {
       seg.style.display = ov <= 1e-5 ? 'none' : '';
       if (activeEraKey) seg.classList.toggle('is-active', seg.dataset.era === activeEraKey);
     }
-  }
-
-  const dotsEl = document.getElementById('w-scrubber-dots');
-  if (dotsEl) {
-    dotsEl.replaceChildren();
-    const dots = collectMilestoneDots(eras, zoomWin, yearToScrubberFrac);
-    for (const d of dots) {
-      const dot = document.createElement('span');
-      const dEra = findWorldEra(d.year);
-      dot.className = `w-ms-dot${dEra.key === activeEraKey ? ' is-active-band' : ''}`;
-      dot.style.left = `${d.viewPct}%`;
-      dotsEl.appendChild(dot);
-    }
+    fitWorldBandLabels();
   }
 
   const ticksEl = document.getElementById('w-scrubber-ticks');
   if (ticksEl) {
     ticksEl.replaceChildren();
-    const ticks = computeTimelineRulerTicks(zoomWin, scrubberFracToYear, 7);
+    const ticks = computeTimelineRulerTicks(zoomWin, scrubberFracToYear, 8);
     for (const t of ticks) {
       const sp = document.createElement('span');
       sp.className = 'w-ruler-tick';
@@ -126,7 +159,7 @@ function renderZoomedBandsRulerAndDots(activeEraKey = '') {
     const span = zoomWin.end - zoomWin.start;
     const isZoomed = span < 0.96;
     resetBtn.classList.toggle('is-hidden', !isZoomed);
-    if (isZoomed) resetBtn.textContent = `时间窗 ${(1 / span).toFixed(1)}× · 复位`;
+    if (isZoomed) resetBtn.textContent = `${(1 / span).toFixed(1)}× 复位`;
   }
 }
 
@@ -134,14 +167,37 @@ function renderEraBandsDom(ctrl) {
   const bandsEl = document.getElementById('w-era-bands');
   if (!bandsEl) return;
   bandsEl.replaceChildren();
+  const snapYears = (ctrl?.data?.manifest?.snapshots || []).map((s) => s.year);
+  const landmarkYears = (getLandmarkEvents() || []).map((ev) => ev.year);
+  if (snapYears.length > 0) hasHydratedBandTicks = true;
+
   for (const era of activeErasList()) {
     const seg = document.createElement('button');
     seg.type = 'button';
     seg.className = 'w-era-band';
     seg.dataset.era = era.key;
-    seg.style.setProperty('--band-color', era.tint);
-    seg.textContent = era.badge;
+    seg.style.background = era.tint;
     seg.title = `${era.title}（${formatWorldYear(era.fromYear)} — ${formatWorldYear(era.toYear)}）`;
+
+    const lbl = document.createElement('span');
+    lbl.className = 'w-band-label';
+    lbl.textContent = era.badge;
+    seg.appendChild(lbl);
+
+    const { phasePcts, dotPcts } = computeEraBandDecorations(era, snapYears, landmarkYears);
+    for (const pct of phasePcts) {
+      const pt = document.createElement('i');
+      pt.className = 'w-band-phase-tick';
+      pt.style.left = `${pct}%`;
+      seg.appendChild(pt);
+    }
+    for (const pct of dotPcts) {
+      const dot = document.createElement('i');
+      dot.className = 'w-band-ev-dot';
+      dot.style.left = `${pct}%`;
+      seg.appendChild(dot);
+    }
+
     if (ctrl) {
       seg.onclick = () => {
         ctrl.stopAutoplay();
@@ -150,12 +206,20 @@ function renderEraBandsDom(ctrl) {
     }
     bandsEl.appendChild(seg);
   }
-  renderZoomedBandsRulerAndDots(ctrl ? findWorldEra(ctrl.year).key : '');
+  syncMacroTriggerLabel();
+  if (ctrl) {
+    const era = findWorldEra(ctrl.year);
+    renderZoomedBandsAndRuler(era.key);
+    positionFloatingWorldBubble(globalToViewFrac(zoomWin, yearToScrubberFrac(ctrl.year)), ctrl.year, era);
+  } else {
+    renderZoomedBandsAndRuler('');
+  }
 }
 
 export function buildWorldEraScrubber(ctrl) {
   if (ctrl) boundCtrl = ctrl;
   const macroHost = document.getElementById('w-macro-epochs');
+  const macroTrig = document.getElementById('w-macro-trigger');
   if (macroHost) {
     macroHost.replaceChildren();
     for (const m of MACRO_EPOCHS) {
@@ -163,9 +227,10 @@ export function buildWorldEraScrubber(ctrl) {
       btn.type = 'button';
       btn.className = `w-macro-pill${m.id === activeMacroId ? ' is-active' : ''}`;
       btn.dataset.macro = m.id;
-      btn.textContent = m.shortLabel || m.label;
-      btn.title = m.label;
+      btn.textContent = m.label;
       btn.onclick = () => {
+        macroHost.classList.add('is-hidden');
+        if (macroTrig) macroTrig.setAttribute('aria-expanded', 'false');
         ctrl.stopAutoplay();
         activeMacroId = m.id;
         zoomWin = createTimelineZoomState();
@@ -174,7 +239,7 @@ export function buildWorldEraScrubber(ctrl) {
         if (ctrl.year < eras[0].fromYear || ctrl.year > eras[eras.length - 1].toYear) {
           ctrl.jumpToYear(m.jumpYear);
         } else {
-          syncWorldScrubberUi(ctrl.year, ctrl.snapshot);
+          syncWorldScrubberUi(ctrl.year);
         }
       };
       macroHost.appendChild(btn);
@@ -183,7 +248,10 @@ export function buildWorldEraScrubber(ctrl) {
   renderEraBandsDom(ctrl);
 }
 
-export function syncWorldScrubberUi(year, snapMeta) {
+export function syncWorldScrubberUi(year) {
+  if (!hasHydratedBandTicks && boundCtrl?.data?.manifest?.snapshots?.length) {
+    renderEraBandsDom(boundCtrl);
+  }
   const eras = activeErasList();
   if (year < eras[0].fromYear || year > eras[eras.length - 1].toYear) {
     activeMacroId = 'all';
@@ -197,37 +265,25 @@ export function syncWorldScrubberUi(year, snapMeta) {
   if (!isDraggingTrack) {
     zoomWin = ensureFracVisible(zoomWin, globalFrac);
   }
-  const viewFrac = Math.max(0, Math.min(1, globalToViewFrac(zoomWin, globalFrac)));
-  const handle = document.getElementById('w-scrubber-handle');
-  const bubble = document.getElementById('w-bubble-text');
+  const rawViewFrac = globalToViewFrac(zoomWin, globalFrac);
   const inp = document.getElementById('w-inp-year');
   const track = document.getElementById('w-scrubber-track');
   const era = findWorldEra(year);
-  const cnSync = resolveChinaSyncInfo(year);
-  if (handle) handle.style.left = `${(viewFrac * 100).toFixed(2)}%`;
   if (inp) inp.value = String(year);
   if (track) track.setAttribute('aria-valuenow', String(year));
-  if (bubble) {
-    bubble.textContent = `${formatWorldYear(year)} · ${era.title} ｜ 同期中国：${cnSync.label}`;
-  }
-  renderZoomedBandsRulerAndDots(era.key);
+  renderZoomedBandsAndRuler(era.key);
+  positionFloatingWorldBubble(rawViewFrac, year, era);
 }
 
-export function bindWorldDomControls(ctrl) {
-  boundCtrl = ctrl;
-  const track = document.getElementById('w-scrubber-track');
-  const railWrap = track?.closest('.w-rail-wrap') || track;
+function bindScrubberTrackGestures(ctrl, track, railWrap) {
   let dragRaf = 0;
   let pendingClientX = 0;
-
   const scrubAt = (clientX) => {
     const r = track.getBoundingClientRect();
     const viewFrac = (clientX - r.left) / Math.max(1, r.width);
-    const globalFrac = viewToGlobalFrac(zoomWin, viewFrac);
     ctrl.activeMilestone = null;
-    ctrl.jumpToYear(scrubberFracToYear(globalFrac), false);
+    ctrl.jumpToYear(scrubberFracToYear(viewToGlobalFrac(zoomWin, viewFrac)), false);
   };
-
   track.addEventListener('pointerdown', (e) => {
     ctrl.stopAutoplay();
     ctrl.noteUserGesture?.();
@@ -257,7 +313,6 @@ export function bindWorldDomControls(ctrl) {
   track.addEventListener('pointerup', finishDrag);
   track.addEventListener('pointercancel', finishDrag);
 
-  // Mouse-wheel timeline window zoom (1x..12x) & horizontal trackpad pan
   railWrap?.addEventListener(
     'wheel',
     (e) => {
@@ -271,30 +326,55 @@ export function bindWorldDomControls(ctrl) {
         zoomWin = zoomTimelineWindow(zoomWin, viewFrac, e.deltaY, 12);
       }
       const era = findWorldEra(ctrl.year);
-      const viewHandle = Math.max(0, Math.min(1, globalToViewFrac(zoomWin, yearToScrubberFrac(ctrl.year))));
-      const handle = document.getElementById('w-scrubber-handle');
-      if (handle) handle.style.left = `${(viewHandle * 100).toFixed(2)}%`;
-      renderZoomedBandsRulerAndDots(era.key);
+      renderZoomedBandsAndRuler(era.key);
+      positionFloatingWorldBubble(globalToViewFrac(zoomWin, yearToScrubberFrac(ctrl.year)), ctrl.year, era);
     },
     { passive: false },
   );
+}
+
+export function bindWorldDomControls(ctrl) {
+  boundCtrl = ctrl;
+  const track = document.getElementById('w-scrubber-track');
+  const railWrap = track?.closest('.w-rail-wrap') || track;
+  bindScrubberTrackGestures(ctrl, track, railWrap);
 
   const resetTimelineZoom = () => {
     zoomWin = createTimelineZoomState();
-    syncWorldScrubberUi(ctrl.year, ctrl.snapshot);
+    syncWorldScrubberUi(ctrl.year);
   };
   track.addEventListener('dblclick', resetTimelineZoom);
   const resetZoomBtn = document.getElementById('w-zoom-reset');
   if (resetZoomBtn) resetZoomBtn.onclick = resetTimelineZoom;
 
-  document.getElementById('w-act-prev').onclick = () => {
-    ctrl.stopAutoplay();
-    ctrl.stepMilestone(-1);
-  };
-  document.getElementById('w-act-next').onclick = () => {
-    ctrl.stopAutoplay();
-    ctrl.stepMilestone(1);
-  };
+  const macroTrig = document.getElementById('w-macro-trigger');
+  const macroPop = document.getElementById('w-macro-epochs');
+  if (macroTrig && macroPop) {
+    macroTrig.onclick = (e) => {
+      e.stopPropagation();
+      const isOpen = !macroPop.classList.toggle('is-hidden');
+      macroTrig.setAttribute('aria-expanded', String(isOpen));
+    };
+    document.addEventListener('click', (e) => {
+      if (!macroPop.classList.contains('is-hidden') && !e.target.closest('.w-macro-dropdown')) {
+        macroPop.classList.add('is-hidden');
+        macroTrig.setAttribute('aria-expanded', 'false');
+      }
+    });
+  }
+
+  window.addEventListener('resize', () => {
+    if (!boundCtrl) return;
+    fitWorldBandLabels();
+    positionFloatingWorldBubble(
+      globalToViewFrac(zoomWin, yearToScrubberFrac(boundCtrl.year)),
+      boundCtrl.year,
+      findWorldEra(boundCtrl.year),
+    );
+  });
+
+  document.getElementById('w-act-prev').onclick = () => { ctrl.stopAutoplay(); ctrl.stepMilestone(-1); };
+  document.getElementById('w-act-next').onclick = () => { ctrl.stopAutoplay(); ctrl.stepMilestone(1); };
   document.getElementById('w-inp-year').onchange = (e) => {
     ctrl.stopAutoplay();
     ctrl.activeMilestone = null;
@@ -306,67 +386,7 @@ export function bindWorldDomControls(ctrl) {
     document.getElementById('w-lbl-speed').textContent = `${PLAY_SPEEDS[ctrl.playSpeedIdx]}×`;
     if (ctrl.playing) ctrl.rescheduleAutoplay();
   };
-
-  document.getElementById('w-act-reset').onclick = () => {
-    ctrl.focusedPolity = null;
-    ctrl.focusedContinent = null;
-    ctrl.focusedRegion = null;
-    ctrl.focusedPersonProfile = null;
-    ctrl.activeTrace = null;
-    ctrl.panels.closeGenealogyCard();
-    if (ctrl.dimension === '2d') ctrl.stage2d.resetView();
-    else if (ctrl.globe3d.resetView) ctrl.globe3d.resetView();
-    else ctrl.globe3d.flyToGeo(78, 24, null);
-    ctrl._refreshStageAndPanels();
-  };
-  document.getElementById('w-act-zoom-in').onclick = () => {
-    if (ctrl.dimension === '2d') ctrl.stage2d.zoomBy(1.45);
-    else ctrl.globe3d.zoomBy(1.32);
-  };
-  document.getElementById('w-act-zoom-out').onclick = () => {
-    if (ctrl.dimension === '2d') ctrl.stage2d.zoomBy(1 / 1.45);
-    else ctrl.globe3d.zoomBy(1 / 1.32);
-  };
-  document.getElementById('w-act-compare').onclick = () => {
-    ctrl.panels.toggleCompare();
-    if (ctrl.panels.compareOpen) {
-      ctrl.panels.renderMeanwhileModal(ctrl.features, ctrl.year);
-    }
-  };
-  document.getElementById('w-compare-close').onclick = () => ctrl.panels.toggleCompare(false);
-  document.getElementById('w-gen-close').onclick = () => {
-    ctrl.activeTrace = null;
-    ctrl.panels.closeGenealogyCard();
-    ctrl._refreshStageOnly();
-  };
-  document.getElementById('w-act-quiz').onclick = () => {
-    if (ctrl.gameplay.quiz) ctrl.gameplay.stopQuiz();
-    else ctrl.gameplay.startQuiz();
-  };
-  document.getElementById('w-act-toggle-pane').onclick = () => {
-    document.getElementById('world-workspace').classList.toggle('is-pane-collapsed');
-    ctrl.resize();
-  };
-
-  const layerMap = [
-    ['w-chk-polities', 'polities'],
-    ['w-chk-labels', 'labels'],
-    ['w-chk-cities', 'cities'],
-    ['w-chk-corridors', 'corridors'],
-    ['w-chk-milestones', 'milestones'],
-    ['w-chk-terrain', 'terrain'],
-    ['w-chk-modern', 'modernBorders'],
-    ['w-chk-modern-names', 'modernNames'],
-  ];
-  for (const [id, key] of layerMap) {
-    const box = document.getElementById(id);
-    if (box) {
-      box.onchange = () => {
-        ctrl.layers[key] = box.checked;
-        ctrl._refreshStageAndPanels();
-      };
-    }
-  }
+  bindWorldStageAndLayerButtons(ctrl);
 }
 
 export function getWorldPlayStepMs(speedIdx) {

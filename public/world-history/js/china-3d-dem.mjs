@@ -66,8 +66,8 @@ export function stageToGeo(sx, sy) {
 export async function loadChinaDem() {
   try {
     const [metaRes, binRes] = await Promise.all([
-      fetch('./data/china-dem-meta.json?v=20261242'),
-      fetch('./data/china-dem.bin?v=20261242'),
+      fetch('./data/china-dem-meta.json?v=20261243'),
+      fetch('./data/china-dem.bin?v=20261243'),
     ]);
     if (!metaRes.ok || !binRes.ok) {
       throw new Error('Failed to load China 3D DEM data');

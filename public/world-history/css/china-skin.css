@@ -187,3 +187,18 @@
 #china-workspace .step-nav-btn { border-radius: 999px; background: var(--bg-soft); }
 #china-workspace #scrubber-Bubble { background: #26231f; color: #ffffff; border-radius: 8px; }
 #china-workspace #scrubber-handle { background: #26231f; box-shadow: 0 0 0 2px #ffffff; }
+#china-workspace .band-cell.is-light-band {
+  color: #26231f;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.65);
+  box-shadow: inset 0 1px 0 rgba(60, 52, 40, 0.22), inset 0 -1px 0 rgba(60, 52, 40, 0.22);
+  border-right: 1px solid rgba(60, 52, 40, 0.36);
+  opacity: 0.88;
+}
+#china-workspace .band-cell.is-light-band:hover { opacity: 0.95; }
+#china-workspace .band-cell.is-light-band.is-active { opacity: 1; filter: none; }
+#china-workspace .band-cell.is-light-band.is-narrow .band-label { color: transparent; text-shadow: none; }
+#china-workspace .band-cell.is-light-band .band-phase-tick { background: rgba(38, 35, 31, 0.18); }
+#china-workspace .band-cell.is-light-band .band-ev-dot {
+  background: rgba(45, 40, 34, 0.68);
+  box-shadow: 0 0 1.5px rgba(255, 255, 255, 0.8);
+}

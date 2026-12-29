@@ -2,7 +2,7 @@
 // Supports smooth [1x..12x] mouse-wheel zoom anchored at cursor, chronological <- / -> milestone
 // stepping, and epoch-aware Shift + <- / -> year stepping across 250Ma deep time to 2026 CE.
 
-import { formatWorldYear, normalizeWorldYear } from './world-geo-utils.mjs?v=20261242';
+import { formatWorldYear, normalizeWorldYear } from './world-geo-utils.mjs?v=20261243';
 
 function clamp(v, lo, hi) {
   return Math.max(lo, Math.min(hi, v));
@@ -166,4 +166,42 @@ export function shiftStepWorldYear(currentYear, dir) {
   else if (currentYear > 0 && raw <= 0) raw -= 1;
 
   return normalizeWorldYear(raw, currentYear);
+}
+
+export function computeEraBandDecorations(era, snapshotYears = [], landmarkYears = []) {
+  const lo = Number(era?.fromYear) || 0;
+  const hi = Number(era?.toYear) || lo + 1;
+  const span = Math.max(1, hi - lo);
+  const phaseSet = new Set();
+  for (const rawYr of snapshotYears || []) {
+    const y = Number(rawYr);
+    if (Number.isFinite(y) && y > lo && y < hi) {
+      phaseSet.add(Number((((y - lo) / span) * 100).toFixed(2)));
+    }
+  }
+  const dotSet = new Set();
+  const evYears = [
+    ...(era?.milestones || []).map((m) => m.year),
+    ...(landmarkYears || []).filter((y) => Number(y) >= lo && Number(y) <= hi),
+  ];
+  for (const rawYr of evYears) {
+    const y = Number(rawYr);
+    if (!Number.isFinite(y) || y < lo || y > hi) continue;
+    const pct = clamp(Math.round(((y - lo) / span) * 100), 3, 97);
+    dotSet.add(pct);
+  }
+  return {
+    phasePcts: Array.from(phaseSet).sort((a, b) => a - b),
+    dotPcts: Array.from(dotSet).sort((a, b) => a - b),
+  };
+}
+
+export function computeFloatingBubbleLayout(viewFrac, railWidth, bubbleWidth) {
+  const railW = Math.max(1, Number(railWidth) || 1);
+  const bW = Math.max(24, Number(bubbleWidth) || 84);
+  const handleX = clamp(Number(viewFrac) || 0, 0, 1) * railW;
+  const maxLeft = Math.max(0, railW - bW);
+  const leftPx = Number(clamp(handleX - bW * 0.5, 0, maxLeft).toFixed(1));
+  const arrowLeftPx = Number(clamp(handleX - leftPx, 8, Math.max(8, bW - 8)).toFixed(1));
+  return { leftPx, arrowLeftPx };
 }

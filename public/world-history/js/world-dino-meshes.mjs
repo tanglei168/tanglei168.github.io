@@ -3,15 +3,15 @@
 // Torso, neck and tail are one continuous lofted mesh (spline spine + elliptical sections);
 // head, limbs, ornaments and filament coats are attached per clade body plan.
 
-import { CLADE_PROFILES, profileForClade } from './world-dino-clades.mjs?v=20261242';
-import { loftGeometry, sampleKeys, chordParams, paintGeometry, makeMesh } from './world-dino-geo-loft.mjs?v=20261242';
-import { makeSkinPainter, makeDinoMaterials, paletteColors } from './world-dino-skin.mjs?v=20261242';
-import { createDinoMotion } from './world-dino-motion.mjs?v=20261242';
-import { buildLimbPair } from './world-dino-limbs.mjs?v=20261242';
-import { buildHead } from './world-dino-head.mjs?v=20261242';
-import { addPlates, addThagomizer, addSail, addTailFin, addFrillAndHorns, addHadroCrest, addNasalRidge } from './world-dino-ornaments.mjs?v=20261242';
-import { buildFuzzCoat } from './world-dino-feathers.mjs?v=20261242';
-import { patchSkinShader, applyAmbientLift } from './world-dino-skin-shader.mjs?v=20261242';
+import { CLADE_PROFILES, profileForClade } from './world-dino-clades.mjs?v=20261243';
+import { loftGeometry, sampleKeys, chordParams, paintGeometry, makeMesh } from './world-dino-geo-loft.mjs?v=20261243';
+import { makeSkinPainter, makeDinoMaterials, paletteColors } from './world-dino-skin.mjs?v=20261243';
+import { createDinoMotion } from './world-dino-motion.mjs?v=20261243';
+import { buildLimbPair } from './world-dino-limbs.mjs?v=20261243';
+import { buildHead } from './world-dino-head.mjs?v=20261243';
+import { addPlates, addThagomizer, addSail, addTailFin, addFrillAndHorns, addHadroCrest, addNasalRidge } from './world-dino-ornaments.mjs?v=20261243';
+import { buildFuzzCoat } from './world-dino-feathers.mjs?v=20261243';
+import { patchSkinShader, applyAmbientLift } from './world-dino-skin-shader.mjs?v=20261243';
 
 function buildBody(THREE, prof, L, detail) {
   const rows = prof.spine.map((r) => [r[0] * L, r[1] * L, 0, r[2] * L, r[3] * L, r[4] * L]);

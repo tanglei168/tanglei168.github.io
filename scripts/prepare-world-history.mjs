@@ -30,6 +30,46 @@ cpSync(
   path.join(output, 'assets/terrain_relief.webp')
 );
 
+const CHINA_RITUAL_BAND_TINTS = {
+  zhanguo: { bandTint: '#8f3529' },
+  qin: { bandTint: '#2f2d2b' },
+  xihan: { bandTint: '#b88a28' },
+  donghan: { bandTint: '#b5452f' },
+  sanguo: { bandTint: '#c4932f' },
+  xijin: { bandTint: '#ebe6da', isLightBand: true },
+  dongjin: { bandTint: '#e2ddd0', isLightBand: true },
+  nanbei: { bandTint: '#3a3d42' },
+  sui: { bandTint: '#a63a2c' },
+  tang: { bandTint: '#c6952b' },
+  wudai: { bandTint: '#3f7459' },
+  beisong: { bandTint: '#b83d2e' },
+  nansong: { bandTint: '#9e3226' },
+  yuan: { bandTint: '#ece8de', isLightBand: true },
+  ming: { bandTint: '#b23a3a' },
+  qing: { bandTint: '#d4a017' },
+  roc: { bandTint: '#3b5d85' },
+  prc: { bandTint: '#c8322b' },
+};
+
+function injectRitualBandTints(mapDataSrc) {
+  const lines = mapDataSrc.split('\n');
+  const out = [];
+  let curKey = null;
+  for (const line of lines) {
+    const km = line.match(/^    "key": "([a-z]+)",$/);
+    if (km && CHINA_RITUAL_BAND_TINTS[km[1]]) curKey = km[1];
+    if (/^    "(bandTint|isLightBand)":/.test(line)) continue;
+    out.push(line);
+    if (curKey && /^    "tint": "#[0-9a-fA-F]{6}",$/.test(line)) {
+      const r = CHINA_RITUAL_BAND_TINTS[curKey];
+      out.push(`    "bandTint": "${r.bandTint}",`);
+      if (r.isLightBand) out.push('    "isLightBand": true,');
+      curKey = null;
+    }
+  }
+  return out.join('\n');
+}
+
 function patchJiangshanDir(dir) {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const file = path.join(dir, entry.name);
@@ -56,7 +96,13 @@ function patchJiangshanDir(dir) {
           .replace(
             "window.addEventListener('keydown', (e) => {",
             "window.addEventListener('keydown', (e) => {\n        if (window.__WORLD_CULTURE_SCOPE && window.__WORLD_CULTURE_SCOPE !== 'china') return;"
+          )
+          .replace(
+            'cell.style.background = d.tint;',
+            "cell.style.background = d.bandTint || d.tint;\n        if (d.isLightBand) cell.classList.add('is-light-band');"
           );
+      } else if (entry.name === 'map_data.js') {
+        text = injectRitualBandTints(text);
       }
       if (text !== orig) writeFileSync(file, text);
     }

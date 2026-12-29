@@ -3,8 +3,8 @@
 // and resolved GLTF scenes so prewarmed or revisited specimens instantiate synchronously with zero
 // two-phase placeholder flash, preserving PBR maps, wet-glossy eyes, and matte skin/bone clamping.
 
-import { patchSkinShader, applyAmbientLift } from './world-dino-skin-shader.mjs?v=20261242';
-import { DINO_MODEL_ASSETS } from './world-dino-assets.mjs?v=20261242';
+import { patchSkinShader, applyAmbientLift } from './world-dino-skin-shader.mjs?v=20261243';
+import { DINO_MODEL_ASSETS } from './world-dino-assets.mjs?v=20261243';
 
 export { DINO_MODEL_ASSETS };
 

@@ -7,15 +7,15 @@
   <title>山海时序 · 世界深时与五千年人文及中国历代 2D/3D 历史舆图</title>
   <meta name="description" content="融合2.3亿年前恐龙古大陆3D检视台、7万年智人迁徙、五千年全球文明60期学术快照与中国战国至今十八朝3D山河沙盘，严格遵循中国法定版图规范。" />
   <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
-  <link rel="stylesheet" href="./vendor/jiangshan/css/style.css?v=20261242" />
-  <link rel="stylesheet" href="./css/tokens-shell.css?v=20261242" />
-  <link rel="stylesheet" href="./css/shell-overlays.css?v=20261242" />
-  <link rel="stylesheet" href="./css/china-3d.css?v=20261242" />
-  <link rel="stylesheet" href="./css/world-toolbar.css?v=20261242" />
-  <link rel="stylesheet" href="./css/world-svg.css?v=20261242" />
-  <link rel="stylesheet" href="./css/world-cards.css?v=20261242" />
-  <link rel="stylesheet" href="./css/world-chronicle.css?v=20261242" />
-  <link rel="stylesheet" href="./css/china-skin.css?v=20261242" />
+  <link rel="stylesheet" href="./vendor/jiangshan/css/style.css?v=20261243" />
+  <link rel="stylesheet" href="./css/tokens-shell.css?v=20261243" />
+  <link rel="stylesheet" href="./css/shell-overlays.css?v=20261243" />
+  <link rel="stylesheet" href="./css/china-3d.css?v=20261243" />
+  <link rel="stylesheet" href="./css/world-toolbar.css?v=20261243" />
+  <link rel="stylesheet" href="./css/world-svg.css?v=20261243" />
+  <link rel="stylesheet" href="./css/world-cards.css?v=20261243" />
+  <link rel="stylesheet" href="./css/world-chronicle.css?v=20261243" />
+  <link rel="stylesheet" href="./css/china-skin.css?v=20261243" />
 </head>
 <body>
   <header id="uc-topbar">
@@ -274,25 +274,27 @@
           <button id="w-act-speed" class="w-pill-btn" type="button" title="切换播放倍速"><span id="w-lbl-speed">1×</span></button>
         </div>
         <div class="w-rail-wrap">
-          <div class="w-rail-head">
+          <div id="w-scrubber-Bubble" aria-live="polite">
             <span id="w-bubble-text">公元 2026 年 · 战后民族独立与当代多极世界</span>
-            <div class="w-rail-lenses">
-              <button id="w-zoom-reset" class="w-zoom-reset-pill is-hidden" type="button" title="双击时间轴或点击此处恢复全时段总览">1× 复位</button>
-              <div id="w-macro-epochs" class="w-macro-epochs" role="tablist" aria-label="时空尺度快切"></div>
-            </div>
           </div>
           <div id="w-scrubber-track" role="slider" tabindex="0" aria-valuemin="-250000000" aria-valuemax="2026" aria-valuenow="2026" aria-label="世界历史年份滑块（滚轮可缩放时间窗）">
             <div id="w-era-bands"></div>
-            <div id="w-scrubber-dots" aria-hidden="true"></div>
             <div id="w-scrubber-handle"></div>
           </div>
           <div id="w-scrubber-ticks" aria-hidden="true"></div>
         </div>
-        <div class="w-stepper">
-          <button id="w-act-prev" class="w-step-btn" type="button" title="上一重大事件（←）">‹</button>
-          <input id="w-inp-year" type="number" min="-250000000" max="2026" step="1" value="2026" aria-label="输入世界年份" />
-          <span class="w-year-unit">年</span>
-          <button id="w-act-next" class="w-step-btn" type="button" title="下一重大事件（→）">›</button>
+        <div class="w-right-controls">
+          <button id="w-zoom-reset" class="w-zoom-reset-pill is-hidden" type="button" title="双击时间轴或点击此处恢复全时段总览">1× 复位</button>
+          <div class="w-macro-dropdown">
+            <button id="w-macro-trigger" class="w-pill-btn" type="button" aria-expanded="false" aria-controls="w-macro-epochs" title="切换宏观时空尺度">全时空 ▾</button>
+            <div id="w-macro-epochs" class="w-macro-popover is-hidden" role="menu" aria-label="时空尺度快切"></div>
+          </div>
+          <div class="w-stepper">
+            <button id="w-act-prev" class="w-step-btn" type="button" title="上一重大事件（←）">‹</button>
+            <input id="w-inp-year" type="number" min="-250000000" max="2026" step="1" value="2026" aria-label="输入世界年份" />
+            <span class="w-year-unit">年</span>
+            <button id="w-act-next" class="w-step-btn" type="button" title="下一重大事件（→）">›</button>
+          </div>
         </div>
       </footer>
     </section>
@@ -494,13 +496,13 @@
     </div>
   </dialog>
 
-  <script src="./vendor/jiangshan/js/china_geo_data.js"></script>
-  <script src="./vendor/jiangshan/js/atlas_boot.js"></script>
-  <script src="./vendor/jiangshan/js/map_data.js"></script>
-  <script src="./vendor/jiangshan/js/lore_data.js"></script>
-  <script src="./vendor/jiangshan/js/zh_hant.js"></script>
-  <script id="atlas-app-script" src="./vendor/jiangshan/js/app.js" data-v-snapshots="20261242" data-v-i18n="20261242"></script>
-  <script src="./vendor/jiangshan/js/atlas_quiz.js"></script>
-  <script type="module" src="./js/app-shell.mjs?v=20261242"></script>
+  <script src="./vendor/jiangshan/js/china_geo_data.js?v=20261243"></script>
+  <script src="./vendor/jiangshan/js/atlas_boot.js?v=20261243"></script>
+  <script src="./vendor/jiangshan/js/map_data.js?v=20261243"></script>
+  <script src="./vendor/jiangshan/js/lore_data.js?v=20261243"></script>
+  <script src="./vendor/jiangshan/js/zh_hant.js?v=20261243"></script>
+  <script id="atlas-app-script" src="./vendor/jiangshan/js/app.js?v=20261243" data-v-snapshots="20261243" data-v-i18n="20261243"></script>
+  <script src="./vendor/jiangshan/js/atlas_quiz.js?v=20261243"></script>
+  <script type="module" src="./js/app-shell.mjs?v=20261243"></script>
 </body>
 </html>

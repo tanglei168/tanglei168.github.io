@@ -1,7 +1,7 @@
 // 15 Unified Academic World Eras (-250,000,000 to 2026 CE) with 4-Question Guide,
 // plus runtime accessors for world-lore.json (61 snapshotNotes, 90 polityProfiles, 275+ landmarkEvents).
 
-import { WORLD_ERAS_EARLY } from './world-eras-prehistory.mjs?v=20261242';
+import { WORLD_ERAS_EARLY } from './world-eras-prehistory.mjs?v=20261243';
 
 export const WORLD_ERAS_CLASSICAL_MODERN = Object.freeze([
   {
@@ -11,7 +11,7 @@ export const WORLD_ERAS_CLASSICAL_MODERN = Object.freeze([
     fromYear: -500,
     toYear: 199,
     focusYear: -100,
-    tint: '#a65d3f',
+    tint: '#b5452f',
     seat: '长安/洛阳 · 罗马 · 波斯波利斯 · 亚历山大港 · 华氏城',
     summary:
       '老子孔子与诸子百家、释迦牟尼、苏格拉底至亚里士多德同时点亮人类精神轴心；随后秦汉大一统郡县帝国、罗马帝国、安息与贵霜将旧大陆连成横跨万里的陆海丝绸之路古典世界体系。',
@@ -35,7 +35,7 @@ export const WORLD_ERAS_CLASSICAL_MODERN = Object.freeze([
     fromYear: 200,
     toYear: 599,
     focusYear: 400,
-    tint: '#7c5d8a',
+    tint: '#6b5b95',
     seat: '建康/洛阳 · 君士坦丁堡 · 泰西封 · 华氏城 · 特奥蒂瓦坎',
     summary:
       '古典帝国边疆同时经历草原游牧浪潮与内部重组：中国历经三国两晋南北朝民族大交融与江南大开发并由隋重归统一；西罗马于476年终结而东罗马拜占庭与萨珊波斯并立；印度笈多王朝创立十进位零号数学，美洲特奥蒂瓦坎与古典玛雅繁荣。',
@@ -59,7 +59,7 @@ export const WORLD_ERAS_CLASSICAL_MODERN = Object.freeze([
     fromYear: 600,
     toYear: 999,
     focusYear: 800,
-    tint: '#c8822b',
+    tint: '#c6952b',
     seat: '长安 · 巴格达 · 君士坦丁堡 · 拉萨 · 京都 · 蒂卡尔',
     summary:
       '盛唐长安与阿拔斯王朝巴格达并立为旧大陆东西双子星座：唐设安西、北庭都护府护佑丝路，玄奘西行、鉴真东渡，雕版印刷与造纸术西传催生巴格达智慧宫百年翻译运动；吐蕃、东南亚室利佛逝与吴哥、欧洲加洛林帝国各放异彩。',
@@ -83,7 +83,7 @@ export const WORLD_ERAS_CLASSICAL_MODERN = Object.freeze([
     fromYear: 1000,
     toYear: 1452,
     focusYear: 1279,
-    tint: '#36688d',
+    tint: '#3f788c',
     seat: '开封/临安/大都 · 泉州 · 撒马尔罕 · 开罗 · 威尼斯 · 廷巴克图',
     summary:
       '两宋指南针远洋海船与交子纸币开创东亚海洋商业革命，元朝首次将西藏正式纳入中央宣政院直辖并贯通横跨欧亚的驿站商网，马可·波罗与伊本·白图泰纵横旧大陆；明初郑和七下西洋创木帆船时代人类航海最高峰。',
@@ -107,7 +107,7 @@ export const WORLD_ERAS_CLASSICAL_MODERN = Object.freeze([
     fromYear: 1453,
     toYear: 1749,
     focusYear: 1650,
-    tint: '#2d6b52',
+    tint: '#3f8f6a',
     seat: '北京 · 伊斯坦布尔 · 里斯本/塞维利亚 · 阿姆斯特丹 · 伦敦',
     summary:
       '1453年奥斯曼攻克君士坦丁堡后，伊比利亚船队开辟绕好望角与横渡大西洋、太平洋航线，哥伦布大交换将玉米番薯马铃薯引入旧大陆，美洲与日本白银海量汇入明清中国；欧洲经历文艺复兴与牛顿科学革命，郑成功驱逐荷殖收复台湾，康雍乾奠定清代多民族大一统版图。',
@@ -131,7 +131,7 @@ export const WORLD_ERAS_CLASSICAL_MODERN = Object.freeze([
     fromYear: 1750,
     toYear: 1913,
     focusYear: 1880,
-    tint: '#4a5a70',
+    tint: '#4f6582',
     seat: '伦敦 · 巴黎 · 柏林 · 纽约 · 北京 · 东京',
     summary:
       '瓦特蒸汽机、铁路、电报与第二次电气化工革命造成东西方生产力“大分流”；美法革命与拉美独立重塑政治版图，苏伊士运河贯通欧亚航线；面对列强殖民瓜分狂潮，左宗棠与曾纪泽收复新疆与伊犁、台湾新疆建省，辛亥革命终结中国两千余年帝制。',
@@ -155,7 +155,7 @@ export const WORLD_ERAS_CLASSICAL_MODERN = Object.freeze([
     fromYear: 1914,
     toYear: 1945,
     focusYear: 1938,
-    tint: '#7f3b2e',
+    tint: '#9e3b33',
     seat: '延安/重庆/南京 · 莫斯科 · 伦敦 · 华盛顿 · 巴黎 · 柏林',
     summary:
       '一战击碎欧洲四大传统帝国并催生俄国十月革命与中国五四新文化觉醒；1931年九一八事变起中国人民率先打响世界反法西斯战争第一枪，十四年浴血奋战支撑东方主战场，1945年赢得抗战伟大胜利、台湾及澎湖列岛澎湃光复，中国成为联合国创始常任理事国。',
@@ -179,7 +179,7 @@ export const WORLD_ERAS_CLASSICAL_MODERN = Object.freeze([
     fromYear: 1946,
     toYear: 2026,
     focusYear: 2026,
-    tint: '#23577a',
+    tint: '#2d648a',
     seat: '北京 · 纽约 · 万隆 · 布鲁塞尔 · 莫斯科 · 新加坡',
     summary:
       '1949年中华人民共和国成立开启民族复兴新纪元；万隆会议与亚非拉非殖民化浪潮催生百余个新兴主权国家；电子计算机、航天探月、互联网与人工智能重塑人类文明形态，中国改革开放、港澳回归与共建“一带一路”推动21世纪世界走向和平发展合作的多极新格局。',

@@ -2,8 +2,8 @@
 // Eliminates discrete-snapshot step lag across regime transitions (especially the strict K12 redline:
 // targetYear >= 1949 MUST ALWAYS render statutory People's Republic of China and NEVER Republic of China).
 
-import { POLITY_CONTINENT_OVERRIDES, POLITY_LABEL_ANCHORS } from './world-polity-names.mjs?v=20261242';
-import { continentForFeature, polityTint, regionForCoord } from './world-geo-utils.mjs?v=20261242';
+import { POLITY_CONTINENT_OVERRIDES, POLITY_LABEL_ANCHORS } from './world-polity-names.mjs?v=20261243';
+import { continentForFeature, polityTint, regionForCoord } from './world-geo-utils.mjs?v=20261243';
 
 const CHINA_LEGACY_RAW_RE =
   /^(?:Republic of China|People's Republic of China|China|Qing Empire|Taiwan \(Japanese-occupied.*\))$/i;
