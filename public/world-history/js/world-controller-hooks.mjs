@@ -1,10 +1,10 @@
 // Stage, Panels, Gameplay callback factories and UI/Keyboard/Autoplay helpers for WorldAtlasController.
 
-import { WORLD_ERAS } from './world-eras-data.mjs?v=20261239';
-import { findJourneyByKey } from './world-journeys-data.mjs?v=20261239';
-import { formatWorldYear } from './world-data-service.mjs?v=20261239';
-import { getActiveMacroRange, getWorldPlayStepMs } from './world-scrubber.mjs?v=20261239';
-import { adjacentWorldMilestone, shiftStepWorldYear } from './world-timeline-zoom.mjs?v=20261239';
+import { WORLD_ERAS } from './world-eras-data.mjs?v=20261240';
+import { findJourneyByKey } from './world-journeys-data.mjs?v=20261240';
+import { formatWorldYear } from './world-data-service.mjs?v=20261240';
+import { getActiveMacroRange, getWorldPlayStepMs } from './world-scrubber.mjs?v=20261240';
+import { adjacentWorldMilestone, shiftStepWorldYear } from './world-timeline-zoom.mjs?v=20261240';
 
 let gestureDismissTimer = null;
 let gestureDismissed = false;
@@ -289,10 +289,12 @@ export function hideWorldTooltip() {
 
 export function syncWorldUrlState(ctrl) {
   if (window.__WORLD_CULTURE_SCOPE !== 'world') return;
+  const curLang = new URLSearchParams(location.search).get('lang');
   const p = new URLSearchParams();
   p.set('scope', 'world');
   p.set('dim', ctrl.dimension);
   p.set('year', String(ctrl.year));
+  if (curLang && curLang !== 'zh') p.set('lang', curLang);
   if (ctrl.gameplay.journey && ctrl.gameplay.journey.kind === 'person') {
     p.set('person', ctrl.gameplay.journey.key);
     p.set('stop', String(ctrl.gameplay.journey.activeIdx));

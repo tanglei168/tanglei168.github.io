@@ -32,13 +32,13 @@
   --calligraphy-stack: var(--kai);
 }
 
-#china-workspace #atlas-shell { height: 100%; }
+#china-workspace #atlas-shell {
+  height: 100%;
+  grid-template-rows: minmax(0, 1fr) auto !important;
+}
 
 #china-workspace #nav-bar {
-  background: rgba(246, 243, 235, 0.94);
-  backdrop-filter: blur(8px);
-  border-bottom: 1px solid var(--line);
-  padding: 8px 20px;
+  display: none !important;
 }
 
 #china-workspace .home-link,
@@ -92,7 +92,9 @@
   gap: 14px;
 }
 
-#china-workspace .dynasty-title-row { border-bottom: 1px solid var(--line); padding-bottom: 10px; }
+#china-workspace .dynasty-title-row { border-bottom: 1px solid var(--line); padding-bottom: 10px; align-items: center; }
+#china-workspace .dynasty-title-meta { display: inline-flex; align-items: center; gap: 8px; }
+#china-workspace .dynasty-title-meta .w-inline-china-btn { margin-left: 0; }
 #china-workspace #dynasty-title { font-family: var(--serif); font-size: 28px; font-weight: 700; color: var(--brand); }
 #china-workspace .span-label,
 #china-workspace #dynasty-span { font-family: var(--mono); font-size: 13px; color: var(--ink-3); }

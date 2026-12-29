@@ -7,33 +7,6 @@
   max-height: 100% !important;
 }
 
-#china-workspace #nav-bar {
-  background: rgba(255, 255, 255, 0.92);
-  border-bottom: 1px solid var(--line);
-  padding: 6px 14px;
-}
-
-.cn-back-world-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  height: 30px;
-  padding: 0 11px;
-  margin-right: 8px;
-  border-radius: 999px;
-  border: 1px solid var(--brand);
-  background: var(--brand-tint);
-  color: var(--brand-deep);
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.cn-back-world-btn:hover {
-  background: var(--brand-deep);
-  color: #ffffff;
-}
-
 #svg-stage-wrap.is-3d-hidden,
 #world-svg.is-3d-hidden {
   visibility: hidden;

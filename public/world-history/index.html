@@ -7,23 +7,23 @@
   <title>山海时序 · 世界深时与五千年人文及中国历代 2D/3D 历史舆图</title>
   <meta name="description" content="融合2.3亿年前恐龙古大陆3D检视台、7万年智人迁徙、五千年全球文明60期学术快照与中国战国至今十八朝3D山河沙盘，严格遵循中国法定版图规范。" />
   <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
-  <link rel="stylesheet" href="./vendor/jiangshan/css/style.css?v=20261239" />
-  <link rel="stylesheet" href="./css/tokens-shell.css?v=20261239" />
-  <link rel="stylesheet" href="./css/shell-overlays.css?v=20261239" />
-  <link rel="stylesheet" href="./css/china-3d.css?v=20261239" />
-  <link rel="stylesheet" href="./css/world-toolbar.css?v=20261239" />
-  <link rel="stylesheet" href="./css/world-svg.css?v=20261239" />
-  <link rel="stylesheet" href="./css/world-cards.css?v=20261239" />
-  <link rel="stylesheet" href="./css/world-chronicle.css?v=20261239" />
-  <link rel="stylesheet" href="./css/china-skin.css?v=20261239" />
+  <link rel="stylesheet" href="./vendor/jiangshan/css/style.css?v=20261240" />
+  <link rel="stylesheet" href="./css/tokens-shell.css?v=20261240" />
+  <link rel="stylesheet" href="./css/shell-overlays.css?v=20261240" />
+  <link rel="stylesheet" href="./css/china-3d.css?v=20261240" />
+  <link rel="stylesheet" href="./css/world-toolbar.css?v=20261240" />
+  <link rel="stylesheet" href="./css/world-svg.css?v=20261240" />
+  <link rel="stylesheet" href="./css/world-cards.css?v=20261240" />
+  <link rel="stylesheet" href="./css/world-chronicle.css?v=20261240" />
+  <link rel="stylesheet" href="./css/china-skin.css?v=20261240" />
 </head>
 <body>
   <header id="uc-topbar">
     <div class="uc-brand">
       <span class="uc-seal">山海时序</span>
       <div class="uc-brand-text">
-        <h1>世界人文探索 · 万国与江山时序</h1>
-        <small>2.3亿年恐龙3D · 7万年迁徙 · 5000年文明 × 中国十八朝3D沙盘</small>
+        <h1 id="uc-brand-h1">世界人文探索 · 万国与江山时序</h1>
+        <small id="uc-brand-sub">2.3亿年恐龙3D · 7万年迁徙 · 5000年文明 × 中国十八朝3D沙盘</small>
       </div>
     </div>
 
@@ -31,11 +31,11 @@
       <div class="uc-seg-group" role="group" aria-label="时空尺度">
         <button id="uc-scope-world" class="uc-seg-btn is-active" type="button">
           <svg class="uc-svg" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.4"/><ellipse cx="8" cy="8" rx="2.8" ry="6.2" fill="none" stroke="currentColor" stroke-width="1.2"/><line x1="2" y1="8" x2="14" y2="8" stroke="currentColor" stroke-width="1.2"/></svg>
-          <span>世界全局</span>
+          <span id="uc-scope-world-lbl">世界全局</span>
         </button>
         <button id="uc-scope-china" class="uc-seg-btn" type="button">
           <svg class="uc-svg" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 12.5l3.5-5.5 3 3.2 2.5-4.2 3 6.5H2z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
-          <span>中国详图</span>
+          <span id="uc-scope-china-lbl">中国详图</span>
         </button>
       </div>
     </div>
@@ -44,9 +44,9 @@
       <button id="uc-featured-btn" class="uc-btn is-primary" type="button">精选漫游 ▾</button>
       <button id="uc-bookmark-btn" class="uc-btn" type="button">时空书签</button>
       <button id="uc-tools-btn" class="uc-btn" type="button" aria-expanded="false" aria-controls="uc-tools-popover">工具 ▾</button>
-      <button id="w-act-layers" class="uc-btn" type="button" aria-expanded="false" aria-controls="w-layers-popover" title="视图模式（2D/3D）与地图图层设置">
+      <button id="w-act-layers" class="uc-btn" type="button" aria-expanded="false" aria-controls="w-layers-popover" title="视图模式（2D/3D）、语言与地图图层设置">
         <svg class="uc-svg" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.3" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 1.6v1.7M8 12.7v1.7M1.6 8h1.7M12.7 8h1.7M3.5 3.5l1.2 1.2M11.3 11.3l1.2 1.2M12.5 3.5l-1.2 1.2M4.7 11.3l-1.2 1.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
-        <span>设置</span>
+        <span id="uc-settings-btn-lbl">设置</span>
       </button>
     </div>
   </header>
@@ -80,13 +80,13 @@
     </div>
   </div>
 
-  <div id="w-layers-popover" class="uc-popover w-layers-popover is-hidden" role="dialog" aria-label="视图模式与图层设置">
+  <div id="w-layers-popover" class="uc-popover w-layers-popover is-hidden" role="dialog" aria-label="视图、语言与图层设置">
     <div class="uc-pop-head">
-      <strong>视图模式与图层设置</strong>
+      <strong id="uc-settings-title">视图、语言与图层设置</strong>
       <button id="w-layers-close" class="wj-close" type="button" aria-label="关闭">×</button>
     </div>
     <div class="uc-settings-sec">
-      <div class="uc-tool-group-label">视图维度模式</div>
+      <div id="uc-lbl-dim-group" class="uc-tool-group-label">视图维度模式</div>
       <div class="uc-dim-switch-row" role="group" aria-label="二维与三维模式">
         <button id="uc-dim-2d" class="uc-dim-opt" type="button">2D 平面舆图</button>
         <button id="uc-dim-3d" class="uc-dim-opt is-active" type="button">
@@ -95,22 +95,42 @@
         </button>
       </div>
     </div>
+    <div id="uc-lang-sec" class="uc-settings-sec">
+      <div id="uc-lbl-lang-group" class="uc-tool-group-label">界面语言</div>
+      <div class="uc-lang-switch-row" role="group" aria-label="界面语言切换">
+        <button id="uc-lang-zh" class="uc-dim-opt is-active" type="button" aria-pressed="true">简体</button>
+        <button id="uc-lang-hant" class="uc-dim-opt" type="button" aria-pressed="false">繁體</button>
+        <button id="uc-lang-en" class="uc-dim-opt" type="button" aria-pressed="false">English</button>
+      </div>
+    </div>
     <div id="uc-world-layers-sec" class="uc-settings-sec">
-      <div class="uc-tool-group-label">世界历史与现代参照图层</div>
+      <div id="uc-lbl-world-layers" class="uc-tool-group-label">世界历史与现代参照图层</div>
       <div class="w-layer-grid">
-        <label class="w-layer-chip"><input type="checkbox" id="w-chk-polities" checked /><span>历史/古陆疆域</span></label>
-        <label class="w-layer-chip"><input type="checkbox" id="w-chk-labels" checked /><span>汉译政权标签</span></label>
-        <label class="w-layer-chip"><input type="checkbox" id="w-chk-cities" checked /><span>古都与遗址</span></label>
-        <label class="w-layer-chip"><input type="checkbox" id="w-chk-corridors" checked /><span>海峡与丝路</span></label>
-        <label class="w-layer-chip"><input type="checkbox" id="w-chk-milestones" checked /><span>重大转折事件</span></label>
-        <label class="w-layer-chip"><input type="checkbox" id="w-chk-terrain" checked /><span>山川地形底图</span></label>
-        <label class="w-layer-chip"><input type="checkbox" id="w-chk-modern" /><span>现代法定国界</span></label>
-        <label class="w-layer-chip"><input type="checkbox" id="w-chk-modern-names" /><span>现代国名参照</span></label>
+        <label class="w-layer-chip"><input type="checkbox" id="w-chk-polities" checked /><span id="w-lbl-polities">历史/古陆疆域</span></label>
+        <label class="w-layer-chip"><input type="checkbox" id="w-chk-labels" checked /><span id="w-lbl-labels">汉译政权标签</span></label>
+        <label class="w-layer-chip"><input type="checkbox" id="w-chk-cities" checked /><span id="w-lbl-cities">古都与遗址</span></label>
+        <label class="w-layer-chip"><input type="checkbox" id="w-chk-corridors" checked /><span id="w-lbl-corridors">海峡与丝路</span></label>
+        <label class="w-layer-chip"><input type="checkbox" id="w-chk-milestones" checked /><span id="w-lbl-milestones">重大转折事件</span></label>
+        <label class="w-layer-chip"><input type="checkbox" id="w-chk-terrain" checked /><span id="w-lbl-terrain">山川地形底图</span></label>
+        <label class="w-layer-chip"><input type="checkbox" id="w-chk-modern" /><span id="w-lbl-modern">现代法定国界</span></label>
+        <label class="w-layer-chip"><input type="checkbox" id="w-chk-modern-names" /><span id="w-lbl-modern-names">现代国名参照</span></label>
       </div>
     </div>
     <div id="uc-china-layers-sec" class="uc-settings-sec is-hidden">
-      <div class="uc-tool-group-label">中国历史舆图图层（也可在下方工具条精细调节）</div>
-      <p class="uc-settings-hint">已联动中国十八朝舆图：切换上方 2D / 3D 山河沙盘即可即时预览地形高程与历代州郡疆域。</p>
+      <div id="txt-layer-grp-hist" class="uc-tool-group-label">历史舆图要素</div>
+      <div class="w-layer-grid">
+        <label class="w-layer-chip"><input type="checkbox" id="chk-polities" checked /><span id="lbl-polities">历史疆域</span></label>
+        <label class="w-layer-chip"><input type="checkbox" id="chk-prefectures" checked /><span id="lbl-prefectures">州道政区</span></label>
+        <label class="w-layer-chip"><input type="checkbox" id="chk-settlements" checked /><span id="lbl-settlements">古地名</span></label>
+        <label class="w-layer-chip"><input type="checkbox" id="chk-corridors" checked /><span id="lbl-corridors">关河丝路</span></label>
+        <label class="w-layer-chip"><input type="checkbox" id="chk-milestones" checked /><span id="lbl-milestones">重大事件</span></label>
+      </div>
+      <div id="txt-layer-grp-mod" class="uc-tool-group-label">山川与现代参照</div>
+      <div class="w-layer-grid">
+        <label class="w-layer-chip"><input type="checkbox" id="chk-terrain" checked /><span id="lbl-terrain-chk">山川水系</span></label>
+        <label class="w-layer-chip"><input type="checkbox" id="chk-provinces" checked /><span id="lbl-provinces">现代省界</span></label>
+        <label class="w-layer-chip"><input type="checkbox" id="chk-prov-names" /><span id="lbl-prov-names">现代省名</span></label>
+      </div>
     </div>
   </div>
 
@@ -280,66 +300,11 @@
     <!-- ==================== WORKSPACE 2: CHINA DETAIL ATLAS (2D + 3D RELIEF SANDBOX) ==================== -->
     <section id="china-workspace" class="uc-workspace" aria-label="中国详图与 3D 山河沙盘">
       <div id="atlas-shell">
-        <header id="nav-bar">
-          <div class="brand-group">
-            <div id="site-heading">
-              <a class="home-link" id="act-home" href="./" title="复位中国详图视角"><span class="seal-mark" id="txt-seal">江山时序</span></a>
-              <span class="subtitle-mark" id="txt-subtitle">中国历史详图 · 战国 → 今（支持 2D 舆图与 3D 山河沙盘）</span>
-            </div>
-          </div>
-          <div class="control-strip" role="toolbar" aria-label="中国地图图层与交互模式">
-            <button id="act-layers-menu" class="action-btn subtle layers-trigger-btn" type="button" aria-expanded="false" aria-controls="layers-popover" title="展开或收起地图图层设置">
-              <svg class="btn-svg" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M8 1.8L1.5 5.2 8 8.6l6.5-3.4L8 1.8zM1.5 8.2L8 11.6l6.5-3.4M1.5 11.2L8 14.6l6.5-3.4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              <span id="lbl-layers-btn">设置</span>
-              <span class="caret-mark" aria-hidden="true">▾</span>
-            </button>
-            <span class="toolbar-divider" aria-hidden="true"></span>
-            <div class="music-pill-group" role="group" aria-label="古琴雅乐">
-              <button id="act-music" class="action-btn subtle music-btn" type="button" title="播放 / 暂停古琴雅乐">
-                <svg class="btn-svg music-svg" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">
-                  <path d="M6 12.2V3.5l7-1.5v8.7" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
-                  <circle cx="4.3" cy="12.2" r="1.8" fill="none" stroke="currentColor" stroke-width="1.4"/>
-                  <circle cx="11.3" cy="10.7" r="1.8" fill="none" stroke="currentColor" stroke-width="1.4"/>
-                </svg>
-                <span id="lbl-music">雅乐</span>
-              </button>
-              <button id="act-music-next" class="action-btn subtle music-next-btn is-hidden" type="button" title="切换下一首古琴曲" aria-label="切换下一首古琴曲">
-                <svg class="btn-svg" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
-                  <polygon points="3.5,3.2 10.2,8 3.5,12.8" fill="currentColor"/>
-                  <line x1="12.2" y1="3.2" x2="12.2" y2="12.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
-                </svg>
-              </button>
-            </div>
-            <div class="locale-pill-group" role="group" aria-label="切换语言">
-              <button id="act-locale-hant" class="action-btn subtle locale-switch locale-pill-left" type="button" title="切換繁體中文 / 切换简体中文">
-                <span id="lbl-locale-hant">繁</span>
-              </button>
-              <button id="act-locale" class="action-btn subtle locale-switch locale-pill-right" type="button" title="Switch language / 切换语言">
-                <span id="lbl-locale">EN</span>
-              </button>
-            </div>
-          </div>
-
-          <div id="layers-popover" class="layers-popover is-hidden" role="dialog" aria-label="地图图层开关">
-            <div class="layers-pop-section">
-              <div class="layers-pop-heading" id="txt-layer-grp-hist">历史舆图要素</div>
-              <div class="layers-pop-grid">
-                <label class="layer-chip"><input type="checkbox" id="chk-polities" checked /><span id="lbl-polities">历史疆域</span></label>
-                <label class="layer-chip"><input type="checkbox" id="chk-prefectures" checked /><span id="lbl-prefectures">州道政区</span></label>
-                <label class="layer-chip"><input type="checkbox" id="chk-settlements" checked /><span id="lbl-settlements">古地名</span></label>
-                <label class="layer-chip"><input type="checkbox" id="chk-corridors" checked /><span id="lbl-corridors">关河丝路</span></label>
-                <label class="layer-chip"><input type="checkbox" id="chk-milestones" checked /><span id="lbl-milestones">重大事件</span></label>
-              </div>
-            </div>
-            <div class="layers-pop-section">
-              <div class="layers-pop-heading" id="txt-layer-grp-mod">山川与现代参照</div>
-              <div class="layers-pop-grid">
-                <label class="layer-chip"><input type="checkbox" id="chk-terrain" checked /><span id="lbl-terrain-chk">山川水系</span></label>
-                <label class="layer-chip"><input type="checkbox" id="chk-provinces" checked /><span id="lbl-provinces">现代省界</span></label>
-                <label class="layer-chip"><input type="checkbox" id="chk-prov-names" /><span id="lbl-prov-names">现代省名</span></label>
-              </div>
-            </div>
-          </div>
+        <header id="nav-bar" class="is-hidden" aria-hidden="true">
+          <a class="home-link" id="act-home" href="./" tabindex="-1"><span id="txt-seal">江山时序</span></a>
+          <span id="txt-subtitle">中国历史地图 · 战国 → 今</span>
+          <button id="act-locale-hant" type="button" tabindex="-1"><span id="lbl-locale-hant">繁</span></button>
+          <button id="act-locale" type="button" tabindex="-1"><span id="lbl-locale">EN</span></button>
         </header>
 
         <main id="workspace-body">
@@ -468,7 +433,10 @@
             <div class="dynasty-banner" id="dynasty-banner-bar">
               <div class="dynasty-title-row">
                 <h2 id="dynasty-title">战国</h2>
-                <span id="dynasty-span" class="span-label">前403 — 前221</span>
+                <div class="dynasty-title-meta">
+                  <span id="dynasty-span" class="span-label">前403 — 前221</span>
+                  <button id="cn-inline-world-btn" class="w-inline-china-btn" type="button" title="带着当前年份切换到世界全局历史地图">同年世界 ↗</button>
+                </div>
               </div>
               <div class="seat-row">
                 <span class="seat-tag" id="txt-seat-label">都城</span>
@@ -531,8 +499,8 @@
   <script src="./vendor/jiangshan/js/map_data.js"></script>
   <script src="./vendor/jiangshan/js/lore_data.js"></script>
   <script src="./vendor/jiangshan/js/zh_hant.js"></script>
-  <script id="atlas-app-script" src="./vendor/jiangshan/js/app.js" data-v-snapshots="20261238" data-v-i18n="20261238"></script>
+  <script id="atlas-app-script" src="./vendor/jiangshan/js/app.js" data-v-snapshots="20261240" data-v-i18n="20261240"></script>
   <script src="./vendor/jiangshan/js/atlas_quiz.js"></script>
-  <script type="module" src="./js/app-shell.mjs?v=20261239"></script>
+  <script type="module" src="./js/app-shell.mjs?v=20261240"></script>
 </body>
 </html>

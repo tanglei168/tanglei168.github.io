@@ -94,6 +94,16 @@
   border: 1px solid var(--line);
 }
 
+.uc-lang-switch-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  padding: 4px;
+  border-radius: 10px;
+  background: var(--bg-sunk);
+  border: 1px solid var(--line);
+}
+
 .uc-dim-opt {
   display: inline-flex;
   align-items: center;

@@ -1,11 +1,12 @@
 // Unified YaYa-forest Shell orchestrating World Global (2D + 3D Globe) & China Detail (2D + 3D Topographic Sandbox).
 
-import { installChinaBridge } from './china-bridge.mjs?v=20261239';
-import { WorldAtlasController } from './world-controller.mjs?v=20261239';
-import { formatWorldYear } from './world-data-service.mjs?v=20261239';
-import { mountBookmarksPopover, mountFeaturedToursPopover } from './featured-tours.mjs?v=20261239';
-import { mountChinaSearchDock, resolveInitialDimension } from './shell-layout.mjs?v=20261239';
-import { bindCrossScopeOmniSearch } from './shell-omni-search.mjs?v=20261239';
+import { installChinaBridge } from './china-bridge.mjs?v=20261240';
+import { WorldAtlasController } from './world-controller.mjs?v=20261240';
+import { formatWorldYear } from './world-data-service.mjs?v=20261240';
+import { mountBookmarksPopover, mountFeaturedToursPopover } from './featured-tours.mjs?v=20261240';
+import { mountChinaSearchDock, resolveInitialDimension } from './shell-layout.mjs?v=20261240';
+import { createShellLocaleController } from './shell-locale.mjs?v=20261240';
+import { bindCrossScopeOmniSearch } from './shell-omni-search.mjs?v=20261240';
 
 const POPOVER_IDS = ['uc-featured-popover', 'uc-bookmark-popover', 'uc-tools-popover', 'w-layers-popover'];
 
@@ -22,6 +23,10 @@ let activeDim = resolveInitialDimension(bootParams);
 window.__WORLD_CULTURE_SCOPE = activeScope;
 
 const chinaBridge = installChinaBridge();
+const localeCtrl = createShellLocaleController({
+  getScope: () => activeScope,
+  onAfterApply: () => chinaBridge.refresh(),
+});
 let worldCtrl = null;
 let toastTimer = null;
 
@@ -57,8 +62,7 @@ function syncShellButtons() {
   document.getElementById('svg-stage-wrap')?.classList.toggle('is-3d-hidden', activeDim === '3d');
   document.getElementById('uc-world-layers-sec')?.classList.toggle('is-hidden', activeScope !== 'world');
   document.getElementById('uc-china-layers-sec')?.classList.toggle('is-hidden', activeScope !== 'china');
-  const lbl3d = document.getElementById('uc-dim-3d-label');
-  if (lbl3d) lbl3d.textContent = activeScope === 'china' ? '3D 山河沙盘' : '3D 地球';
+  localeCtrl.refreshScopeLabels();
 }
 
 async function applyChinaOptions(opts = {}) {
@@ -144,16 +148,13 @@ async function switchDimension(nextDim) {
   }
 }
 
-function injectChinaBackToWorldButton() {
-  const brandGroup = document.querySelector('#china-workspace #nav-bar .brand-group');
-  if (brandGroup && !brandGroup.querySelector('.cn-back-world-btn')) {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'cn-back-world-btn';
-    btn.textContent = '← 同年世界全局';
-    btn.title = '带着当前年份与 2D/3D 模式切换到世界全局历史地图';
-    btn.onclick = () => switchScope('world', { year: window.atlasApp ? window.atlasApp.year : 1500 });
-    brandGroup.prepend(btn);
+function bindChinaInlineWorldButton() {
+  const inlineBtn = document.getElementById('cn-inline-world-btn');
+  if (inlineBtn) {
+    inlineBtn.onclick = (e) => {
+      e.stopPropagation();
+      switchScope('world', { year: window.atlasApp ? window.atlasApp.year : 1500 });
+    };
   }
   const homeLink = document.getElementById('act-home');
   if (homeLink) {
@@ -201,8 +202,10 @@ function installPublicApis(shellApi) {
     ...prevApi,
     getScope: () => activeScope,
     getDimension: () => activeDim,
+    getLocale: () => localeCtrl.getLocale(),
     setScope: (scope, opts = {}) => switchScope(scope, opts),
     setDimension: (dim) => switchDimension(dim),
+    setLocale: (loc) => localeCtrl.setLocale(loc),
     runTour: (tour) => shellApi.runTour(tour),
     applyChinaPreset: async (presetId) => {
       await switchScope('china', { dim: '3d', preset: presetId });
@@ -324,7 +327,7 @@ function bindShellControls(bmCtrl) {
 
 async function bootUnifiedShell() {
   syncShellButtons();
-  injectChinaBackToWorldButton();
+  bindChinaInlineWorldButton();
   worldCtrl = new WorldAtlasController({
     switchScope: (sc, opts) => switchScope(sc, opts),
   });
@@ -357,6 +360,7 @@ async function bootUnifiedShell() {
     if (activeDim === '3d') await chinaBridge.setDimension('3d');
     if (bootParams.get('preset')) chinaBridge.getEngine()?.applyPreset(bootParams.get('preset'));
   }
+  localeCtrl.mount();
   installPublicApis(shellApi);
 }
 

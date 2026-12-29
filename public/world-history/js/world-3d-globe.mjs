@@ -11,7 +11,7 @@ import {
   paintWorldGlobeTexture,
   rebuildWorldGlobeOverlays,
   vec3ToLngLat,
-} from './world-3d-painter.mjs?v=20261239';
+} from './world-3d-painter.mjs?v=20261240';
 
 export class World3DGlobe {
   constructor(d3, hostEl, callbacks) {

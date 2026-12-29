@@ -5,9 +5,9 @@ import { OrbitControls } from '../vendor/three/orbit-controls.js';
 import {
   CHINA_3D_PRESETS, STAGE_RECT, WORLD_SCALE, applyChinaTerrainExaggeration,
   buildChinaTerrainGeometry, computeChina3DRouteView, geoToWorld3D, loadChinaDem, world3DToGeo, world3DToStage,
-} from './china-3d-dem.mjs?v=20261239';
-import { China3DTextureCompositor } from './china-3d-texture.mjs?v=20261239';
-import { China3DOverlayManager } from './china-3d-overlays.mjs?v=20261239';
+} from './china-3d-dem.mjs?v=20261240';
+import { China3DTextureCompositor } from './china-3d-texture.mjs?v=20261240';
+import { China3DOverlayManager } from './china-3d-overlays.mjs?v=20261240';
 
 export class China3DSandboxEngine {
   constructor(hostEl, atlasApp) {

@@ -2,7 +2,7 @@
 // Supports smooth [1x..12x] mouse-wheel zoom anchored at cursor, chronological <- / -> milestone
 // stepping, and epoch-aware Shift + <- / -> year stepping across 250Ma deep time to 2026 CE.
 
-import { formatWorldYear, normalizeWorldYear } from './world-geo-utils.mjs?v=20261239';
+import { formatWorldYear, normalizeWorldYear } from './world-geo-utils.mjs?v=20261240';
 
 function clamp(v, lo, hi) {
   return Math.max(lo, Math.min(hi, v));
