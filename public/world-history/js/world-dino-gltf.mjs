@@ -3,12 +3,13 @@
 // and resolved GLTF scenes so prewarmed or revisited specimens instantiate synchronously with zero
 // two-phase placeholder flash, preserving PBR maps, wet-glossy eyes, and matte skin/bone clamping.
 
-import { patchSkinShader, applyAmbientLift } from './world-dino-skin-shader.mjs?v=20261243';
-import { DINO_MODEL_ASSETS } from './world-dino-assets.mjs?v=20261243';
+import { patchSkinShader, applyAmbientLift } from './world-dino-skin-shader.mjs?v=20261244';
+import { DINO_MODEL_ASSETS } from './world-dino-assets.mjs?v=20261244';
 
 export { DINO_MODEL_ASSETS };
 
-const HUMAN_URL = new URL('../assets/dinos/human-170m.glb', import.meta.url).href;
+const GLB_VER = '20261244';
+const HUMAN_URL = new URL(`../assets/dinos/human-170m.glb?v=${GLB_VER}`, import.meta.url).href;
 const cache = new Map();
 const resolvedGltf = new Map();
 let loaderPromise = null;
@@ -22,7 +23,7 @@ function assetFor(dino, fossil) {
 
 function assetUrlFor(dino, fossil) {
   const asset = assetFor(dino, fossil);
-  return asset ? new URL(`../assets/dinos/${asset.file}`, import.meta.url).href : null;
+  return asset ? new URL(`../assets/dinos/${asset.file}?v=${GLB_VER}`, import.meta.url).href : null;
 }
 
 export function hasDinoModel(dino, opts = {}) {
@@ -154,7 +155,7 @@ function prepareTexturedModel(model, fossil) {
   });
 }
 
-function reskinUntexturedSculpt(THREE, model, asset, lengthUnits, lift) {
+function reskinUntexturedSculpt(THREE, model, asset, lengthUnits, bellyMaxY, lift) {
   const cell = lengthUnits / 170;
   const mottle = lengthUnits / 8.5;
   const bellyColor = new THREE.Color(asset.belly ?? 0xd8d0be);
@@ -175,9 +176,10 @@ function reskinUntexturedSculpt(THREE, model, asset, lengthUnits, lift) {
       patchSkinShader(THREE, mat, {
         cell,
         mottle,
-        bump: 0.36,
-        belly: 0.78,
+        bump: 0.22,
+        belly: 0.72,
         bellyColor,
+        bellyMaxY,
         bind: obj.matrixWorld,
         lift,
       });
@@ -230,7 +232,7 @@ function instantiateDinoModel(THREE, gltf, cloneSkinned, dino, asset, fossil, op
 
   const lift = opts.lift ?? { value: 0 };
   if (asset.textured !== false) prepareTexturedModel(model, fossil);
-  else reskinUntexturedSculpt(THREE, model, asset, lengthUnits, lift);
+  else reskinUntexturedSculpt(THREE, model, asset, lengthUnits, box.min.y + heightUnits * 0.48, lift);
 
   const root = new THREE.Group();
   root.name = `dino-model-${dino.id}${fossil ? '-fossil' : ''}`;

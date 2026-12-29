@@ -41,13 +41,14 @@ export const DINO_MODEL_ASSETS = Object.freeze({
     flesh: remodelAsset('yangchuanosaurus.glb', 'PAndras'),
   },
   sinosauropteryx: {
-    flesh: remodelAsset('sinosauropteryx.glb', 'Arion Digital & Tomas Ibar'),
+    flesh: remodelAsset('sinosauropteryx.glb', 'Julian Johnson-Mortimer & Tomas Ibar'),
   },
   psittacosaurus: {
     flesh: eastAsiaAsset('psittacosaurus.glb', 'SCANOLOGY_3D 博物馆激光扫描', {
       textured: false,
       tint: 0x6b533e,
       belly: 0xded1bc,
+      paint: { CaudalBristles: 0x2c2017 },
     }),
   },
   tsintaosaurus: {

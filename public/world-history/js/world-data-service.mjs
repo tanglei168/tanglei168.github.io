@@ -2,15 +2,15 @@
 // synchronous memory cache + Cache Storage persistence + sliding-window & idle background prefetcher,
 // 100% Chinese lexicon & academic lore/persons hydration, spatial genealogy, and China sync.
 
-import { WORLD_CITIES } from './world-cities-data.mjs?v=20261243';
-import { WORLD_DINOSAURS } from './world-dino-catalog.mjs?v=20261243';
+import { WORLD_CITIES } from './world-cities-data.mjs?v=20261244';
+import { WORLD_DINOSAURS } from './world-dino-catalog.mjs?v=20261244';
 import {
   WORLD_ERAS,
   getLandmarkEvents,
   setWorldLoreBundle,
-} from './world-eras-data.mjs?v=20261243';
-import { setWorldPersonsBundle } from './world-journeys-data.mjs?v=20261243';
-import { WORLD_PASSES } from './world-passes-corridors.mjs?v=20261243';
+} from './world-eras-data.mjs?v=20261244';
+import { setWorldPersonsBundle } from './world-journeys-data.mjs?v=20261244';
+import { WORLD_PASSES } from './world-passes-corridors.mjs?v=20261244';
 import {
   POLITY_CONTINENT_OVERRIDES,
   POLITY_LABEL_ANCHORS,
@@ -19,8 +19,8 @@ import {
   setPolityLexicon,
   setPolitySearchIndex,
   translatePolityName,
-} from './world-polity-names.mjs?v=20261243';
-import { CHINA_SOVEREIGN_ISLANDS } from './world-sovereign-islands.mjs?v=20261243';
+} from './world-polity-names.mjs?v=20261244';
+import { CHINA_SOVEREIGN_ISLANDS } from './world-sovereign-islands.mjs?v=20261244';
 import {
   continentForCoord,
   continentForFeature,
@@ -34,8 +34,8 @@ import {
   regionForCoord,
   resolveChinaSyncInfo,
   unifyFeatureContinents,
-} from './world-geo-utils.mjs?v=20261243';
-import { adaptWorldFeaturesForYear } from './world-year-adapter.mjs?v=20261243';
+} from './world-geo-utils.mjs?v=20261244';
+import { adaptWorldFeaturesForYear } from './world-year-adapter.mjs?v=20261244';
 
 export {
   continentForCoord, continentForFeature, evaluateFeatureFocusState, formatWorldYear,
@@ -43,7 +43,7 @@ export {
   regionForCoord, resolveChinaSyncInfo, unifyFeatureContinents,
 };
 
-const SNAP_CACHE_NAME = 'shanhai-world-snapshots-v20261243';
+const SNAP_CACHE_NAME = 'shanhai-world-snapshots-v20261244';
 
 async function fetchSnapshotJson(url) {
   if (typeof window !== 'undefined' && 'caches' in window) {

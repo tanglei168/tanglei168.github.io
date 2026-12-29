@@ -1,6 +1,6 @@
 // Global Mesozoic Dinosaur Icons (7 species across Gondwana & Laurasia, 231 Ma - 66 Ma).
 
-import { withTeaching } from './world-dino-teaching.mjs?v=20261243';
+import { withTeaching } from './world-dino-teaching.mjs?v=20261244';
 
 export const GLOBAL_DINOSAURS = Object.freeze(
   [

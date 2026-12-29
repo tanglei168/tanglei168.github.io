@@ -4,7 +4,7 @@
 
 import * as THREE from '../vendor/three/three.module.min.js';
 import { OrbitControls } from '../vendor/three/orbit-controls.js';
-import { buildDinosaurMesh, buildHumanScaleMesh } from './world-dino-meshes.mjs?v=20261243';
+import { buildDinosaurMesh, buildHumanScaleMesh } from './world-dino-meshes.mjs?v=20261244';
 import {
   applyHumanModelSync,
   buildCachedDinoModelSync,
@@ -15,7 +15,7 @@ import {
   loadDinoModel,
   prewarmDinoAssets,
   swapInHumanScaleModel,
-} from './world-dino-gltf.mjs?v=20261243';
+} from './world-dino-gltf.mjs?v=20261244';
 import {
   gradientTexture,
   blobTexture,
@@ -23,7 +23,7 @@ import {
   rebuildPedestal,
   sampleSpecimenProfile,
   DinoHotspotController,
-} from './world-dino-stage-ui.mjs?v=20261243';
+} from './world-dino-stage-ui.mjs?v=20261244';
 
 function makeChip(label, active, onClick, title = '') {
   const btn = document.createElement('button');

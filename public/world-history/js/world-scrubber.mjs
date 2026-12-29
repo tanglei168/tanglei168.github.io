@@ -1,12 +1,12 @@
 // 15-Era Piecewise Nonlinear Scrubber Dock with Mouse-Wheel Timeline Zoom (1x..12x),
 // Jiangshan 34px Solid Mineral Era Bands, Snapshot Phase Ticks, Event Dots & Floating Caret Bubble.
 
-import { WORLD_ERAS, findWorldEra, getLandmarkEvents } from './world-eras-data.mjs?v=20261243';
+import { WORLD_ERAS, findWorldEra, getLandmarkEvents } from './world-eras-data.mjs?v=20261244';
 import {
   formatWorldYear,
   normalizeWorldYear,
   resolveChinaSyncInfo,
-} from './world-data-service.mjs?v=20261243';
+} from './world-data-service.mjs?v=20261244';
 import {
   computeEraBandDecorations,
   computeFloatingBubbleLayout,
@@ -17,8 +17,8 @@ import {
   panTimelineWindow,
   viewToGlobalFrac,
   zoomTimelineWindow,
-} from './world-timeline-zoom.mjs?v=20261243';
-import { bindWorldStageAndLayerButtons } from './world-stage-controls.mjs?v=20261243';
+} from './world-timeline-zoom.mjs?v=20261244';
+import { bindWorldStageAndLayerButtons } from './world-stage-controls.mjs?v=20261244';
 
 const PLAY_SPEEDS = [1, 2, 0.5, 0.25];
 

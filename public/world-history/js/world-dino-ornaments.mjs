@@ -1,9 +1,9 @@
 // Clade ornaments for the dinosaur sculptures: stegosaur dorsal plates and thagomizer, spinosaur sail,
 // ceratopsian frill and horns, Tsintaosaurus nasal crest and tyrannosauroid nasal ridges.
 
-import { loftGeometry, tubeGeometry, paintGeometry, mergeGeometries, makeMesh } from './world-dino-geo-loft.mjs?v=20261243';
-import { makeKeratinPainter } from './world-dino-skin.mjs?v=20261243';
-import { skullAt } from './world-dino-head.mjs?v=20261243';
+import { loftGeometry, tubeGeometry, paintGeometry, mergeGeometries, makeMesh } from './world-dino-geo-loft.mjs?v=20261244';
+import { makeKeratinPainter } from './world-dino-skin.mjs?v=20261244';
+import { skullAt } from './world-dino-head.mjs?v=20261244';
 
 const UP = { x: 0, y: 1, z: 0 };
 

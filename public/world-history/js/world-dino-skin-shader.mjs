@@ -15,7 +15,7 @@ vSkinNrm = mat3(uSkinBind) * objectNormal;
 
 const SKIN_FRAG_HEAD = `
 uniform vec4 uSkinA;
-uniform vec3 uSkinBelly;
+uniform vec4 uSkinBelly;
 uniform float uDinoLift;
 varying vec3 vSkinPos;
 varying vec3 vSkinNrm;
@@ -73,10 +73,11 @@ float skDome = 1.0 - smoothstep(0.0, 0.62, skC.x);
 float skM = skFbm(skP * uSkinA.y);
 float skM2 = skNoise(skP * uSkinA.y * 6.0);
 float skUp = normalize(vSkinNrm).y;
-vec3 skCol = diffuseColor.rgb * mix(0.72, 1.22, skM) * mix(0.9, 1.07, skM2);
-skCol = mix(skCol, skCol * 0.72, uSkinA.w * smoothstep(0.2, 0.95, skUp));
-skCol = mix(skCol, uSkinBelly * (0.86 + 0.28 * skM), uSkinA.w * 0.85 * (1.0 - smoothstep(-0.7, 0.1, skUp)));
-skCol *= mix(1.0, mix(0.86, 1.02, skEdge) * (0.97 + 0.05 * skDome), skCellFade);
+float skBellyGate = 1.0 - smoothstep(uSkinBelly.w * 0.62, uSkinBelly.w, skP.y);
+vec3 skCol = diffuseColor.rgb * mix(0.76, 1.18, skM) * mix(0.92, 1.06, skM2);
+skCol = mix(skCol, skCol * 0.74, uSkinA.w * smoothstep(0.25, 0.95, skUp));
+skCol = mix(skCol, uSkinBelly.rgb * (0.88 + 0.22 * skM), uSkinA.w * 0.78 * skBellyGate * (1.0 - smoothstep(-0.78, -0.18, skUp)));
+skCol *= mix(1.0, mix(0.88, 1.02, skEdge) * (0.97 + 0.04 * skDome), skCellFade);
 diffuseColor.rgb = skCol;
 float skHeight = (skDome * 0.65 + skEdge * 0.35) * skCellFade;
 `;
@@ -89,15 +90,20 @@ const SKIN_FRAG_BUMP = `
 {
   vec3 skDpx = dFdx(-vViewPosition);
   vec3 skDpy = dFdy(-vViewPosition);
-  float skRatio = length(skDpx) / max(1e-7, length(dFdx(vSkinPos)));
+  float skRatio = length(skDpx) / max(1e-5, length(dFdx(vSkinPos)));
   float skK = skRatio / uSkinA.x * uSkinA.z;
-  float skDhx = dFdx(skHeight) * skK;
-  float skDhy = dFdy(skHeight) * skK;
+  skK = clamp(skK, 0.0, 0.55);
+  float skDhx = clamp(dFdx(skHeight) * skK, -0.32, 0.32);
+  float skDhy = clamp(dFdy(skHeight) * skK, -0.32, 0.32);
   vec3 skR1 = cross(skDpy, normal);
   vec3 skR2 = cross(normal, skDpx);
   float skDet = dot(skDpx, skR1);
-  vec3 skGrad = sign(skDet) * (skDhx * skR1 + skDhy * skR2);
-  normal = normalize(abs(skDet) * normal - skGrad);
+  if (abs(skDet) > 1e-10) {
+    vec3 skPerturb = (sign(skDet) / abs(skDet)) * (skDhx * skR1 + skDhy * skR2) * length(skDpx);
+    float skPLen = length(skPerturb);
+    if (skPLen > 0.30) skPerturb *= 0.30 / skPLen;
+    normal = normalize(normal - skPerturb);
+  }
 }
 `;
 
@@ -106,12 +112,13 @@ totalEmissiveRadiance += diffuseColor.rgb * uDinoLift;
 `;
 
 // opts: { cell (pattern-space units per scale), mottle (units per blotch), bump (0..1),
-//         belly (countershade strength 0..1), bellyColor (THREE.Color), bind (THREE.Matrix4), lift ({value}) }
+//         belly (countershade strength 0..1), bellyColor (THREE.Color), bellyMaxY, bind (THREE.Matrix4), lift ({value}) }
 export function patchSkinShader(THREE, material, opts = {}) {
+  const bc = opts.bellyColor ?? new THREE.Color(0xcfc2a8);
   const uniforms = {
     uSkinBind: { value: opts.bind ? opts.bind.clone() : new THREE.Matrix4() },
     uSkinA: { value: new THREE.Vector4(1 / Math.max(1e-4, opts.cell ?? 0.05), 1 / Math.max(1e-4, opts.mottle ?? 0.6), opts.bump ?? 0.5, opts.belly ?? 0) },
-    uSkinBelly: { value: (opts.bellyColor ?? new THREE.Color(0xcfc2a8)).clone() },
+    uSkinBelly: { value: new THREE.Vector4(bc.r, bc.g, bc.b, opts.bellyMaxY ?? 1e6) },
     uDinoLift: opts.lift ?? { value: 0 },
   };
   const prev = material.onBeforeCompile;

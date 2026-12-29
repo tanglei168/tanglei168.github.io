@@ -2,7 +2,7 @@
 // hip at x = 0, ground at y = 0). spine rows: [x, y, halfWidth, up, down] from tail tip to head joint.
 // Limb rows: [x, y, radius] from hip/shoulder to the ground contact; z: [proximal, distal] half spread.
 
-import { buildEastAsiaClades } from './world-dino-clades-east.mjs?v=20261243';
+import { buildEastAsiaClades } from './world-dino-clades-east.mjs?v=20261244';
 
 const THEROPOD_SPINE = [
   [-0.56, 0.215, 0.003, 0.003, 0.003],

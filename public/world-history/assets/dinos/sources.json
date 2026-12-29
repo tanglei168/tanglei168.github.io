@@ -240,14 +240,15 @@
       "file": "sinosauropteryx.glb",
       "speciesId": "sinosauropteryx",
       "mode": "flesh",
-      "uid": "a3384b114989470fb60f0500aeaae903+b227da6c817043ab9a249dbbd127db67",
-      "title": "Yutyrannus huali & Sinosauropteryx prima (Jehol Biota Dual Remodel)",
-      "author": "Arion Digital & Tomas Ibar (CC BY 4.0 bases) / WorldCulture IVPP Remodel",
+      "uid": "550124bde61b4c988580bf9a0b9053b8+b227da6c817043ab9a249dbbd127db67",
+      "title": "Yutyrannus huali & Sinosauropteryx prima (Jehol Biota Feathered Dual Remodel)",
+      "author": "Julian Johnson-Mortimer & Tomas Ibar (CC BY 4.0 bases) / WorldCulture IVPP Remodel",
       "license": "CC BY 4.0",
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
-      "sourceUrl": "https://sketchfab.com/3d-models/a3384b114989470fb60f0500aeaae903",
-      "objaversePath": null,
-      "changes": "Dual Jehol Biota exhibit: 9.0 m Yutyrannus huali remodeled from Arion Digital tyrannosauroid base (narrowed proceratosaurid snout, midline rugose nasal crest, slate-chestnut plumage grade) + foreground 1.25 m Sinosauropteryx prima remodeled from Tomas Ibar coelurosaur base on volcanic-tuff outcrop with melanosome-verified chestnut/white tail rings."
+      "sourceUrl": "https://sketchfab.com/3d-models/550124bde61b4c988580bf9a0b9053b8",
+      "secondarySourceUrl": "https://sketchfab.com/3d-models/b227da6c817043ab9a249dbbd127db67",
+      "objaversePath": "glbs/000-116/550124bde61b4c988580bf9a0b9053b8.glb",
+      "changes": "Dual Jehol Biota exhibit: 9.0 m 3-fingered Yutyrannus huali remodeled from Julian Johnson-Mortimer theropod base with organic dorsal nasal crest and 2,500-tuft 3D alpha-masked filamentous plumage coat + grounded 1.25 m foreground Sinosauropteryx prima remodeled from Tomas Ibar coelurosaur base with melanosome-verified chestnut/white tail rings."
     }
   ]
 }
