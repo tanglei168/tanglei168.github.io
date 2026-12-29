@@ -1,6 +1,6 @@
 // Bridge attaching China3DSandboxEngine and unified World-China hooks onto HistoricalAtlasController.
 
-import { China3DSandboxEngine } from './china-3d-engine.mjs?v=20261238';
+import { China3DSandboxEngine } from './china-3d-engine.mjs?v=20261239';
 
 export function installChinaBridge(onChinaStateChange) {
   let engine = null;
@@ -75,6 +75,13 @@ export function installChinaBridge(onChinaStateChange) {
         if (mName === 'selectCustomRouteStop' && engine && dimension === '3d') {
           const st = this.activeCustomRoute?.[this.customRouteStopIdx];
           if (st && Array.isArray(st.coord)) engine.flyToGeo(st.coord[0], st.coord[1], null);
+        }
+        if ((mName === 'openPersonChronicle' || mName === '_drawCustomRouteOverlay') && engine && dimension === '3d') {
+          const ev = this.activePerson && this.activePersonEventIdx >= 0
+            ? this.activePerson.events?.[this.activePersonEventIdx]
+            : null;
+          if (ev && Array.isArray(ev.coord)) engine.flyToGeo(ev.coord[0], ev.coord[1], null);
+          else engine.frameActiveRouteOrDefault(false);
         }
       });
     }

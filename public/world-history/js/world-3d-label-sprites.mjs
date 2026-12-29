@@ -13,8 +13,8 @@ export const LABEL_STYLES = Object.freeze({
   island: { fill: '#ffffff', text: '#b23a2e', border: '#b23a2e', px: 11.5, weight: 700 },
   pass: { fill: '#ffffff', text: '#244F75', border: '#244F75', px: 11, weight: 600 },
   milestone: { fill: '#D48124', text: '#ffffff', border: '#ffffff', px: 12, weight: 700 },
-  stop: { fill: '#1A1917', text: '#ffffff', border: '#ffffff', px: 11.5, weight: 700 },
-  'stop-active': { fill: '#244F75', text: '#ffffff', border: '#ffffff', px: 12.5, weight: 700 },
+  stop: { fill: '#ffffff', text: '#c83218', border: '#e84520', px: 11.5, weight: 700 },
+  'stop-active': { fill: '#e84520', text: '#ffffff', border: '#fff8eb', px: 12.5, weight: 700 },
   answer: { fill: '#244F75', text: '#ffffff', border: '#F3C98B', px: 12.5, weight: 700 },
 });
 
@@ -44,6 +44,11 @@ function pixelRatio() {
 function pillTexture(text, styleKey) {
   const key = `pill|${styleKey}|${text}`;
   if (texCache.has(key)) return texCache.get(key);
+  if (typeof document === 'undefined') {
+    const out = { texture: new THREE.DataTexture(new Uint8Array(16), 2, 2, THREE.RGBAFormat), cssW: 34, cssH: 22 };
+    texCache.set(key, out);
+    return out;
+  }
   const st = LABEL_STYLES[styleKey] || LABEL_STYLES.city;
   const dpr = pixelRatio();
   const font = `${st.weight} ${st.px}px ${SANS_STACK}`;
@@ -96,6 +101,11 @@ function pillTexture(text, styleKey) {
 function serifHaloTexture(text, tierKey) {
   const key = `halo|${tierKey}|${text}`;
   if (texCache.has(key)) return texCache.get(key);
+  if (typeof document === 'undefined') {
+    const out = { texture: new THREE.DataTexture(new Uint8Array(16), 2, 2, THREE.RGBAFormat), cssW: 48, cssH: 24 };
+    texCache.set(key, out);
+    return out;
+  }
   const st = HALO_STYLES[tierKey] || HALO_STYLES.kingdom;
   const dpr = pixelRatio();
   const font = `${st.weight} ${st.px}px ${SERIF_STACK}`;

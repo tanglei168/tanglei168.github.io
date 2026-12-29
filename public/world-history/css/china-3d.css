@@ -104,16 +104,17 @@
 
 .c3d-label-route,
 .c3d-label-route-active {
-  background: #ffffff;
+  background: rgba(255, 255, 255, 0.96);
   color: #1A1917;
-  border-color: #1A1917;
+  border-color: #e84520;
 }
 
 .c3d-label-route-active {
-  background: #244F75;
+  background: #e84520;
   color: #ffffff;
-  border-color: #ffffff;
+  border-color: #fff8eb;
   font-weight: 700;
+  box-shadow: 0 4px 14px rgba(232, 69, 32, 0.34);
 }
 
 .c3d-label-quiz-confirm,

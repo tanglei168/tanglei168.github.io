@@ -1,17 +1,23 @@
 // Equirectangular globe texture painter and 3D spherical markers/arcs/dinosaurs builder for World3DGlobe.
 
 import * as THREE from '../vendor/three/three.module.min.js';
-import { dinosaursForYear } from './world-dino-catalog.mjs?v=20261238';
-import { buildDinosaurMesh } from './world-dino-meshes.mjs?v=20261238';
+import { dinosaursForYear } from './world-dino-catalog.mjs?v=20261239';
+import { buildDinosaurMesh } from './world-dino-meshes.mjs?v=20261239';
 import {
   buildCachedDinoModelSync,
   hasCachedDinoModel,
   hasDinoModel,
   loadDinoModel,
-} from './world-dino-gltf.mjs?v=20261238';
-import { WORLD_CORRIDORS } from './world-passes-corridors.mjs?v=20261238';
-import { GlobeMarkerBuilder } from './world-3d-markers.mjs?v=20261238';
-import { evaluateFeatureFocusState } from './world-geo-utils.mjs?v=20261238';
+} from './world-dino-gltf.mjs?v=20261239';
+import { WORLD_CORRIDORS } from './world-passes-corridors.mjs?v=20261239';
+import { GlobeMarkerBuilder } from './world-3d-markers.mjs?v=20261239';
+import { evaluateFeatureFocusState } from './world-geo-utils.mjs?v=20261239';
+import {
+  TRAJECTORY_STYLE,
+  build3DTrajectoryLegMeshes,
+  buildWorld3DCorridorPoints,
+  buildWorld3DTrajectoryCurve,
+} from './trajectory-3d.mjs?v=20261239';
 
 export const GLOBE_R = 10;
 export const TEX_W = 2048;
@@ -169,17 +175,6 @@ export function paintWorldGlobeTexture(globe, state) {
   globe.globeTexture.needsUpdate = true;
 }
 
-function globeSurfaceRadius(globe, lng, lat) {
-  const dem = globe.dem;
-  if (!dem || !dem.grid) return GLOBE_R;
-  const u = (lng + 180) / 360;
-  const w = (90 - lat) / 180;
-  const cx = Math.min(dem.cols - 1, Math.max(0, Math.floor(u * dem.cols)));
-  const cy = Math.min(dem.rows - 1, Math.max(0, Math.floor(w * dem.rows)));
-  const meters = dem.grid[cy * dem.cols + cx];
-  return GLOBE_R + (meters > 0 ? Math.pow(meters / 6000, 0.85) * 0.36 : 0);
-}
-
 function registerDinoPickables(root, dino, picks) {
   root.traverse((child) => {
     if (child.isMesh) {
@@ -251,73 +246,76 @@ export function rebuildWorldGlobeOverlays(globe, state) {
     }
   }
 
-  if (!isPaleo && state.layers.corridors) {
-    for (const cor of WORLD_CORRIDORS) {
-      if (state.year < cor.span[0] || state.year > cor.span[1]) continue;
-      const isRoad = cor.kind === 'road';
-      const color = isRoad ? 0x9c6317 : cor.kind === 'canal' ? 0x1f6f8b : 0x2c5d8f;
-      for (const seg of cor.segments) {
-        const rawPts = seg.map(([lng, lat]) => lngLatToVec3(lng, lat, globeSurfaceRadius(globe, lng, lat) + 0.035));
-        const curve = new THREE.CatmullRomCurve3(rawPts);
-        const steps = Math.max(36, seg.length * 10);
-        const sampled = curve.getPoints(steps).map((p) => {
-          const [lng, lat] = vec3ToLngLat(p);
-          return p.normalize().multiplyScalar(globeSurfaceRadius(globe, lng, lat) + 0.032);
-        });
-        const lineGeom = new THREE.BufferGeometry().setFromPoints(sampled);
-        const lineMat = new THREE.LineDashedMaterial({
-          color,
-          dashSize: isRoad ? 0.065 : cor.kind === 'canal' ? 0.095 : 0.052,
-          gapSize: isRoad ? 0.055 : cor.kind === 'canal' ? 0.048 : 0.062,
-          transparent: true,
-          opacity: 0.84,
-        });
-        const line = new THREE.Line(lineGeom, lineMat);
-        line.computeLineDistances();
-        globe.overlayGroup.add(line);
-
-        const hitGeom = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(sampled), Math.max(16, seg.length * 4), 0.048, 5, false);
-        const hitMesh = new THREE.Mesh(
-          hitGeom,
-          new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }),
-        );
-        hitMesh.userData = { kind: 'corridor', corridor: cor };
-        globe.overlayGroup.add(hitMesh);
-        globe.interactiveMeshes.push(hitMesh);
-      }
-    }
-  }
-
-  if (state.journey && Array.isArray(state.journey.stops)) {
-    const stops = state.journey.stops;
-    for (let i = 0; i < stops.length - 1; i += 1) {
-      const p1 = lngLatToVec3(stops[i].coord[0], stops[i].coord[1], GLOBE_R + 0.1);
-      const p2 = lngLatToVec3(stops[i + 1].coord[0], stops[i + 1].coord[1], GLOBE_R + 0.1);
-      const chord = p1.distanceTo(p2);
-      const mid = p1.clone().add(p2).normalize().multiplyScalar(GLOBE_R + 0.24 + chord * 0.2);
-      const curve = new THREE.QuadraticBezierCurve3(p1, mid, p2);
-      const isCur = state.journey.activeIdx === i + 1 || (state.journey.activeIdx < 0 && i === 0);
-      const tube = new THREE.TubeGeometry(curve, 36, isCur ? 0.038 : 0.022, 8, false);
-      globe.overlayGroup.add(
-        new THREE.Mesh(
-          tube,
-          new THREE.MeshStandardMaterial({
-            color: isCur ? 0x244F75 : 0x66625A,
-            emissive: isCur ? 0x1A1917 : 0x000000,
-          }),
-        ),
-      );
-      if (isCur) {
-        globe.activeArcCurve = curve;
-        globe.travelSpark = new THREE.Mesh(
-          new THREE.SphereGeometry(0.11, 12, 12),
-          new THREE.MeshBasicMaterial({ color: 0xF3C98B }),
-        );
-        globe.overlayGroup.add(globe.travelSpark);
-      }
-    }
-  }
+  if (!isPaleo && state.layers.corridors) mountWorldCorridors(globe, state.year);
+  if (state.journey && Array.isArray(state.journey.stops)) mountWorldJourneys(globe, state.journey);
 
   const showStatutory = (state.year >= 1949 && state.layers.polities) || state.layers.modernBorders;
   new GlobeMarkerBuilder(globe, GLOBE_R).build(state, { inQuiz, isPaleo, showStatutory });
+}
+
+function mountWorldCorridors(globe, year) {
+  for (const cor of WORLD_CORRIDORS) {
+    if (year < cor.span[0] || year > cor.span[1]) continue;
+    const isRoad = cor.kind === 'road';
+    const color = isRoad ? 0x9c6317 : cor.kind === 'canal' ? 0x1f6f8b : 0x2c5d8f;
+    for (const seg of cor.segments) {
+      const sampled = buildWorld3DCorridorPoints(globe.dem, GLOBE_R, seg, 0.042);
+      if (sampled.length < 2) continue;
+      const lineGeom = new THREE.BufferGeometry().setFromPoints(sampled);
+      const lineMat = new THREE.LineDashedMaterial({
+        color,
+        dashSize: isRoad ? 0.065 : cor.kind === 'canal' ? 0.095 : 0.052,
+        gapSize: isRoad ? 0.055 : cor.kind === 'canal' ? 0.048 : 0.062,
+        transparent: true,
+        opacity: 0.82,
+        depthWrite: false,
+      });
+      const line = new THREE.Line(lineGeom, lineMat);
+      line.computeLineDistances();
+      line.renderOrder = 2;
+      globe.overlayGroup.add(line);
+
+      const hitGeom = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(sampled), Math.max(16, seg.length * 4), 0.048, 5, false);
+      const hitMesh = new THREE.Mesh(
+        hitGeom,
+        new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }),
+      );
+      hitMesh.userData = { kind: 'corridor', corridor: cor };
+      globe.overlayGroup.add(hitMesh);
+      globe.interactiveMeshes.push(hitMesh);
+    }
+  }
+}
+
+function mountWorldJourneys(globe, journey) {
+  const stops = journey.stops;
+  const colors = TRAJECTORY_STYLE.TRACK_COLORS;
+  for (let i = 0; i < stops.length - 1; i += 1) {
+    const curve = buildWorld3DTrajectoryCurve(globe.dem, GLOBE_R, stops[i].coord, stops[i + 1].coord);
+    if (!curve) continue;
+    const isCur = journey.activeIdx === i + 1 || (journey.activeIdx < 0 && i === 0);
+    const trackIdx = stops[i].trackIdx || 0;
+    globe.overlayGroup.add(
+      build3DTrajectoryLegMeshes(curve, {
+        color: colors[trackIdx % colors.length],
+        isFocus: isCur,
+        isDimmed: false,
+        coreRadius: isCur ? 0.017 : 0.011,
+        haloRadius: isCur ? 0.029 : 0.019,
+        dashPeriod: 0.22,
+        arrowStep: 2.1,
+        arrowScale: 0.36,
+      }),
+    );
+    if (isCur) {
+      globe.activeArcCurve = curve;
+      const spark = new THREE.Mesh(
+        new THREE.SphereGeometry(0.052, 12, 12),
+        new THREE.MeshBasicMaterial({ color: TRAJECTORY_STYLE.SPARK_COLOR }),
+      );
+      spark.renderOrder = 6;
+      globe.overlayGroup.add(spark);
+      globe.travelSpark = spark;
+    }
+  }
 }

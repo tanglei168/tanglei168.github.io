@@ -277,37 +277,77 @@
   pointer-events: none;
 }
 
+.w2d-journey-halo {
+  fill: none;
+  stroke: rgba(255, 248, 235, 0.9);
+  stroke-width: 3.4;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+.w2d-journey-halo.is-active {
+  stroke: rgba(255, 248, 235, 0.96);
+  stroke-width: 4.4;
+}
+
 .w2d-journey-arc {
   fill: none;
-  stroke: rgba(61, 59, 55, 0.5);
-  stroke-width: 1.45;
-  stroke-dasharray: 4.5 3.5;
+  stroke: #e84520;
+  stroke-width: 1.65;
+  stroke-dasharray: 5.5 3.5;
+  stroke-linecap: round;
   vector-effect: non-scaling-stroke;
+  pointer-events: none;
 }
 
 .w2d-journey-arc.is-active {
-  stroke: #244F75;
-  stroke-width: 2.1;
+  stroke: #ff5420;
+  stroke-width: 2.35;
   stroke-dasharray: none;
 }
 
+.w2d-journey-dir {
+  pointer-events: none;
+}
+
+.w2d-journey-chevron {
+  fill: #e84520;
+  stroke: rgba(255, 248, 235, 0.96);
+  stroke-width: 1.2px;
+  paint-order: stroke fill;
+  stroke-linejoin: round;
+}
+
+.w2d-journey-dir.is-active .w2d-journey-chevron {
+  fill: #ff5420;
+  transform: scale(1.22);
+}
+
 .w2d-stop circle {
-  fill: #1A1917;
-  stroke: #ffffff;
-  stroke-width: 1.8;
+  fill: #ffffff;
+  stroke: #e84520;
+  stroke-width: 2;
   cursor: pointer;
+  filter: drop-shadow(0 1px 2px rgba(26, 25, 23, 0.22));
 }
 
 .w2d-stop.is-active circle {
-  fill: #244F75;
+  fill: #e84520;
+  stroke: #fff8eb;
+  stroke-width: 2.2;
 }
 
 .w2d-stop text {
-  fill: #ffffff;
+  fill: #c83218;
   font-size: 10px;
   font-weight: 700;
   text-anchor: middle;
   pointer-events: none;
+}
+
+.w2d-stop.is-active text {
+  fill: #ffffff;
 }
 
 .w2d-trace-pin circle {

@@ -2,21 +2,21 @@
 // Mesozoic 3D Dinosaur Turntable, 3-Tier Academic Persons, Statutory Sovereign Islands, and Deep-Link state sync.
 
 import '../vendor/d3/d3.min.js';
-import { dinosaursForYear, findDinosaurById } from './world-dino-catalog.mjs?v=20261238';
-import { prewarmDinoAssets } from './world-dino-gltf.mjs?v=20261238';
-import { findWorldEra } from './world-eras-data.mjs?v=20261238';
-import { WorldDataService, normalizeWorldYear } from './world-data-service.mjs?v=20261238';
-import { World2DStage } from './world-2d-stage.mjs?v=20261238';
-import { World3DGlobe } from './world-3d-globe.mjs?v=20261238';
-import { WorldPanelsRenderer } from './world-panels.mjs?v=20261238';
-import { WorldGameplayController } from './world-gameplay.mjs?v=20261238';
+import { dinosaursForYear, findDinosaurById } from './world-dino-catalog.mjs?v=20261239';
+import { prewarmDinoAssets } from './world-dino-gltf.mjs?v=20261239';
+import { findWorldEra } from './world-eras-data.mjs?v=20261239';
+import { WorldDataService, normalizeWorldYear } from './world-data-service.mjs?v=20261239';
+import { World2DStage } from './world-2d-stage.mjs?v=20261239';
+import { World3DGlobe } from './world-3d-globe.mjs?v=20261239';
+import { WorldPanelsRenderer } from './world-panels.mjs?v=20261239';
+import { WorldGameplayController } from './world-gameplay.mjs?v=20261239';
 import {
   createWorldControllerHooks, handleWorldKeydown, hideWorldTooltip, noteWorldUserGesture,
   runToggleWorldAutoplay, scheduleNextWorldPlayStep, showWorldTooltip, stepWorldMilestone,
   syncAutoplayBtnUi, syncWorldUrlState,
-} from './world-controller-hooks.mjs?v=20261238';
-import { bindWorldDomControls, buildWorldEraScrubber, syncWorldScrubberUi } from './world-scrubber.mjs?v=20261238';
-import { locateOnWorldAtlas, queryWorldSearchCatalog } from './world-search-locate.mjs?v=20261238';
+} from './world-controller-hooks.mjs?v=20261239';
+import { bindWorldDomControls, buildWorldEraScrubber, syncWorldScrubberUi } from './world-scrubber.mjs?v=20261239';
+import { locateOnWorldAtlas, queryWorldSearchCatalog } from './world-search-locate.mjs?v=20261239';
 
 const CARD_XFRAC = () => (typeof window !== 'undefined' && window.innerWidth > 960 ? 0.38 : 0.5);
 

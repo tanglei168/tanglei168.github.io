@@ -1,11 +1,11 @@
 // Unified YaYa-forest Shell orchestrating World Global (2D + 3D Globe) & China Detail (2D + 3D Topographic Sandbox).
 
-import { installChinaBridge } from './china-bridge.mjs?v=20261238';
-import { WorldAtlasController } from './world-controller.mjs?v=20261238';
-import { formatWorldYear } from './world-data-service.mjs?v=20261238';
-import { mountBookmarksPopover, mountFeaturedToursPopover } from './featured-tours.mjs?v=20261238';
-import { mountChinaSearchDock, resolveInitialDimension } from './shell-layout.mjs?v=20261238';
-import { bindCrossScopeOmniSearch } from './shell-omni-search.mjs?v=20261238';
+import { installChinaBridge } from './china-bridge.mjs?v=20261239';
+import { WorldAtlasController } from './world-controller.mjs?v=20261239';
+import { formatWorldYear } from './world-data-service.mjs?v=20261239';
+import { mountBookmarksPopover, mountFeaturedToursPopover } from './featured-tours.mjs?v=20261239';
+import { mountChinaSearchDock, resolveInitialDimension } from './shell-layout.mjs?v=20261239';
+import { bindCrossScopeOmniSearch } from './shell-omni-search.mjs?v=20261239';
 
 const POPOVER_IDS = ['uc-featured-popover', 'uc-bookmark-popover', 'uc-tools-popover', 'w-layers-popover'];
 

@@ -1,18 +1,24 @@
 // 3D spatial overlays for China 3D Terrain Sandbox: Great Wall/Silk Road corridors,
 // imperial capital spires, 20 strategic mountain pass bastions, milestone beacons,
-// 3D parabolic person journey & custom poetry arcs, and 3D locate-quiz pins.
+// 3D terrain-envelope person journey & custom poetry arcs, and 3D locate-quiz pins.
 
 import * as THREE from '../vendor/three/three.module.min.js';
-import { geoToWorld3D, stageToWorld3D } from './china-3d-dem.mjs?v=20261238';
-import { selectVisible3DSettlementsAndPasses } from './china-3d-topo.mjs?v=20261238';
-import { createPinKit, buildMapPin, buildHaloRing, animateHalo, PIN_COLORS } from './map-pin-3d.mjs?v=20261238';
+import { geoToWorld3D, stageToWorld3D } from './china-3d-dem.mjs?v=20261239';
+import { extractChinaTrajectorySpec, selectVisible3DSettlementsAndPasses } from './china-3d-topo.mjs?v=20261239';
+import { createPinKit, buildMapPin, buildHaloRing, animateHalo, PIN_COLORS } from './map-pin-3d.mjs?v=20261239';
+import {
+  TRAJECTORY_STYLE,
+  build3DTrajectoryLegMeshes,
+  buildChina3DCorridorCurve,
+  buildChina3DTrajectoryCurve,
+} from './trajectory-3d.mjs?v=20261239';
 
-// Sandbox world units are ~3x the globe's, so pins are scaled up uniformly per role.
 const PIN_SCALE = Object.freeze({ capital: 3.4, city: 2.6, pass: 2.6, milestone: 2.8, stop: 2.8, trace: 3.4 });
 
 export { selectVisible3DSettlementsAndPasses };
 
 function isChecked(id, fallback = true) {
+  if (typeof document === 'undefined' || typeof document.getElementById !== 'function') return fallback;
   const el = document.getElementById(id);
   return el ? Boolean(el.checked) : fallback;
 }
@@ -35,8 +41,8 @@ const LABEL_PRIORITY = Object.freeze({
   'quiz-confirm': 6,
   'quiz-next': 6,
   'route-active': 5,
-  cap: 4,
-  route: 3,
+  route: 4,
+  cap: 3,
   city: 2,
   pass: 1,
 });
@@ -67,11 +73,9 @@ export class China3DOverlayManager {
     this.labelItems = [];
     this.pulseTargets = [];
     this.haloTargets = [];
-    this.activeArcCurve = null;
-    this.travelSpark = null;
+    this.travelSparks = [];
   }
 
-  // Places a forest-palette pin at a sandbox position; returns its top (for label anchoring).
   _pin(pos, variant, scale, userData, group = this.markerGroup, halo = null) {
     const { group: pin, pickables, top } = buildMapPin(this.kit, variant, userData);
     pin.position.copy(pos);
@@ -98,21 +102,14 @@ export class China3DOverlayManager {
     this.activeLabelKeys.clear();
     this.pulseTargets = [];
     this.haloTargets = [];
-    this.activeArcCurve = null;
-    this.travelSpark = null;
+    this.travelSparks = [];
 
     const dynasty = app.dynasties[app.dynastyIdx] || app.dynasties[0];
     const inQuiz = Boolean(app.challenge);
 
-    if (isChecked('chk-corridors', true)) {
-      this._buildCorridors(app, dem, exaggeration);
-    }
-    if (!inQuiz && isChecked('chk-settlements', true)) {
-      this._buildSettlementsAndPasses(app, dynasty, dem, exaggeration);
-    }
-    if (!inQuiz && isChecked('chk-milestones', true)) {
-      this._buildMilestones(app, dynasty, dem, exaggeration);
-    }
+    if (isChecked('chk-corridors', true)) this._buildCorridors(app, dem, exaggeration);
+    if (!inQuiz && isChecked('chk-settlements', true)) this._buildSettlementsAndPasses(app, dynasty, dem, exaggeration);
+    if (!inQuiz && isChecked('chk-milestones', true)) this._buildMilestones(app, dynasty, dem, exaggeration);
     this._buildTrajectories(app, dem, exaggeration);
     this._buildPins(app, dem, exaggeration);
 
@@ -127,36 +124,32 @@ export class China3DOverlayManager {
 
   _buildCorridors(app, dem, exaggeration) {
     const year = app.year;
-    const colors = {
-      wall: 0x5a3826,
-      canal: 0x1f6f8b,
-      road: 0x9c6317,
-      sea: 0x2c5d8f,
-    };
+    const colors = { wall: 0x5a3826, canal: 0x1f6f8b, road: 0x9c6317, sea: 0x2c5d8f };
     for (const c of app.corridors || []) {
       if (Array.isArray(c.span) && (year < c.span[0] || year > c.span[1])) continue;
       const color = colors[c.kind] || 0x9c6317;
       for (const seg of c.segments || []) {
-        if (!Array.isArray(seg) || seg.length < 2) continue;
-        const pts = seg.map(([lng, lat]) => geoToWorld3D(dem, lng, lat, exaggeration, 0.06));
-        const curve = new THREE.CatmullRomCurve3(pts);
-        const steps = Math.max(24, seg.length * 6);
+        const curve = buildChina3DCorridorCurve(dem, seg, exaggeration, 0.13);
+        if (!curve) continue;
+        const steps = Math.max(28, seg.length * 8);
         if (c.kind === 'wall') {
-          const geom = new THREE.TubeGeometry(curve, steps, 0.042, 5, false);
-          const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.65, metalness: 0.05 });
-          this.corridorGroup.add(new THREE.Mesh(geom, mat));
+          const geom = new THREE.TubeGeometry(curve, steps, 0.032, 5, false);
+          const mesh = new THREE.Mesh(geom, new THREE.MeshStandardMaterial({ color, roughness: 0.65, metalness: 0.05 }));
+          mesh.renderOrder = 2;
+          this.corridorGroup.add(mesh);
         } else {
-          const sampled = curve.getPoints(steps);
-          const lineGeom = new THREE.BufferGeometry().setFromPoints(sampled);
+          const lineGeom = new THREE.BufferGeometry().setFromPoints(curve.getPoints(steps));
           const lineMat = new THREE.LineDashedMaterial({
             color,
             dashSize: c.kind === 'canal' ? 0.24 : 0.16,
             gapSize: c.kind === 'canal' ? 0.12 : 0.15,
             transparent: true,
-            opacity: 0.86,
+            opacity: 0.82,
+            depthWrite: false,
           });
           const line = new THREE.Line(lineGeom, lineMat);
           line.computeLineDistances();
+          line.renderOrder = 2;
           this.corridorGroup.add(line);
         }
       }
@@ -171,17 +164,14 @@ export class China3DOverlayManager {
       const ud = { kind: 'place', lng: coord[0], lat: coord[1], label };
       const top = this._pin(pos, isCap ? 'capital' : 'city', isCap ? PIN_SCALE.capital : PIN_SCALE.city, ud);
       if (showLabel) {
-        const key = `place:${coord[0].toFixed(4)},${coord[1].toFixed(4)}`;
-        this._registerLabel(top, label, isCap ? 'cap' : 'city', coord, null, key);
+        this._registerLabel(top, label, isCap ? 'cap' : 'city', coord, null, `place:${coord[0].toFixed(4)},${coord[1].toFixed(4)}`);
       }
     }
-
     for (const p of passes) {
       const pos = geoToWorld3D(dem, p.coord[0], p.coord[1], exaggeration, 0.02);
       const ud = { kind: 'pass', lng: p.coord[0], lat: p.coord[1], label: p.label };
       const top = this._pin(pos, 'pass', PIN_SCALE.pass, ud);
-      const key = `pass:${p.coord[0].toFixed(4)},${p.coord[1].toFixed(4)}`;
-      this._registerLabel(top, p.label, 'pass', p.coord, null, key);
+      this._registerLabel(top, p.label, 'pass', p.coord, null, `pass:${p.coord[0].toFixed(4)},${p.coord[1].toFixed(4)}`);
     }
   }
 
@@ -199,68 +189,43 @@ export class China3DOverlayManager {
   }
 
   _buildTrajectories(app, dem, exaggeration) {
-    let stops = [];
-    let activeIdx = -1;
-    let isPerson = false;
+    const spec = extractChinaTrajectorySpec(app, TRAJECTORY_STYLE.TRACK_COLORS);
+    if (!spec || spec.stops.length === 0) return;
 
-    if (app.activePerson && Array.isArray(app.activePerson.events)) {
-      stops = app.activePerson.events
-        .filter((ev) => Array.isArray(ev.coord))
-        .map((ev, idx) => ({
-          coord: ev.coord,
-          label: `${idx + 1}. ${ev.siteZh || ev.site || ''}`,
-          idx,
-        }));
-      activeIdx = app.activePersonEventIdx;
-      isPerson = true;
-    } else if (app.activeCustomRoute && Array.isArray(app.activeCustomRoute.stops)) {
-      stops = app.activeCustomRoute.stops
-        .filter((st) => Array.isArray(st.coord))
-        .map((st, idx) => ({
-          coord: st.coord,
-          label: `${idx + 1}. ${st.resolvedName || st.raw || ''}`,
-          idx,
-        }));
-      activeIdx = app.customRouteStopIdx;
-    }
-    if (stops.length === 0) return;
-
-    for (let i = 0; i < stops.length - 1; i += 1) {
-      const p1 = geoToWorld3D(dem, stops[i].coord[0], stops[i].coord[1], exaggeration, 0.22);
-      const p2 = geoToWorld3D(dem, stops[i + 1].coord[0], stops[i + 1].coord[1], exaggeration, 0.22);
-      const dist = p1.distanceTo(p2);
-      if (dist < 0.05) continue;
-      const mid = p1.clone().add(p2).multiplyScalar(0.5);
-      mid.y = Math.max(p1.y, p2.y) + Math.min(6.2, Math.max(0.9, dist * 0.28));
-      const curve = new THREE.QuadraticBezierCurve3(p1, mid, p2);
-      const isCurrentLeg = activeIdx === i + 1 || (activeIdx < 0 && i === 0);
-      const tube = new THREE.TubeGeometry(curve, 32, isCurrentLeg ? 0.14 : 0.08, 8, false);
-      const mat = new THREE.MeshStandardMaterial({
-        color: isCurrentLeg ? 0x244F75 : 0x66625A,
-        emissive: isCurrentLeg ? 0x1A1917 : 0x000000,
-        transparent: true,
-        opacity: isCurrentLeg ? 0.96 : 0.68,
-        roughness: 0.3,
-      });
-      this.journeyGroup.add(new THREE.Mesh(tube, mat));
-      if (isCurrentLeg) {
-        this.activeArcCurve = curve;
+    for (const leg of spec.legs) {
+      const curve = buildChina3DTrajectoryCurve(dem, leg.chain, exaggeration);
+      if (!curve) continue;
+      this.journeyGroup.add(
+        build3DTrajectoryLegMeshes(curve, {
+          color: leg.color,
+          isFocus: leg.isFocus,
+          isDimmed: leg.isDimmed,
+          coreRadius: leg.isFocus ? 0.050 : 0.032,
+          haloRadius: leg.isFocus ? 0.082 : 0.054,
+          dashPeriod: 0.62,
+          arrowStep: 7.5,
+          arrowScale: 1.0,
+        }),
+      );
+      if (leg.isFocus) {
         const spark = new THREE.Mesh(
-          new THREE.SphereGeometry(0.24, 12, 12),
-          new THREE.MeshBasicMaterial({ color: 0xF3C98B })
+          new THREE.SphereGeometry(0.13, 12, 12),
+          new THREE.MeshBasicMaterial({ color: TRAJECTORY_STYLE.SPARK_COLOR }),
         );
+        spark.position.copy(curve.getPoint(0));
+        spark.renderOrder = 6;
         this.journeyGroup.add(spark);
-        this.travelSpark = spark;
+        this.travelSparks.push({ spark, curve });
       }
     }
 
-    for (const st of stops) {
-      const isCur = st.idx === activeIdx;
+    for (const st of spec.stops) {
+      const isCur = st.idx === spec.activeIdx;
       const pos = geoToWorld3D(dem, st.coord[0], st.coord[1], exaggeration, 0.02);
-      const ud = { kind: isPerson ? 'person-stop' : 'route-stop', stopIdx: st.idx, lng: st.coord[0], lat: st.coord[1] };
-      const halo = isCur ? { color: PIN_COLORS.green, size: 1.9 } : null;
+      const ud = { kind: spec.kind, stopIdx: st.idx, lng: st.coord[0], lat: st.coord[1] };
+      const halo = isCur ? { color: PIN_COLORS.route, size: 1.9 } : null;
       const top = this._pin(pos, isCur ? 'stop-active' : 'stop', PIN_SCALE.stop, ud, this.journeyGroup, halo);
-      this._registerLabel(top, st.label, isCur ? 'route-active' : 'route', st.coord, null, `stop:${isPerson ? 'p' : 'r'}:${st.idx}`);
+      this._registerLabel(top, st.label, isCur ? 'route-active' : 'route', st.coord, null, `stop:${spec.isPerson ? 'p' : 'r'}:${st.idx}`);
     }
   }
 
@@ -334,9 +299,9 @@ export class China3DOverlayManager {
       mesh.scale.set(s, s, s);
     }
     for (const h of this.haloTargets) animateHalo(h.ring, elapsedSec, h.phase);
-    if (this.activeArcCurve && this.travelSpark) {
-      const t = (elapsedSec * 0.36) % 1;
-      this.travelSpark.position.copy(this.activeArcCurve.getPoint(t));
+    const sparkT = (elapsedSec * 0.36) % 1;
+    for (const item of this.travelSparks) {
+      item.spark.position.copy(item.curve.getPoint(sparkT));
     }
     if (!this.labelLayerEl || this.labelItems.length === 0) return;
 
@@ -356,10 +321,9 @@ export class China3DOverlayManager {
         if (item.el.style.display !== 'none') item.el.style.display = 'none';
         continue;
       }
-      const isPriority = item.interactive || item.variant === 'cap' || item.variant === 'route-active';
       const boxW = Math.min(180, item.el.textContent.length * 13 + 18);
       if (
-        !isPriority &&
+        !item.interactive &&
         occupied.some((o) => Math.abs(o.x - sx) < (o.w + boxW) * 0.5 && Math.abs(o.y - sy) < 24)
       ) {
         if (item.el.style.display !== 'none') item.el.style.display = 'none';

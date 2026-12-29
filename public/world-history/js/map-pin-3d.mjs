@@ -13,6 +13,8 @@ export const PIN_COLORS = Object.freeze({
   warn: 0xD48124,
   blue: 0x244F75,
   red: 0xb23a2e,
+  route: 0xe84520,
+  routeFocus: 0xff5420,
 });
 
 // Variant table: head fill, collar ring, top accent dot, relative size, stem height.
@@ -23,8 +25,8 @@ const VARIANTS = Object.freeze({
   island: { head: PIN_COLORS.red, ring: PIN_COLORS.white, dot: null, size: 0.82, stem: 0.45, diamond: true },
   milestone: { head: PIN_COLORS.warn, ring: PIN_COLORS.white, dot: 0xfff3e2, size: 0.9, stem: 1.15 },
   'milestone-active': { head: PIN_COLORS.warn, ring: PIN_COLORS.white, dot: 0xfff3e2, size: 1.2, stem: 1.45 },
-  stop: { head: PIN_COLORS.ink, ring: PIN_COLORS.white, dot: null, size: 0.8, stem: 0.8 },
-  'stop-active': { head: PIN_COLORS.green, ring: PIN_COLORS.white, dot: PIN_COLORS.lime, size: 1.15, stem: 1.2 },
+  stop: { head: PIN_COLORS.route, ring: PIN_COLORS.white, dot: null, size: 0.82, stem: 0.82 },
+  'stop-active': { head: PIN_COLORS.routeFocus, ring: PIN_COLORS.white, dot: PIN_COLORS.lime, size: 1.16, stem: 1.22 },
   trace: { head: PIN_COLORS.green, ring: PIN_COLORS.white, dot: PIN_COLORS.lime, size: 1.35, stem: 1.5 },
   guess: { head: PIN_COLORS.warn, ring: PIN_COLORS.white, dot: PIN_COLORS.white, size: 1.2, stem: 1.3 },
   answer: { head: PIN_COLORS.green, ring: PIN_COLORS.white, dot: PIN_COLORS.lime, size: 1.3, stem: 1.4 },

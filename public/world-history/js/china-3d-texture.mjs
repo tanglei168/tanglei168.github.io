@@ -9,11 +9,12 @@ import {
   drawPolitySurfaceLabels,
   drawPrcSurfaceProvinceLabels,
   paintSurfaceCaptionList,
+  seedActiveRouteTexObstacles,
   strokeSegmentBatch,
   traceRing,
   traceShape,
-} from './china-3d-labels.mjs?v=20261238';
-import { classifyProvinceBoundaries, sortChinaPolitiesForRender } from './china-3d-topo.mjs?v=20261238';
+} from './china-3d-labels.mjs?v=20261239';
+import { classifyProvinceBoundaries, sortChinaPolitiesForRender } from './china-3d-topo.mjs?v=20261239';
 
 export { classifyProvinceBoundaries, sortChinaPolitiesForRender };
 
@@ -130,6 +131,7 @@ export class China3DTextureCompositor {
     }
 
     const occupied = [];
+    seedActiveRouteTexObstacles(app, occupied);
     if (isPrc) {
       if (showPolities) paintSurfaceCaptionList(ctx, app, neighbors || [], occupied, 17, 'rgba(61, 59, 55, 0.86)', false);
       if (showPrefectures || showProvNames) drawPrcSurfaceProvinceLabels(ctx, app, snap, occupied);

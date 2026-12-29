@@ -1,13 +1,13 @@
 // D3 2D overlay renderers for World Atlas: interactive corridors & captions, straits, era-aware cities,
 // milestones, Mesozoic dinosaurs, statutory Chinese sovereign islands, journeys, pins, and Jiangshan-serif labels.
 
-import { WORLD_CITIES, cityDisplayNameForYear, isCityVisibleAtYear } from './world-cities-data.mjs?v=20261238';
-import { dinosaursForYear } from './world-dino-catalog.mjs?v=20261238';
-import { WORLD_CORRIDORS, WORLD_PASSES } from './world-passes-corridors.mjs?v=20261238';
-import { MODERN_COUNTRY_LABELS } from './world-polity-names.mjs?v=20261238';
-import { CHINA_SOVEREIGN_ISLANDS } from './world-sovereign-islands.mjs?v=20261238';
-import { evaluateFeatureFocusState, formatWorldYear, isCityActiveCapital } from './world-data-service.mjs?v=20261238';
-import { compactPolityMapLabel } from './world-3d-label-sprites.mjs?v=20261238';
+import { WORLD_CITIES, cityDisplayNameForYear, isCityVisibleAtYear } from './world-cities-data.mjs?v=20261239';
+import { dinosaursForYear } from './world-dino-catalog.mjs?v=20261239';
+import { WORLD_CORRIDORS, WORLD_PASSES } from './world-passes-corridors.mjs?v=20261239';
+import { MODERN_COUNTRY_LABELS } from './world-polity-names.mjs?v=20261239';
+import { CHINA_SOVEREIGN_ISLANDS } from './world-sovereign-islands.mjs?v=20261239';
+import { evaluateFeatureFocusState, formatWorldYear, isCityActiveCapital } from './world-data-service.mjs?v=20261239';
+import { compactPolityMapLabel } from './world-3d-label-sprites.mjs?v=20261239';
 
 export function render2DCorridorsAndPasses(stage, year, visible, inQuiz) {
   stage.corridorGroup.selectAll('*').remove();
@@ -139,6 +139,23 @@ export function render2DDinosaursAndSovereignIslands(stage, year, showStatutoryC
   }
 }
 
+export function compute2DJourneyArcAndChevron(p1, p2) {
+  if (!p1 || !p2) return null;
+  const chord = Math.hypot(p2[0] - p1[0], p2[1] - p1[1]);
+  if (chord < 1) return null;
+  const mx = (p1[0] + p2[0]) * 0.5;
+  const my = (p1[1] + p2[1]) * 0.5 - Math.min(48, chord * 0.18);
+  const t = 0.52;
+  const omt = 1 - t;
+  const cx = omt * omt * p1[0] + 2 * omt * t * mx + t * t * p2[0];
+  const cy = omt * omt * p1[1] + 2 * omt * t * my + t * t * p2[1];
+  const tx = 2 * omt * (mx - p1[0]) + 2 * t * (p2[0] - mx);
+  const ty = 2 * omt * (my - p1[1]) + 2 * t * (p2[1] - my);
+  const deg = (Math.atan2(ty, tx) * 180) / Math.PI;
+  const d = `M${p1[0].toFixed(1)},${p1[1].toFixed(1)} Q${mx.toFixed(1)},${my.toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`;
+  return { d, cx, cy, deg, chord };
+}
+
 export function render2DJourney(stage, journey) {
   stage.journeyGroup.selectAll('*').remove();
   if (!journey || !Array.isArray(journey.stops) || journey.stops.length === 0) return;
@@ -147,13 +164,27 @@ export function render2DJourney(stage, journey) {
     const p1 = stage.projection(stops[i].coord);
     const p2 = stage.projection(stops[i + 1].coord);
     if (!p1 || !p2 || Math.abs(stops[i + 1].coord[0] - stops[i].coord[0]) > 195) continue;
-    const mx = (p1[0] + p2[0]) * 0.5;
-    const my = (p1[1] + p2[1]) * 0.5 - Math.min(48, Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) * 0.18);
+    const seg = compute2DJourneyArcAndChevron(p1, p2);
+    if (!seg) continue;
     const isCur = journey.activeIdx === i + 1 || (journey.activeIdx < 0 && i === 0);
     stage.journeyGroup
       .append('path')
+      .attr('class', `w2d-journey-halo${isCur ? ' is-active' : ''}`)
+      .attr('d', seg.d);
+    stage.journeyGroup
+      .append('path')
       .attr('class', `w2d-journey-arc${isCur ? ' is-active' : ''}`)
-      .attr('d', `M${p1[0].toFixed(1)},${p1[1].toFixed(1)} Q${mx.toFixed(1)},${my.toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`);
+      .attr('d', seg.d);
+    if (seg.chord >= 20) {
+      stage.journeyGroup
+        .append('g')
+        .datum(seg)
+        .attr('class', `w2d-journey-dir${isCur ? ' is-active' : ''}`)
+        .attr('transform', `translate(${seg.cx.toFixed(1)},${seg.cy.toFixed(1)}) rotate(${seg.deg.toFixed(1)})`)
+        .append('path')
+        .attr('class', 'w2d-journey-chevron')
+        .attr('d', 'M-4.5,-3.15 L3.6,0 L-4.5,3.15 L-2.25,0 Z');
+    }
   }
   const sg = stage.journeyGroup
     .selectAll('g.w2d-stop')
@@ -279,6 +310,9 @@ export function rescale2DZoomOverlays(stage, t) {
     .style('display', t.k >= 1.05 ? null : 'none');
   stage.milestoneGroup.selectAll('g').attr('transform', (m) => `translate(${stage.projection(m.coord)}) scale(${inv})`);
   stage.journeyGroup.selectAll('g.w2d-stop').attr('transform', (s) => `translate(${stage.projection(s.coord)}) scale(${inv})`);
+  stage.journeyGroup
+    .selectAll('g.w2d-journey-dir')
+    .attr('transform', (d) => `translate(${d.cx.toFixed(1)},${d.cy.toFixed(1)}) scale(${inv}) rotate(${d.deg.toFixed(1)})`);
   stage.pinGroup.selectAll('g').attr('transform', (coord) => `translate(${stage.projection(coord)}) scale(${inv})`);
 
   const st = stage.lastState;

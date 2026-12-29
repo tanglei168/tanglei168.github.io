@@ -176,3 +176,72 @@ export function selectVisible3DSettlementsAndPasses(app, dynasty) {
 
   return { settlements, passes };
 }
+
+export function extractChinaTrajectorySpec(app, colors) {
+  if (app.activePerson && Array.isArray(app.activePerson.events)) {
+    const events = app.activePerson.events;
+    const activeIdx = app.activePersonEventIdx;
+    const curEv = activeIdx >= 0 ? events[activeIdx] : null;
+    const isMulti = Boolean(app.activePerson.isMulti);
+    const rawTracks = Array.isArray(app.activePerson.tracks) && app.activePerson.tracks.length > 0
+      ? app.activePerson.tracks
+      : [{ personIdx: 0, events }];
+    const visSet = isMulti && typeof app._getVisiblePersonTracks === 'function'
+      ? new Set(app._getVisiblePersonTracks().map((t) => t.personIdx))
+      : null;
+    const legs = [];
+    rawTracks.forEach((tr, tPos) => {
+      const trEvs = (tr.events || []).filter((ev) => Array.isArray(ev.coord));
+      const dimmed = Boolean(visSet && activeIdx >= 0 && !visSet.has(tr.personIdx));
+      let focusStep = -1;
+      if (curEv && !dimmed) {
+        if (!isMulti) {
+          focusStep = activeIdx;
+        } else if (curEv.isSharedEncounter && Array.isArray(curEv.participants)) {
+          const matchedPt = curEv.participants.find((pt) => pt.personIdx === tr.personIdx);
+          if (matchedPt) focusStep = matchedPt.stepIdx;
+        } else if (curEv.personIdx === tr.personIdx) {
+          focusStep = curEv.personStepIdx ?? activeIdx;
+        }
+      } else if (!curEv && tPos === 0 && trEvs.length > 1) {
+        focusStep = 1;
+      }
+      const color = colors[tPos % colors.length];
+      for (let i = 0; i < trEvs.length - 1; i += 1) {
+        const prevEv = trEvs[i];
+        const nextEv = trEvs[i + 1];
+        const keepVia = Boolean(nextEv.via || nextEv.fromCoord)
+          && Array.isArray(nextEv.prevStopCoord)
+          && Math.hypot(prevEv.coord[0] - nextEv.prevStopCoord[0], prevEv.coord[1] - nextEv.prevStopCoord[1]) < 1.2;
+        const startC = keepVia && Array.isArray(nextEv.fromCoord) ? nextEv.fromCoord : prevEv.coord;
+        const rawVia = keepVia && Array.isArray(nextEv.via) ? nextEv.via : [];
+        const viaPts = rawVia.length > 0 && Array.isArray(rawVia[0]) ? rawVia : rawVia.length === 2 && Number.isFinite(rawVia[0]) ? [rawVia] : [];
+        legs.push({ chain: [startC, ...viaPts, nextEv.coord], color, isFocus: focusStep === i + 1, isDimmed: dimmed });
+      }
+    });
+    const stops = events
+      .map((ev, idx) => (Array.isArray(ev.coord) ? { coord: ev.coord, label: `${idx + 1}. ${ev.siteZh || ev.site || ''}`, idx } : null))
+      .filter(Boolean);
+    return { legs, stops, activeIdx, kind: 'person-stop', isPerson: true };
+  }
+  const rawCustom = Array.isArray(app.activeCustomRoute) ? app.activeCustomRoute : app.activeCustomRoute?.stops;
+  if (Array.isArray(rawCustom)) {
+    const raw = rawCustom.filter((s) => Array.isArray(s.coord));
+    const activeIdx = app.customRouteStopIdx ?? -1;
+    const trackIds = Array.from(new Set(raw.map((s) => s.trackIdx || 0)));
+    const legs = [];
+    for (let i = 0; i < raw.length - 1; i += 1) {
+      if ((raw[i].trackIdx || 0) !== (raw[i + 1].trackIdx || 0)) continue;
+      const tPos = trackIds.indexOf(raw[i].trackIdx || 0);
+      const isFocus = activeIdx === i + 1 || (activeIdx < 0 && i === 0);
+      legs.push({ chain: [raw[i].coord, raw[i + 1].coord], color: colors[tPos % colors.length], isFocus, isDimmed: false });
+    }
+    const stops = raw.map((st, idx) => ({
+      coord: st.coord,
+      label: `${idx + 1}. ${st.query || st.name || st.resolvedName || st.raw || ''}`,
+      idx,
+    }));
+    return { legs, stops, activeIdx, kind: 'route-stop', isPerson: false };
+  }
+  return null;
+}

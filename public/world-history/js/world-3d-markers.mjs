@@ -2,17 +2,18 @@
 // capital/city pins, strait/pass diamonds, Chinese sovereign island beacons, milestones & journeys.
 
 import * as THREE from '../vendor/three/three.module.min.js';
-import { WORLD_CITIES, isCityVisibleAtYear, cityDisplayNameForYear } from './world-cities-data.mjs?v=20261238';
-import { WORLD_CORRIDORS, WORLD_PASSES } from './world-passes-corridors.mjs?v=20261238';
-import { CHINA_SOVEREIGN_ISLANDS } from './world-sovereign-islands.mjs?v=20261238';
-import { createPinKit, buildMapPin, buildHaloRing, standOnNormal, PIN_COLORS } from './map-pin-3d.mjs?v=20261238';
+import { WORLD_CITIES, isCityVisibleAtYear, cityDisplayNameForYear } from './world-cities-data.mjs?v=20261239';
+import { WORLD_CORRIDORS, WORLD_PASSES } from './world-passes-corridors.mjs?v=20261239';
+import { CHINA_SOVEREIGN_ISLANDS } from './world-sovereign-islands.mjs?v=20261239';
+import { createPinKit, buildMapPin, buildHaloRing, standOnNormal, PIN_COLORS } from './map-pin-3d.mjs?v=20261239';
 import {
   GlobeMarkerLayout,
   compactPolityMapLabel,
   makePillSprite,
   makeSerifHaloSprite,
-} from './world-3d-label-sprites.mjs?v=20261238';
-import { evaluateFeatureFocusState, isCityActiveCapital } from './world-geo-utils.mjs?v=20261238';
+} from './world-3d-label-sprites.mjs?v=20261239';
+import { evaluateFeatureFocusState, isCityActiveCapital } from './world-geo-utils.mjs?v=20261239';
+import { globeEnvelopeRadius } from './trajectory-3d.mjs?v=20261239';
 
 const DEG = Math.PI / 180;
 
@@ -30,14 +31,7 @@ function unitNormal(lng, lat) {
 }
 
 function surfaceRadius(globe, radius, lng, lat) {
-  const dem = globe.dem;
-  if (!dem || !dem.grid) return radius;
-  const u = (lng + 180) / 360;
-  const w = (90 - lat) / 180;
-  const cx = Math.min(dem.cols - 1, Math.max(0, Math.floor(u * dem.cols)));
-  const cy = Math.min(dem.rows - 1, Math.max(0, Math.floor(w * dem.rows)));
-  const meters = dem.grid[cy * dem.cols + cx];
-  return radius + (meters > 0 ? Math.pow(meters / 6000, 0.85) * 0.36 : 0);
+  return globeEnvelopeRadius(globe.dem, radius, lng, lat, 1);
 }
 
 function sideOffset(side, cssW, cssH) {
@@ -267,7 +261,7 @@ export class GlobeMarkerBuilder {
           priority: isCur ? 90 : 70,
           force: isCur,
           halo: isCur,
-          haloColor: PIN_COLORS.green,
+          haloColor: PIN_COLORS.route,
         });
       });
     }

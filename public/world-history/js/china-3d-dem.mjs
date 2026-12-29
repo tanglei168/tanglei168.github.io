@@ -66,8 +66,8 @@ export function stageToGeo(sx, sy) {
 export async function loadChinaDem() {
   try {
     const [metaRes, binRes] = await Promise.all([
-      fetch('./data/china-dem-meta.json?v=20261238'),
-      fetch('./data/china-dem.bin?v=20261238'),
+      fetch('./data/china-dem-meta.json?v=20261239'),
+      fetch('./data/china-dem.bin?v=20261239'),
     ]);
     if (!metaRes.ok || !binRes.ok) {
       throw new Error('Failed to load China 3D DEM data');
@@ -152,4 +152,34 @@ export function applyChinaTerrainExaggeration(geom, dem, exaggeration = 2.2) {
   }
   pos.needsUpdate = true;
   geom.computeVertexNormals();
+}
+
+export function computeChina3DRouteView(app, dem, exaggeration = 2.2) {
+  const pts = [];
+  const customStops = Array.isArray(app?.activeCustomRoute) ? app.activeCustomRoute : app?.activeCustomRoute?.stops;
+  if (app?.activePerson && Array.isArray(app.activePerson.events)) {
+    for (const ev of app.activePerson.events) if (Array.isArray(ev.coord)) pts.push(ev.coord);
+  } else if (Array.isArray(customStops)) {
+    for (const st of customStops) if (Array.isArray(st.coord)) pts.push(st.coord);
+  }
+  let { lng, lat, dist } = CHINA_3D_PRESETS[0];
+  if (pts.length > 0) {
+    let minX = Infinity; let maxX = -Infinity; let minZ = Infinity; let maxZ = -Infinity;
+    for (const [cLng, cLat] of pts) {
+      if (!Number.isFinite(cLng) || !Number.isFinite(cLat)) continue;
+      const p = geoToWorld3D(dem, cLng, cLat, exaggeration, 0);
+      if (p.x < minX) minX = p.x;
+      if (p.x > maxX) maxX = p.x;
+      if (p.z < minZ) minZ = p.z;
+      if (p.z > maxZ) maxZ = p.z;
+    }
+    if (Number.isFinite(minX) && Number.isFinite(maxX)) {
+      [lng, lat] = world3DToGeo((minX + maxX) * 0.5, (minZ + maxZ) * 0.5);
+      const span = Math.max(maxX - minX, (maxZ - minZ) * 1.35);
+      dist = Math.max(18, Math.min(88, span * 1.15 + 14));
+    }
+  }
+  const target = geoToWorld3D(dem, lng, lat, exaggeration, 0);
+  const camPos = new THREE.Vector3(target.x, target.y + dist * 0.74, target.z + dist * 0.66);
+  return { target, camPos };
 }
