@@ -82,13 +82,13 @@ test('parseWorldYearQuery parses deep-time Ma/ka, BCE/CE Chinese & English year 
 
 test('queryWorldSearchCatalog searches 3D dinosaurs, sovereign islands, 3,054 cross-era polities, journeys, duals, profiles, eras & milestones', async () => {
   const { setPolityLexicon, setPolitySearchIndex } = await import(
-    '../public/world-history/js/world-polity-names.mjs?v=20261241'
+    '../public/world-history/js/world-polity-names.mjs?v=20261242'
   );
   const { setWorldPersonsBundle } = await import(
-    '../public/world-history/js/world-journeys-data.mjs?v=20261241'
+    '../public/world-history/js/world-journeys-data.mjs?v=20261242'
   );
   const { queryWorldSearchCatalog, getCuratedWorldSearchSuggestions } = await import(
-    '../public/world-history/js/world-search-locate.mjs?v=20261241'
+    '../public/world-history/js/world-search-locate.mjs?v=20261242'
   );
 
   setPolityLexicon(
@@ -108,6 +108,7 @@ test('queryWorldSearchCatalog searches 3D dinosaurs, sovereign islands, 3,054 cr
   assert.ok(dinoHits.some((h) => h.kind === 'dino'));
   dinoHits[0].action();
   assert.ok(ctrl.calls.some((c) => c.type === 'openDinosaur' && c.id === 'mamenchisaurus'));
+  assert.ok(queryWorldSearchCatalog(ctrl, '东亚恐龙').filter((h) => h.kind === 'dino').length >= 6);
 
   // 2. Statutory Chinese sovereign island search
   const islandHits = queryWorldSearchCatalog(ctrl, '钓鱼岛');

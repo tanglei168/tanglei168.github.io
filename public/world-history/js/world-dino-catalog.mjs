@@ -1,8 +1,9 @@
 // Academic Mesozoic Dinosaur Catalog (230 Ma - 66 Ma):
 // 5 Chinese National Treasures (IVPP /《中国古脊椎动物志》) + 7 Global Icons (PBDB).
 
-import { GLOBAL_DINOSAURS } from './world-dino-global.mjs?v=20261241';
-import { withTeaching } from './world-dino-teaching.mjs?v=20261241';
+import { GLOBAL_DINOSAURS } from './world-dino-global.mjs?v=20261242';
+import { EAST_ASIA_DINOSAURS } from './world-dino-east-asia.mjs?v=20261242';
+import { withTeaching } from './world-dino-teaching.mjs?v=20261242';
 
 export const CHINA_TREASURE_DINOSAURS = Object.freeze(
   [
@@ -143,6 +144,40 @@ export const CHINA_TREASURE_DINOSAURS = Object.freeze(
     primarySource: '据季强、姬书安（1996）命名中华龙鸟、张福成等（Nature, 2010）黑素体复原栗红环纹尾及徐星等（Nature, 2012）命名华丽羽王龙：辽西早白垩世热河生物群完整实证了从单根丝状原羽到鸟类飞羽的演化链条。',
   },
   {
+    id: 'psittacosaurus',
+    nameZh: '辽西鹦鹉嘴龙',
+    latinName: 'Psittacosaurus lujiatunensis',
+    isChinaTreasure: true,
+    clade: 'psittacosaur',
+    periodZh: '早白垩世 · 约 1.23 亿年前（热河生物群）',
+    year: -123000000,
+    snapshotYear: -125000000,
+    minYear: -144000000,
+    maxYear: -100000000,
+    dietZh: '植食性（角龙亚目早期双足基干类群）',
+    lengthM: 2.0,
+    heightM: 0.95,
+    massTons: 0.022,
+    paleoCoord: [122.0, 42.8],
+    modernCoord: [120.42, 41.58],
+    localityZh: '中国辽宁北票陆家屯与朝阳盆地（义县组火山碎屑岩）',
+    formationZh: '辽西下白垩统义县组陆家屯层凝灰砂岩',
+    discovererZh: '奥斯本命名属（1923）；周世武、高克勤、徐星等记述辽西陆家屯种（2006）',
+    palette: { primary: 0x6b533e, accent: 0xa87c52, belly: 0xded1bc },
+    anatomyHighlights: [
+      '上下颌前端特化为鹦鹉状深窄角质喙，可咬碎坚硬果核与苏铁茎叶，代表三角龙等巨型角龙类的东亚双足祖先',
+      '辽西标本尾部背侧保存一排约 16 厘米长的中空管状刚毛印痕，展示鸟臀目恐龙独特的皮肤衍生物',
+      '激光诱导荧光黑素体三维测绘精确还原其“背深腹浅”的温带针叶密林反阴影保护色与育幼集群习性',
+    ],
+    summaryZh: '被称为“东方庞贝”的辽宁陆家屯火山泥石流层立体保存了大量栩栩如生的鹦鹉嘴龙，其中包括 1 只成年个体守护 34 只幼体的珍贵育幼窝巢化石，是全球研究最透彻的中国早白垩世恐龙国宝之一。',
+    citations: [
+      'Mayr, G., Peters, D. S., Plodowski, G. & Vogel, O., 2002. Bristle-like integumentary structures at the tail of the horned dinosaur Psittacosaurus. Naturwissenschaften 89: 361-365.',
+      'Vinther, J. et al., 2016. 3D Camouflage in an Ornithischian Dinosaur. Current Biology 26(18): 2456-2462.',
+      'Paleobiology Database (PBDB) Taxon #38849 & Zhao et al., 2007 (Nature 447)',
+    ],
+    primarySource: '据迈尔等（Mayr et al. 2002）尾鬃刚毛化石描述、赵祺等（2007, Nature）辽西陆家屯立体育幼集群标本及文瑟等（Vinther et al. 2016, Current Biology）黑素体3D保护色重建：辽西鹦鹉嘴龙为角龙亚目东亚起源与密林生态演化的关键实证。',
+  },
+  {
     id: 'tsintaosaurus',
     nameZh: '棘鼻青岛龙',
     latinName: 'Tsintaosaurus spinorhinus',
@@ -179,7 +214,11 @@ export const CHINA_TREASURE_DINOSAURS = Object.freeze(
 ].map(withTeaching),
 );
 
-export const WORLD_DINOSAURS = Object.freeze([...CHINA_TREASURE_DINOSAURS, ...GLOBAL_DINOSAURS]);
+export const WORLD_DINOSAURS = Object.freeze([
+  ...CHINA_TREASURE_DINOSAURS,
+  ...EAST_ASIA_DINOSAURS,
+  ...GLOBAL_DINOSAURS,
+]);
 
 export function findDinosaurById(id) {
   return WORLD_DINOSAURS.find((d) => d.id === id) || null;
@@ -192,15 +231,21 @@ export function dinosaursForYear(year) {
   return exact.length > 0 ? exact : [...WORLD_DINOSAURS];
 }
 
+function isEastAsiaDino(d) {
+  return Boolean(d.isChinaTreasure || d.region === 'east_asia');
+}
+
 export function searchDinosaurs(query) {
   const q = String(query || '').trim().toLowerCase();
   if (!q) return [];
+  if (q === '恐龙') return [...WORLD_DINOSAURS];
+  if (q === '中国恐龙') return WORLD_DINOSAURS.filter((d) => d.isChinaTreasure);
+  if (q === '东亚恐龙') return WORLD_DINOSAURS.filter(isEastAsiaDino);
   return WORLD_DINOSAURS.filter(
     (d) =>
       d.nameZh.toLowerCase().includes(q) ||
       d.latinName.toLowerCase().includes(q) ||
       d.localityZh.toLowerCase().includes(q) ||
-      d.periodZh.toLowerCase().includes(q) ||
-      (q === '恐龙' || q === '中国恐龙' ? (q === '中国恐龙' ? d.isChinaTreasure : true) : false),
+      d.periodZh.toLowerCase().includes(q),
   );
 }

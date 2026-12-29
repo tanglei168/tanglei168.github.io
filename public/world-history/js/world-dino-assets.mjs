@@ -1,37 +1,77 @@
-// Registry of realistic CC-BY 4.0 & CC0 glTF 2.0 dinosaur assets (5 Chinese national-treasure
-// IVPP osteological PBR reconstructions + 5 global icons & fossil skeletons).
-// `up` is source up axis ('y' default, 'z' for Z-up scans); `forward` or `yaw` aligns head to +X;
-// `preserveOrigin: true` keeps exact authored meter coordinates so 3D teaching anchors match 1:1.
+// Registry of commercial-compliant CC-BY 4.0 & CC0 glTF 2.0 dinosaur assets:
+// - 5 Chinese National Treasures remodeled from verified CC BY 4.0 ZBrush close-clade sculptures
+// - 5 Authentic East Asian Sketchfab CC BY 4.0 originals (+ Fighting Dinosaurs fossil scan)
+// - 5 Global icons & fossil skeletons (Sketchfab CC BY 4.0 + Smithsonian NMNH CC0).
 
-const CHINA_PBR_CREDIT = '模型：IVPP 骨骼解剖与高精度法线贴图复原（CC0）';
-
-function chinaAsset(file) {
+function remodelAsset(file, baseAuthor) {
   return Object.freeze({
     file,
     forward: '+x',
     textured: true,
     meters: true,
     preserveOrigin: true,
+    exactAnchors: true,
     sway: true,
-    credit: CHINA_PBR_CREDIT,
+    credit: `模型：基于 ${baseAuthor}（CC BY 4.0 · Sketchfab）近缘高模按 IVPP 骨骼特征改编`,
+  });
+}
+
+function eastAsiaAsset(file, author, extra = {}) {
+  return Object.freeze({
+    file,
+    forward: '+x',
+    textured: true,
+    meters: true,
+    preserveOrigin: true,
+    exactAnchors: true,
+    sway: true,
+    credit: `模型：${author}（CC BY 4.0 · Sketchfab）`,
+    ...extra,
   });
 }
 
 export const DINO_MODEL_ASSETS = Object.freeze({
   lufengosaurus: {
-    flesh: chinaAsset('lufengosaurus.glb'),
+    flesh: remodelAsset('lufengosaurus.glb', 'Digital3dWorld'),
   },
   mamenchisaurus: {
-    flesh: chinaAsset('mamenchisaurus.glb'),
+    flesh: remodelAsset('mamenchisaurus.glb', 'Julian Johnson-Mortimer'),
   },
   yangchuanosaurus: {
-    flesh: chinaAsset('yangchuanosaurus.glb'),
+    flesh: remodelAsset('yangchuanosaurus.glb', 'PAndras'),
   },
   sinosauropteryx: {
-    flesh: chinaAsset('sinosauropteryx.glb'),
+    flesh: remodelAsset('sinosauropteryx.glb', 'Arion Digital & Tomas Ibar'),
+  },
+  psittacosaurus: {
+    flesh: eastAsiaAsset('psittacosaurus.glb', 'SCANOLOGY_3D 博物馆激光扫描', {
+      textured: false,
+      tint: 0x6b533e,
+      belly: 0xded1bc,
+    }),
   },
   tsintaosaurus: {
-    flesh: chinaAsset('tsintaosaurus.glb'),
+    flesh: remodelAsset('tsintaosaurus.glb', 'Digital3dWorld'),
+  },
+  therizinosaurus: {
+    flesh: eastAsiaAsset('therizinosaurus.glb', 'Julian Johnson-Mortimer'),
+  },
+  deinocheirus: {
+    flesh: eastAsiaAsset('deinocheirus.glb', 'Julian Johnson-Mortimer'),
+  },
+  velociraptor: {
+    flesh: eastAsiaAsset('velociraptor.glb', 'Tomas Ibar'),
+    fossil: {
+      file: 'velociraptor-fossil.glb',
+      forward: '+x',
+      textured: true,
+      meters: true,
+      preserveOrigin: true,
+      credit: '化石扫描：sekiri（CC BY 4.0 · Sketchfab · 格斗恐龙：伶盗龙搏斗原角龙）',
+    },
+  },
+  gallimimus: {
+    flesh: eastAsiaAsset('gallimimus.glb', 'sekiri'),
   },
   tyrannosaurus: {
     flesh: {

@@ -35,8 +35,9 @@ public/jiangshan-map/
 public/world-history/vendor/*
 !public/world-history/vendor/three/
 public/world-history/vendor/three/*
-# Self-hosted three r170 addons (GLTFLoader/DRACOLoader, MIT) for CC0 dinosaur models
+# Self-hosted three r170 addons & adblock-safe gltf-kit (GLTFLoader/DRACOLoader, MIT) for CC-BY/CC0 dinosaur models
 !public/world-history/vendor/three/addons/
+!public/world-history/vendor/three/gltf-kit/
 public/world-history/assets/terrain_relief.webp
 public/world-history/DATA-LICENSE.txt
 public/world-history/DATA-README.md

@@ -107,7 +107,7 @@ test('K12 domestic China territorial compliance across modern snapshots, modern-
   assert.ok(taipei && taipei.capitals.length === 0, 'Taipei must never be marked as a national capital');
 });
 
-test('3D Globe spherical projection invertibility and 12 Mesozoic Three.js 3D dinosaur anatomical meshes', async () => {
+test('3D Globe spherical projection invertibility and 17 Mesozoic Three.js 3D dinosaur anatomical meshes', async () => {
   const THREE = await import('../public/world-history/vendor/three/three.module.min.js');
   const { GLOBE_R, lngLatToVec3, vec3ToLngLat } = await import(
     '../public/world-history/js/world-3d-painter.mjs'
@@ -121,8 +121,8 @@ test('3D Globe spherical projection invertibility and 12 Mesozoic Three.js 3D di
   const [rtLng, rtLat] = vec3ToLngLat(v);
   assert.ok(Math.abs(rtLng - 91.1) < 1e-4 && Math.abs(rtLat - 29.65) < 1e-4);
 
-  assert.equal(WORLD_DINOSAURS.length, 12);
-  assert.equal(WORLD_DINOSAURS.filter((d) => d.isChinaTreasure).length, 5);
+  assert.equal(WORLD_DINOSAURS.length, 17);
+  assert.equal(WORLD_DINOSAURS.filter((d) => d.isChinaTreasure).length, 6);
   for (const dino of WORLD_DINOSAURS) {
     const group = buildDinosaurMesh(THREE, dino);
     assert.ok(group && group.isGroup);

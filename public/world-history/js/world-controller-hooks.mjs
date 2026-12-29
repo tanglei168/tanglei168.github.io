@@ -1,10 +1,10 @@
 // Stage, Panels, Gameplay callback factories and UI/Keyboard/Autoplay helpers for WorldAtlasController.
 
-import { WORLD_ERAS } from './world-eras-data.mjs?v=20261241';
-import { findJourneyByKey } from './world-journeys-data.mjs?v=20261241';
-import { formatWorldYear } from './world-data-service.mjs?v=20261241';
-import { getActiveMacroRange, getWorldPlayStepMs } from './world-scrubber.mjs?v=20261241';
-import { adjacentWorldMilestone, shiftStepWorldYear } from './world-timeline-zoom.mjs?v=20261241';
+import { WORLD_ERAS } from './world-eras-data.mjs?v=20261242';
+import { findJourneyByKey } from './world-journeys-data.mjs?v=20261242';
+import { formatWorldYear } from './world-data-service.mjs?v=20261242';
+import { getActiveMacroRange, getWorldPlayStepMs } from './world-scrubber.mjs?v=20261242';
+import { adjacentWorldMilestone, shiftStepWorldYear } from './world-timeline-zoom.mjs?v=20261242';
 
 let gestureDismissTimer = null;
 let gestureDismissed = false;

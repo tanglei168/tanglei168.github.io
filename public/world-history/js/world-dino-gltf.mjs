@@ -3,8 +3,8 @@
 // and resolved GLTF scenes so prewarmed or revisited specimens instantiate synchronously with zero
 // two-phase placeholder flash, preserving PBR maps, wet-glossy eyes, and matte skin/bone clamping.
 
-import { patchSkinShader, applyAmbientLift } from './world-dino-skin-shader.mjs?v=20261241';
-import { DINO_MODEL_ASSETS } from './world-dino-assets.mjs?v=20261241';
+import { patchSkinShader, applyAmbientLift } from './world-dino-skin-shader.mjs?v=20261242';
+import { DINO_MODEL_ASSETS } from './world-dino-assets.mjs?v=20261242';
 
 export { DINO_MODEL_ASSETS };
 
@@ -49,12 +49,12 @@ export function hasCachedHumanModel() {
 function getLoaders() {
   if (!loaderPromise) {
     loaderPromise = Promise.all([
-      import('../vendor/three/addons/loaders/GLTFLoader.js'),
-      import('../vendor/three/addons/loaders/DRACOLoader.js'),
-      import('../vendor/three/addons/utils/SkeletonUtils.js'),
+      import('../vendor/three/gltf-kit/loaders/GLTFLoader.js'),
+      import('../vendor/three/gltf-kit/loaders/DRACOLoader.js'),
+      import('../vendor/three/gltf-kit/utils/SkeletonUtils.js'),
     ]).then(([g, d, s]) => {
       const draco = new d.DRACOLoader();
-      draco.setDecoderPath(new URL('../vendor/three/addons/libs/draco/gltf/', import.meta.url).href);
+      draco.setDecoderPath(new URL('../vendor/three/gltf-kit/libs/draco/gltf/', import.meta.url).href);
       draco.setDecoderConfig({ type: 'wasm' });
       if (typeof draco.preload === 'function') draco.preload();
       const loader = new g.GLTFLoader();
@@ -265,7 +265,7 @@ function instantiateDinoModel(THREE, gltf, cloneSkinned, dino, asset, fossil, op
   };
   root.userData.animateIdle(0);
   root.userData.isModel = true;
-  root.userData.exactAnchors = Boolean(asset.preserveOrigin);
+  root.userData.exactAnchors = Boolean(asset.exactAnchors ?? asset.preserveOrigin);
   root.userData.fossil = fossil;
   root.userData.credit = asset.credit;
   root.userData.lengthM = L;

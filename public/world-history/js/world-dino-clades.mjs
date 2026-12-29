@@ -2,6 +2,8 @@
 // hip at x = 0, ground at y = 0). spine rows: [x, y, halfWidth, up, down] from tail tip to head joint.
 // Limb rows: [x, y, radius] from hip/shoulder to the ground contact; z: [proximal, distal] half spread.
 
+import { buildEastAsiaClades } from './world-dino-clades-east.mjs?v=20261242';
+
 const THEROPOD_SPINE = [
   [-0.56, 0.215, 0.003, 0.003, 0.003],
   [-0.48, 0.235, 0.009, 0.01, 0.01],
@@ -32,7 +34,7 @@ function scaleRows(rows, sx, sw) {
   return rows.map((r) => r.map((v, i) => (i === 0 ? v * sx : i >= 2 ? v * sw : v)));
 }
 
-export const CLADE_PROFILES = Object.freeze({
+const BASE_CLADE_PROFILES = {
   theropod: {
     quad: false,
     spine: THEROPOD_SPINE,
@@ -364,6 +366,11 @@ export const CLADE_PROFILES = Object.freeze({
     stripeFreq: 14,
     teeth: true,
   },
+};
+
+export const CLADE_PROFILES = Object.freeze({
+  ...BASE_CLADE_PROFILES,
+  ...buildEastAsiaClades(BASE_CLADE_PROFILES, scaleRows),
 });
 
 export function profileForClade(clade) {

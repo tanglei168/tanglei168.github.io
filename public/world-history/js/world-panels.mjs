@@ -3,15 +3,15 @@
 // - Right-Docked High-Density Chronicle Sidebar (2 quick icons for People/4Q + inline 同年详图 in every time row + Major Events)
 // - Delegates right-docked Genealogy Card & Milestone Callout Balloon to world-genealogy-ui.mjs
 
-import { findWorldEra } from './world-eras-data.mjs?v=20261241';
-import { WORLD_REGIONS } from './world-polity-names.mjs?v=20261241';
-import { formatWorldYear, resolveChinaSyncInfo } from './world-data-service.mjs?v=20261241';
-import { renderWorldGenealogyCard, renderWorldMilestoneBalloon } from './world-genealogy-ui.mjs?v=20261241';
+import { findWorldEra } from './world-eras-data.mjs?v=20261242';
+import { WORLD_REGIONS } from './world-polity-names.mjs?v=20261242';
+import { formatWorldYear, resolveChinaSyncInfo } from './world-data-service.mjs?v=20261242';
+import { renderWorldGenealogyCard, renderWorldMilestoneBalloon } from './world-genealogy-ui.mjs?v=20261242';
 import {
   renderWorldLegendCard,
   resolveLegendOverviewNote,
   syncLegendMapHoverHighlight,
-} from './world-legend-card.mjs?v=20261241';
+} from './world-legend-card.mjs?v=20261242';
 import {
   closeDinosaurMuseumCard,
   closePersonOrDualCard,
@@ -19,7 +19,7 @@ import {
   openPersonOrDualCard,
   renderAcademicPolityDossier,
   renderEraQuickPopover,
-} from './world-panels-cards.mjs?v=20261241';
+} from './world-panels-cards.mjs?v=20261242';
 
 function el(tag, className = '', text = '') {
   const n = document.createElement(tag);

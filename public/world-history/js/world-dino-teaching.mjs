@@ -1,7 +1,8 @@
 // Teaching-aid layer for the dinosaur exhibit (K12 science): 3D-anchored anatomy hotspots and
 // evidence badges that separate fossil evidence from scientific inference.
-// Hotspot anchors are metres in the procedural / normalised GLB frame: head toward +X, hips near
-// x = 0, ground at y = 0, +Z toward the viewer's default side.
+// Hotspot anchors are metres in the normalised GLB / procedural frame: head toward +X, ground y = 0.
+
+import { GLOBAL_DINO_TEACHING } from './world-dino-teaching-global.mjs?v=20261242';
 
 export const EVIDENCE_KIND_ZH = Object.freeze({
   fossil: '化石直接证据',
@@ -19,41 +20,42 @@ const EVIDENCE_SUBJECT_ZH = Object.freeze({
 
 const EVIDENCE_TITLE_ZH = Object.freeze({
   skeleton: '身体比例和姿态依据骨骼化石复原',
-  feathersfossil: '化石上直接保存了羽毛印痕',
+  feathersfossil: '化石上直接保存了羽毛或羽茎瘤证据',
   feathersnone: '目前没有发现这种恐龙的羽毛化石，复原时不加羽毛',
-  feathersinferred: '依据近亲推断可能有羽毛',
-  skinfossil: '化石上保存了皮肤鳞片印痕',
-  colourmelanosome: '依据化石羽毛中保存的黑素体（色素颗粒）形状复原颜色',
-  colourinferred: '颜色没有化石证据，参考现生动物的保护色推测',
+  feathersinferred: '依据同科近亲化石推断体表覆有原始羽毛',
+  skinfossil: '化石上直接保存了皮肤鳞片印痕',
+  colourmelanosome: '依据化石中保存的黑素体（色素颗粒）显微形态复原颜色',
+  colourinferred: '颜色没有化石直接证据，参考现生动物保护色科学推测',
 });
 
-const T = (part, labelZh, noteZh, anchor) => Object.freeze({ part, labelZh, noteZh, anchor: Object.freeze(anchor) });
+const T = (part, labelZh, noteZh, anchor) =>
+  Object.freeze({ part, labelZh, noteZh, anchor: Object.freeze(anchor) });
 
 export const DINO_TEACHING = Object.freeze({
   lufengosaurus: {
     evidence: { skeleton: 'fossil', feathers: 'none', colour: 'inferred' },
     hotspots: [
-      T('claw', '拇指大爪', '前肢第一指（拇指）长着粗大弯曲的爪，可以钩拉苏铁、蕨类的枝叶，也可能用来自卫。', [1.22, 0.86, 0.36]),
-      T('neck', '长颈小头', '颈部较长、头较小，牙齿像小树叶，边缘有锯齿，适合切割植物。', [1.82, 2.26, 0]),
-      T('legs', '粗壮后肢', '后肢比前肢长而粗壮，研究认为它主要用两条后腿行走；1941 年装架展出，被誉为“中国第一龙”。', [0.12, 1.18, 0.38]),
+      T('claw', '拇指大爪', '前肢第一指（拇指）长着粗大弯曲的爪，可以钩拉苏铁、蕨类的枝叶，也可能用来自卫。', [1.10, 0.62, 0.23]),
+      T('neck', '长颈小头', '颈部较长、头较小，牙齿像小树叶，边缘有锯齿，适合切割植物。', [2.63, 2.18, 0.09]),
+      T('legs', '粗壮后肢', '后肢比前肢长而粗壮，重心靠骨盆；1941 年由杨钟健院士主持装架展出，被誉为“中国第一龙”。', [-0.19, 1.00, 0.22]),
     ],
   },
   mamenchisaurus: {
     evidence: { skeleton: 'fossil', feathers: 'none', colour: 'inferred' },
     hotspots: [
-      T('neck', '超长脖子', '脖子由 19 节颈椎组成，长约 10 米，接近全身长度的一半。颈椎里有许多气腔，像蜂窝一样又轻又结实。', [8.8, 6.75, 0]),
-      T('head', '小小的头', '和巨大的身体相比，头骨非常小。勺子状的牙齿用来摘取树叶，不咀嚼，直接吞下。', [14.05, 8.15, 0.16]),
-      T('legs', '柱子般的腿', '四肢像柱子一样笔直地撑在身体下方，支撑约 26 吨的体重，脚下有厚厚的肉垫。', [0.1, 2.3, 1.4]),
-      T('tail', '离地的尾巴', '蜥脚类的足迹化石中几乎没有尾巴拖地的痕迹，说明尾巴是抬离地面的，和长颈一起保持平衡。', [-4.5, 3.35, 0]),
+      T('neck', '19节超长颈椎', '脖子由 19 节拉长颈椎组成，长约 10 米，接近全身长度的一半；颈椎内部充满蜂窝状气腔以减轻重量。', [6.85, 5.47, -0.23]),
+      T('head', '轻巧小头骨', '和 22 米的庞大躯干相比头骨十分轻巧，勺状牙齿专门刮取银杏与松柏枝叶，整口吞入胃中研磨。', [10.16, 6.84, 0.15]),
+      T('legs', '柱状承重四肢', '四肢像桥墩一样垂直撑在躯干下方，支撑约 26 吨体重，足底具厚实减震肉垫。', [2.62, 2.24, 0.70]),
+      T('tail', '悬空平衡长尾', '足迹化石中几乎不见尾拖痕，说明长尾离地悬空，与前方超长颈部构成精密杠杆平衡。', [-7.55, 3.55, -0.20]),
     ],
   },
   yangchuanosaurus: {
     evidence: { skeleton: 'fossil', feathers: 'none', colour: 'inferred' },
     hotspots: [
-      T('skull', '高大头骨', '头骨又高又长（约 82 厘米），鼻骨上有粗糙的隆起，眼睛前上方有小角状突起，可能用于展示。', [3.35, 4.58, 0.16]),
-      T('teeth', '匕首利齿', '牙齿像弯弯的匕首，前后边缘有细小锯齿，像牛排刀一样切割猎物的肉。', [4.05, 3.78, 0.22]),
-      T('claw', '三指钩爪', '前肢有三根带钩爪的手指，手掌朝内相对，可以抓住猎物，但不能像人一样翻转手腕。', [2.05, 1.98, 0.6]),
-      T('tail', '平衡长尾', '尾巴长而有力，奔跑时向后伸直、离开地面，帮助身体保持平衡。', [-2.85, 3.0, 0]),
+      T('skull', '高耸鼻嵴头骨', '长约 82 厘米的高大头骨保存有粗糙鼻骨隆起与眼眶前上方泪骨角突，兼具视觉展示与咬合力学强化。', [4.18, 3.67, 0.14]),
+      T('teeth', '双侧锯齿利牙', '颌骨排列弯曲如匕首的侧扁利齿，前后缘密布细小锯齿，适合撕裂大型植食恐龙肌肉。', [4.74, 2.98, 0.16]),
+      T('claw', '三指钩爪前肢', '前肢保留强健三指与锋利弯爪，手掌朝内相对，可在高速扑击时牢牢扣住猎物。', [2.81, 1.77, 0.56]),
+      T('tail', '肌质平衡长尾', '尾部粗壮挺直，奔袭转向时作为动态配重平衡前方硕大头骨。', [-3.62, 3.17, 0.13]),
     ],
   },
   sinosauropteryx: {
@@ -62,93 +64,86 @@ export const DINO_TEACHING = Object.freeze({
       feathers: 'fossil',
       colour: 'melanosome',
       colourSubjectZh: '中华龙鸟体色',
-      extra: [{ subjectZh: '羽王龙体色', kind: 'inferred', titleZh: '羽王龙的羽毛颜色没有化石证据，是科学推测' }],
+      extra: [{ subjectZh: '羽王龙体色', kind: 'inferred', titleZh: '华丽羽王龙保存了丝状羽毛印痕，但羽毛颜色属于科学推测' }],
     },
     hotspots: [
-      T('feathers', '羽王龙的丝状羽毛', '华丽羽王龙化石上直接保存了长约 15—20 厘米的丝状羽毛（Xu et al. 2012）。这些羽毛像绒毛，不能飞，可能帮助保暖。', [0.15, 3.46, 0]),
-      T('crest', '羽王龙头冠', '羽王龙鼻骨上方有一道凹凸不平的骨质头冠，可能用于展示。它是暴龙的远亲，体长约 9 米。', [3.12, 3.88, 0.06]),
-      T('tail-rings', '中华龙鸟环纹尾', '中华龙鸟尾巴的羽毛里保存了黑素体（色素颗粒），科学家据此复原出栗红色与浅色相间的环纹（Zhang et al. 2010）。', [1.74, 0.96, 1.32]),
-      T('colour', '中华龙鸟保护色', '黑素体研究还显示它背部颜色深、腹部浅，眼睛周围有深色“面罩”，这样的保护色有助于隐蔽（Smithwick et al. 2017）。', [2.56, 1.08, 1.32]),
+      T('feathers', '羽王龙丝状体羽', '华丽羽王龙化石直接保存了长 15—20 厘米的丝状羽毛（Xu et al. 2012），证实约 1.4 吨的大型暴龙超科依然披羽保温。', [0.40, 2.54, -0.12]),
+      T('crest', '羽王龙鼻骨冠', '羽王龙鼻骨中线耸起凹凸不平的骨质薄冠，前肢仍保留三根带爪手指，比晚期两指霸王龙更原始。', [3.84, 2.45, -0.23]),
+      T('tail-rings', '中华龙鸟环纹尾', '前景中华龙鸟尾部羽毛化石检出褐黑素体，复原出栗红与浅白相间的醒目环纹（Zhang et al. 2010）。', [0.85, 0.47, 1.05]),
+      T('colour', '黑素体面罩保护色', '黑素体分布证实中华龙鸟背深腹浅、眼周具深色面罩，适应辽西森林湖岸隐蔽捕食（Smithwick et al. 2017）。', [1.82, 0.63, 1.04]),
+    ],
+  },
+  psittacosaurus: {
+    evidence: {
+      skeleton: 'fossil',
+      feathers: 'fossil',
+      skin: 'fossil',
+      colour: 'melanosome',
+      extra: [{ subjectZh: '尾鬃刚毛', kind: 'fossil', titleZh: '辽西标本尾部背侧保存一排中空管状刚毛印痕（Mayr et al. 2002）' }],
+    },
+    hotspots: [
+      T('beak', '鹦鹉状角质喙', '吻部高而短，上下颌前端演化出酷似鹦鹉的锋利角质喙，可剪断坚果与苏铁硬叶，是角龙家族的早期祖先。', [0.92, 0.90, -0.19]),
+      T('bristles', '尾部管状刚毛', '辽西热河化石在尾根背侧保存了一排长约 16 厘米的中空管状刚毛（Mayr et al. 2002），可能用于求偶或群体炫耀。', [-0.66, 0.63, 0.04]),
+      T('countershade', '森林反阴影保护色', '科学家通过激光荧光分析化石色素黑素体（Vinther et al. 2016），证实它背部深褐、腹部浅淡，符合密林散射光伪装。', [0.23, 0.60, 0.01]),
     ],
   },
   tsintaosaurus: {
     evidence: { skeleton: 'fossil', feathers: 'none', colour: 'inferred' },
     hotspots: [
-      T('crest', '头顶冠饰', '头顶耸立着由鼻骨等构成的骨质冠饰，内部可能有与鼻腔相连的通道，或许用于展示和发出低沉的叫声。', [3.08, 3.48, 0.0]),
-      T('beak', '鸭子嘴', '嘴的前端宽而扁，没有牙齿，外面包着角质喙，用来切断植物。', [3.74, 2.24, 0.08]),
-      T('teeth', '齿系', '嘴巴两侧有数百颗牙齿紧密排列成“齿系”，旧牙磨坏后新牙会不断长出来接替，能磨碎坚韧的植物。', [3.06, 2.28, 0.24]),
+      T('crest', '中空鼻骨冠棘', '头顶耸立向前上方倾斜的中空管状冠饰（Prieto-Márquez & Wagner 2013 修订复原），连通鼻腔作为低频共鸣器。', [3.78, 3.78, -0.01]),
+      T('beak', '宽扁鸭嘴角质喙', '吻端宽扁无齿、外覆角质喙，可高效括取湖岸成片枝叶。', [4.06, 2.76, 0.09]),
+      T('teeth', '数百颗研磨齿系', '颌骨两侧密布数百颗替生齿组成的“齿系”，能像磨盘一样磨碎富含纤维的晚白垩世植物。', [3.52, 2.87, 0.17]),
     ],
   },
-  eoraptor: {
-    evidence: { skeleton: 'fossil', feathers: 'none', colour: 'inferred' },
+  therizinosaurus: {
+    evidence: { skeleton: 'fossil', feathers: 'inferred', colour: 'inferred' },
     hotspots: [
-      T('teeth', '两种牙齿', '上颌前部是向后弯、带锯齿的牙齿，后部是叶片状牙齿，说明它可能荤素都吃。', [0.4, 0.46, 0.03]),
-      T('legs', '直立后腿', '两条后腿细长、直立在身体下方，体重只有约 10 千克，可以快速奔跑。', [0.04, 0.26, 0.07]),
-      T('hand', '五指小手', '前肢较短，手有五根手指，前三指带爪，可以抓握小猎物。', [0.22, 0.25, 0.06]),
+      T('claws', '1米镰刀巨爪', '前肢三指长有陆生动物史上最长的角质爪（弧长可达 1 米）。力学模拟表明它不适合撕裂猎物，主要用于拉拽树枝与威慑掠食者（Lautenschlager 2014）。', [2.34, 1.58, 0.75]),
+      T('pelvis', '宽大植食腹腔', '虽然属于兽脚亚目（肉食恐龙支系），但它骨盆向后宽展以容纳庞大发酵肠道，彻底转型为慢速高冠植食巨兽。', [-0.10, 2.37, 0.51]),
+      T('plumage', '东亚近亲羽衣证据', '中国辽西近亲北票龙化石保存了浓密原始羽毛印痕（Xu et al. 1999），据此推断晚白垩世戈壁镰刀龙体表亦覆有羽衣。', [2.86, 4.64, 0.16]),
     ],
   },
-  plateosaurus: {
-    evidence: { skeleton: 'fossil', feathers: 'none', colour: 'inferred' },
-    hotspots: [
-      T('hand', '朝内的手掌', '拇指带大爪。研究发现板龙的手掌只能朝向身体内侧，不能翻成手心向下撑地，所以它用两条后腿行走（Bonnan & Senter 2007）。', [1.5, 1.05, 0.42]),
-      T('neck', '长颈小头', '颈部较长、头小，叶片状牙齿适合吃植物，是三叠纪最早的大型植食恐龙之一。', [2.35, 2.5, 0]),
-      T('legs', '会“说话”的腿骨', '腿骨切片上的生长纹显示，成年板龙体长从 4.8 米到 10 米不等，个体差异很大（Sander & Klein 2005）。', [0.15, 1.45, 0.45]),
-    ],
-  },
-  stegosaurus: {
-    evidence: { skeleton: 'fossil', feathers: 'none', colour: 'inferred' },
-    hotspots: [
-      T('plates', '背部骨板', '背上有两排交错排列的骨板，共约 17 块。骨板表面有血管沟，可能用于展示，也可能帮助调节体温。', [-0.6, 3.5, 0]),
-      T('thagomizer', '尾刺', '尾巴末端有 4 根长约 60—90 厘米的骨刺。科学家在异特龙的尾椎上发现过被这种尾刺刺穿的伤口。', [-3.95, 2.05, 0.45]),
-      T('throat', '喉部小骨片', '喉咙下方的皮肤里嵌着许多小骨片，像一层“护颈”，保护脖子的要害。', [2.4, 1.1, 0]),
-    ],
-  },
-  brachiosaurus: {
-    evidence: { skeleton: 'fossil', feathers: 'none', colour: 'inferred' },
-    hotspots: [
-      T('forelimb', '比后腿长的前腿', '腕龙的上臂骨（肱骨）比大腿骨（股骨）还长，肩膀高、臀部低，身体向后倾斜。“腕龙”的名字就来自它的长前肢。', [4.3, 3.6, 1.5]),
-      T('neck', '抬高的长颈', '脖子向上抬起，像长颈鹿一样吃高处的树叶，头可以伸到约 13 米高。', [6.6, 10.2, 0]),
-      T('head', '高耸的鼻拱', '头顶有隆起的鼻骨拱，勺子状的牙齿适合剪下高处的嫩枝。', [7.9, 13.0, 0.3]),
-    ],
-  },
-  spinosaurus: {
+  deinocheirus: {
     evidence: {
       skeleton: 'fossil',
-      feathers: 'none',
+      feathers: 'inferred',
       colour: 'inferred',
-      extra: [{ subjectZh: '桨状尾', kind: 'fossil', titleZh: '2020 年在摩洛哥发现了几乎完整的尾椎化石（Ibrahim et al. 2020）' }],
+      extra: [{ subjectZh: '胃石与鱼鳞胃容物', kind: 'fossil', titleZh: '2014 年完整骨架腹腔发现逾 1400 颗胃石及鱼类骨骼化石（Lee et al. 2014, Nature）' }],
     },
     hotspots: [
-      T('sail', '背帆', '背椎的神经棘最高约 1.65 米，撑起一面高高的“帆”，很可能用来向同类展示。', [0.7, 4.6, 0]),
-      T('snout', '鳄鱼般的嘴', '吻部长而窄，牙齿呈圆锥形、没有锯齿，适合咬住滑溜溜的鱼。吻端有许多小孔，可能能感知水流变化。', [6.2, 3.75, 0.25]),
-      T('tail', '桨状尾巴', '尾椎上有很高的神经棘和长长的人字骨，组成像船桨一样的尾巴，可以在水中推进（Ibrahim et al. 2020）。它游泳到底有多好，科学家还在讨论。', [-4.8, 3.0, 0]),
-      T('legs', '短而致密的后腿', '后腿相对较短，骨头又厚又密，像企鹅和河马的骨头一样，能帮助它在水中下沉。', [0.25, 1.1, 0.85]),
+      T('arms', '2.4米巨型前肢', '1965 年仅发现一对长 2.4 米的三指巨臂，困扰学界近半个世纪；直到 2014 年完整标本发表才揭晓其全貌（Lee et al. 2014）。', [2.93, 1.08, 0.50]),
+      T('hump', '帆状高耸驼峰', '背椎神经棘显著加高并在顶端增粗，通过韧带牵拉在背部隆起高大帆状驼峰，以平衡前方长颈与巨臂力矩。', [0.73, 3.68, 0.00]),
+      T('bill', '无齿鸭嘴与杂食胃石', '吻部向两侧拓宽如琵鹭鸭嘴且完全无齿，腹腔共存 1400 余颗磨食植物胃石与鱼鳞残骸，实证河湖湿地杂食生态。', [4.42, 3.86, 0.02]),
     ],
   },
-  triceratops: {
-    evidence: { skeleton: 'fossil', feathers: 'none', colour: 'inferred' },
+  velociraptor: {
+    evidence: {
+      skeleton: 'fossil',
+      feathers: 'fossil',
+      colour: 'inferred',
+      extra: [{ subjectZh: '展品皮肤说明', kind: 'fossil', titleZh: '尺骨化石保存羽茎瘤证实真实伶盗龙具飞羽（Turner et al. 2007）；本复原高模保留经典鳞片雕塑外观供对比教学' }],
+    },
     hotspots: [
-      T('horns', '三只角', '眼睛上方有两只长约 1 米的角，鼻子上方还有一只短角，“三角龙”因此得名。', [3.85, 2.55, 0.3]),
-      T('frill', '实心颈盾', '颈盾是实心的厚骨板。很多颈盾上有愈合的伤痕，说明三角龙之间曾用角互相较量（Farke et al. 2009）。', [2.35, 2.6, 0.85]),
-      T('beak', '鹦鹉嘴', '嘴前端是像鹦鹉一样的角质喙，后面的牙齿像剪刀一样排列，可以切断坚硬的植物。', [4.4, 1.3, 0.08]),
+      T('sickle', '第II趾镰刀杀戮爪', '后足第二趾高高翘起不着地，避免奔跑磨损，扑上猎物如原角龙时像猛禽脚爪一样扣入软组织固定猎物（Manning et al. 2009）。', [0.16, 0.08, 0.10]),
+      T('quill', '尺骨羽茎瘤与真实体型', '真实蒙古伶盗龙体长仅约 2 米、高约 0.5—0.75 米（火鸡大小），前臂尺骨保存有固定大型飞羽的“羽茎瘤”（Turner et al. 2007, Science），电影里无羽巨型形象并不准确。', [0.36, 0.35, 0.13]),
+      T('tail', '骨化肌腱平衡尾', '尾椎两侧交织着细长骨化肌腱束，使长尾像平衡杆一样在急转弯和腾跃扑击时保持机身稳定；切换“化石”模式可查看著名的戈壁格斗恐龙标本。', [-0.54, 0.43, 0.00]),
     ],
   },
-  tyrannosaurus: {
-    evidence: { skeleton: 'fossil', feathers: 'none', skin: 'fossil', colour: 'inferred' },
+  gallimimus: {
+    evidence: { skeleton: 'fossil', feathers: 'inferred', colour: 'inferred' },
     hotspots: [
-      T('teeth', '香蕉大牙', '牙齿又粗又长像香蕉，咬合力约 3.5 万牛顿，是已知陆生动物中最强之一，能咬碎骨头（Gignac & Erickson 2017）。', [4.5, 4.45, 0.32]),
-      T('eye', '朝前的眼睛', '两只眼睛朝向前方，左右视野重叠约 55 度，能像人一样判断距离（Stevens 2006）。', [3.9, 5.05, 0.4]),
-      T('arm', '短小前肢', '前肢长约 1 米，只有两根带爪的手指。虽然很短，骨骼却很粗壮，它的用途科学家还在研究。', [2.6, 2.95, 0.85]),
-      T('skin', '鳞片皮肤', '皮肤印痕化石显示，霸王龙的脖子、腰部和尾巴上覆盖着细小的鳞片（Bell et al. 2017），成年个体可能没有大面积羽毛。', [-1.6, 4.1, 0.6]),
+      T('beak', '滤食/啄食无齿角质喙', '轻巧头骨前端包裹扁平无齿角质喙，边缘具细密梳状结构，可啄食戈壁绿洲嫩叶、种子与小型无脊椎动物。', [2.01, 2.13, 0.15]),
+      T('metatarsus', '极速奔跑夹跖足', '胫骨显著长于股骨，第三跖骨上端被两侧跖骨夹紧锁定（夹跖构造），缓冲高速奔跑冲击，冲刺时速估计逾 50 公里。', [-0.05, 0.63, 0.12]),
+      T('plumage', '似鸟龙类羽衣证据', '近亲似鸟龙化石已发现成年羽轴印痕（Zelenitsky et al. 2012, Science），证实似鸡龙在体型与覆羽外观上都酷似巨型走禽。', [0.50, 1.42, 0.15]),
     ],
   },
+  ...GLOBAL_DINO_TEACHING,
 });
 
 export function teachingFor(id) {
   return DINO_TEACHING[id] || null;
 }
 
-// Returns [{ subjectZh, kind, labelZh, titleZh }] for the evidence badge row.
 export function evidenceTags(dino) {
   const ev = dino?.evidence;
   if (!ev) return [];
@@ -166,7 +161,6 @@ export function evidenceTags(dino) {
   return tags;
 }
 
-// Freezes catalog entries with their teaching fields attached (hotspots, evidence).
 export function withTeaching(entry) {
   const t = DINO_TEACHING[entry.id];
   if (!t) return Object.freeze({ ...entry, hotspots: Object.freeze([]), evidence: null });

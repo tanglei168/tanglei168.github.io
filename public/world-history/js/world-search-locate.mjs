@@ -3,18 +3,18 @@
 // 20 Dual Comparisons, 170+ CBDB/Pantheon Persons, 8 Statutory Chinese Sovereign Islands,
 // 45 Capitals/Prehistoric Sites, 14 Straits, Era Milestones, and 3,054 Historical Polities.
 
-import { WORLD_CITIES } from './world-cities-data.mjs?v=20261241';
-import { WORLD_DINOSAURS, searchDinosaurs } from './world-dino-catalog.mjs?v=20261241';
-import { WORLD_ERAS } from './world-eras-data.mjs?v=20261241';
+import { WORLD_CITIES } from './world-cities-data.mjs?v=20261242';
+import { WORLD_DINOSAURS, searchDinosaurs } from './world-dino-catalog.mjs?v=20261242';
+import { WORLD_ERAS } from './world-eras-data.mjs?v=20261242';
 import {
   WORLD_DUAL_COMPARISONS,
   WORLD_JOURNEYS,
   WORLD_PERSON_PROFILES,
-} from './world-journeys-data.mjs?v=20261241';
-import { WORLD_PASSES } from './world-passes-corridors.mjs?v=20261241';
-import { getPolitySearchIndex } from './world-polity-names.mjs?v=20261241';
-import { CHINA_SOVEREIGN_ISLANDS } from './world-sovereign-islands.mjs?v=20261241';
-import { formatWorldYear, normalizeWorldYear } from './world-data-service.mjs?v=20261241';
+} from './world-journeys-data.mjs?v=20261242';
+import { WORLD_PASSES } from './world-passes-corridors.mjs?v=20261242';
+import { getPolitySearchIndex } from './world-polity-names.mjs?v=20261242';
+import { CHINA_SOVEREIGN_ISLANDS } from './world-sovereign-islands.mjs?v=20261242';
+import { formatWorldYear, normalizeWorldYear } from './world-data-service.mjs?v=20261242';
 
 export function parseWorldYearQuery(raw) {
   const s = String(raw || '').trim();
@@ -326,7 +326,7 @@ export function queryWorldSearchCatalog(ctrl, query) {
 
 export function getCuratedWorldSearchSuggestions(ctrl) {
   const mamen = WORLD_DINOSAURS.find((d) => d.id === 'mamenchisaurus') || WORLD_DINOSAURS[0];
-  const yutyr = WORLD_DINOSAURS.find((d) => d.id === 'sinosauropteryx_yutyrannus') || WORLD_DINOSAURS[1];
+  const yutyr = WORLD_DINOSAURS.find((d) => d.id === 'sinosauropteryx') || WORLD_DINOSAURS[1];
   const diaoyu = CHINA_SOVEREIGN_ISLANDS[0];
   const huangyan = CHINA_SOVEREIGN_ISLANDS.find((x) => x.id === 'huangyan_dao') || CHINA_SOVEREIGN_ISLANDS[5];
   return [
