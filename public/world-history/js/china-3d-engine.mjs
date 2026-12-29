@@ -12,9 +12,9 @@ import {
   loadChinaDem,
   world3DToGeo,
   world3DToStage,
-} from './china-3d-dem.mjs?v=20261234';
-import { China3DTextureCompositor } from './china-3d-texture.mjs?v=20261234';
-import { China3DOverlayManager } from './china-3d-overlays.mjs?v=20261234';
+} from './china-3d-dem.mjs?v=20261235';
+import { China3DTextureCompositor } from './china-3d-texture.mjs?v=20261235';
+import { China3DOverlayManager } from './china-3d-overlays.mjs?v=20261235';
 
 export class China3DSandboxEngine {
   constructor(hostEl, atlasApp) {
@@ -25,6 +25,8 @@ export class China3DSandboxEngine {
     this.dem = null;
     this.readyPromise = null;
     this.ghostSnap = null;
+    this.syncDirty = false;
+    this.pendingGhostSnap = null;
     this.tween = null;
     this.clockStart = performance.now();
     this.pointerDownPos = null;
@@ -161,6 +163,7 @@ export class China3DSandboxEngine {
     if (this.dem && this.terrainMesh) {
       applyChinaTerrainExaggeration(this.terrainMesh.geometry, this.dem, this.exaggeration);
       this.overlays.rebuild(this.app, this.dem, this.exaggeration);
+      this._projectOverlaysNow();
     }
   }
 
@@ -190,11 +193,30 @@ export class China3DSandboxEngine {
     this._tweenCamera(target, camPos, 620);
   }
 
+  requestSync(ghostSnap = null) {
+    if (ghostSnap) this.pendingGhostSnap = ghostSnap;
+    this.syncDirty = true;
+    if (this.active && !this._rafId) this._startLoop();
+  }
+
+  _projectOverlaysNow(now = performance.now()) {
+    this.camera.updateMatrixWorld();
+    this.overlays.updateFrame(
+      this.camera,
+      this.canvasEl.clientWidth || 1000,
+      this.canvasEl.clientHeight || 700,
+      (now - this.clockStart) * 0.001
+    );
+  }
+
   syncFromAtlas(ghostSnap = null) {
+    this.syncDirty = false;
+    this.pendingGhostSnap = null;
     if (!this.active || !this.dem) return;
     if (ghostSnap) this.ghostSnap = ghostSnap;
     this.compositor.renderFromAtlas(this.app, ghostSnap || null);
     this.overlays.rebuild(this.app, this.dem, this.exaggeration);
+    this._projectOverlaysNow();
   }
 
   _syncCameraFrom2D() {
@@ -289,6 +311,7 @@ export class China3DSandboxEngine {
       const [sx, sy] = world3DToStage(hit.point.x, hit.point.z);
       this.app._previewLocatePin(sx, sy);
       this.overlays.rebuild(this.app, this.dem, this.exaggeration);
+      this._projectOverlaysNow();
       return;
     }
 
@@ -351,12 +374,15 @@ export class China3DSandboxEngine {
         this.camera.position.x += dx;
         this.camera.position.z += dz;
       }
-      this.overlays.updateFrame(
-        this.camera,
-        this.canvasEl.clientWidth || 1000,
-        this.canvasEl.clientHeight || 700,
-        (now - this.clockStart) * 0.001
-      );
+      if (this.syncDirty && this.dem) {
+        const g = this.pendingGhostSnap;
+        this.syncDirty = false;
+        this.pendingGhostSnap = null;
+        if (g) this.ghostSnap = g;
+        this.compositor.renderFromAtlas(this.app, g || null);
+        this.overlays.rebuild(this.app, this.dem, this.exaggeration);
+      }
+      this._projectOverlaysNow(now);
       this.renderer.render(this.scene, this.camera);
     };
     this._rafId = requestAnimationFrame(tick);

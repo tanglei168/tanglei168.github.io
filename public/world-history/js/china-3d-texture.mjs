@@ -11,8 +11,8 @@ import {
   strokeSegmentBatch,
   traceRing,
   traceShape,
-} from './china-3d-labels.mjs?v=20261234';
-import { classifyProvinceBoundaries, sortChinaPolitiesForRender } from './china-3d-topo.mjs?v=20261234';
+} from './china-3d-labels.mjs?v=20261235';
+import { classifyProvinceBoundaries, sortChinaPolitiesForRender } from './china-3d-topo.mjs?v=20261235';
 
 export { classifyProvinceBoundaries, sortChinaPolitiesForRender };
 

@@ -143,7 +143,8 @@ export function buildHaloRing(kit, color = PIN_COLORS.warn, size = 1) {
 }
 
 export function animateHalo(ring, elapsedSec, phase = 0) {
-  const t = (elapsedSec * 0.7 + phase) % 1;
+  const raw = (elapsedSec * 0.7 + phase) % 1;
+  const t = raw < 0 ? raw + 1 : raw;
   const base = ring.userData.baseScale || 1;
   ring.scale.setScalar(base * (0.8 + t * 1.6));
   ring.material.opacity = 0.62 * (1 - t);

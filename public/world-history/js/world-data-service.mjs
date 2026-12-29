@@ -2,23 +2,23 @@
 // synchronous memory cache + Cache Storage persistence + sliding-window & idle background prefetcher,
 // 100% Chinese lexicon & academic lore/persons hydration, spatial genealogy, and China sync.
 
-import { WORLD_CITIES } from './world-cities-data.mjs?v=20261234';
-import { WORLD_DINOSAURS } from './world-dino-catalog.mjs?v=20261234';
+import { WORLD_CITIES } from './world-cities-data.mjs?v=20261235';
+import { WORLD_DINOSAURS } from './world-dino-catalog.mjs?v=20261235';
 import {
   WORLD_ERAS,
   getLandmarkEvents,
   setWorldLoreBundle,
-} from './world-eras-data.mjs?v=20261234';
-import { setWorldPersonsBundle } from './world-journeys-data.mjs?v=20261234';
-import { WORLD_PASSES } from './world-passes-corridors.mjs?v=20261234';
+} from './world-eras-data.mjs?v=20261235';
+import { setWorldPersonsBundle } from './world-journeys-data.mjs?v=20261235';
+import { WORLD_PASSES } from './world-passes-corridors.mjs?v=20261235';
 import {
   POLITY_LABEL_ANCHORS,
   WORLD_REGIONS,
   setPolityLexicon,
   setPolitySearchIndex,
   translatePolityName,
-} from './world-polity-names.mjs?v=20261234';
-import { CHINA_SOVEREIGN_ISLANDS } from './world-sovereign-islands.mjs?v=20261234';
+} from './world-polity-names.mjs?v=20261235';
+import { CHINA_SOVEREIGN_ISLANDS } from './world-sovereign-islands.mjs?v=20261235';
 import {
   formatWorldYear,
   greatCircleKm,
@@ -28,8 +28,8 @@ import {
   polityTint,
   regionForCoord,
   resolveChinaSyncInfo,
-} from './world-geo-utils.mjs?v=20261234';
-import { adaptWorldFeaturesForYear } from './world-year-adapter.mjs?v=20261234';
+} from './world-geo-utils.mjs?v=20261235';
+import { adaptWorldFeaturesForYear } from './world-year-adapter.mjs?v=20261235';
 
 export {
   formatWorldYear,
@@ -42,7 +42,7 @@ export {
   resolveChinaSyncInfo,
 };
 
-const SNAP_CACHE_NAME = 'shanhai-world-snapshots-v20261234';
+const SNAP_CACHE_NAME = 'shanhai-world-snapshots-v20261235';
 
 async function fetchSnapshotJson(url) {
   if (typeof window !== 'undefined' && 'caches' in window) {

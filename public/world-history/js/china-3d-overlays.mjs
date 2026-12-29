@@ -3,9 +3,9 @@
 // 3D parabolic person journey & custom poetry arcs, and 3D locate-quiz pins.
 
 import * as THREE from '../vendor/three/three.module.min.js';
-import { geoToWorld3D, stageToWorld3D } from './china-3d-dem.mjs?v=20261234';
-import { selectVisible3DSettlementsAndPasses } from './china-3d-topo.mjs?v=20261234';
-import { createPinKit, buildMapPin, buildHaloRing, animateHalo, PIN_COLORS } from './map-pin-3d.mjs?v=20261234';
+import { geoToWorld3D, stageToWorld3D } from './china-3d-dem.mjs?v=20261235';
+import { selectVisible3DSettlementsAndPasses } from './china-3d-topo.mjs?v=20261235';
+import { createPinKit, buildMapPin, buildHaloRing, animateHalo, PIN_COLORS } from './map-pin-3d.mjs?v=20261235';
 
 // Sandbox world units are ~3x the globe's, so pins are scaled up uniformly per role.
 const PIN_SCALE = Object.freeze({ capital: 3.4, city: 2.6, pass: 2.6, milestone: 2.8, stop: 2.8, trace: 3.4 });
@@ -17,17 +17,29 @@ function isChecked(id, fallback = true) {
   return el ? Boolean(el.checked) : fallback;
 }
 
-function disposeGroup(group) {
+function disposeGroup(group, sharedGeoms) {
   while (group.children.length > 0) {
     const child = group.children.pop();
-    if (child.children && child.children.length > 0) disposeGroup(child);
-    if (child.geometry) child.geometry.dispose();
+    if (child.children && child.children.length > 0) disposeGroup(child, sharedGeoms);
+    if (child.geometry && (!sharedGeoms || !sharedGeoms.has(child.geometry))) {
+      child.geometry.dispose();
+    }
     if (child.material) {
       if (Array.isArray(child.material)) child.material.forEach((m) => m.dispose());
       else child.material.dispose();
     }
   }
 }
+
+const LABEL_PRIORITY = Object.freeze({
+  'quiz-confirm': 6,
+  'quiz-next': 6,
+  'route-active': 5,
+  cap: 4,
+  route: 3,
+  city: 2,
+  pass: 1,
+});
 
 export class China3DOverlayManager {
   constructor(rootScene, labelLayerEl) {
@@ -39,6 +51,18 @@ export class China3DOverlayManager {
     this.pinGroup = new THREE.Group();
     this.group.add(this.corridorGroup, this.markerGroup, this.journeyGroup, this.pinGroup);
     this.labelLayerEl = labelLayerEl;
+    this.kit = createPinKit();
+    this.kitGeoms = new Set([
+      this.kit.stem,
+      this.kit.drop,
+      this.kit.collar,
+      this.kit.dot,
+      this.kit.diamond,
+      this.kit.base,
+      this.kit.halo,
+    ]);
+    this.labelNodes = new Map();
+    this.activeLabelKeys = new Set();
     this.interactiveMeshes = [];
     this.labelItems = [];
     this.pulseTargets = [];
@@ -65,18 +89,17 @@ export class China3DOverlayManager {
 
   rebuild(app, dem, exaggeration) {
     if (!app || !dem) return;
-    disposeGroup(this.corridorGroup);
-    disposeGroup(this.markerGroup);
-    disposeGroup(this.journeyGroup);
-    disposeGroup(this.pinGroup);
+    disposeGroup(this.corridorGroup, this.kitGeoms);
+    disposeGroup(this.markerGroup, this.kitGeoms);
+    disposeGroup(this.journeyGroup, this.kitGeoms);
+    disposeGroup(this.pinGroup, this.kitGeoms);
     this.interactiveMeshes = [];
     this.labelItems = [];
+    this.activeLabelKeys.clear();
     this.pulseTargets = [];
     this.haloTargets = [];
-    this.kit = createPinKit();
     this.activeArcCurve = null;
     this.travelSpark = null;
-    if (this.labelLayerEl) this.labelLayerEl.replaceChildren();
 
     const dynasty = app.dynasties[app.dynastyIdx] || app.dynasties[0];
     const inQuiz = Boolean(app.challenge);
@@ -92,6 +115,14 @@ export class China3DOverlayManager {
     }
     this._buildTrajectories(app, dem, exaggeration);
     this._buildPins(app, dem, exaggeration);
+
+    for (const [k, rec] of this.labelNodes.entries()) {
+      if (!this.activeLabelKeys.has(k)) {
+        rec.el.remove();
+        this.labelNodes.delete(k);
+      }
+    }
+    this.labelItems.sort((a, b) => (LABEL_PRIORITY[b.variant] || 0) - (LABEL_PRIORITY[a.variant] || 0));
   }
 
   _buildCorridors(app, dem, exaggeration) {
@@ -139,14 +170,18 @@ export class China3DOverlayManager {
       const pos = geoToWorld3D(dem, coord[0], coord[1], exaggeration, 0.02);
       const ud = { kind: 'place', lng: coord[0], lat: coord[1], label };
       const top = this._pin(pos, isCap ? 'capital' : 'city', isCap ? PIN_SCALE.capital : PIN_SCALE.city, ud);
-      if (showLabel) this._registerLabel(top, label, isCap ? 'cap' : 'city', coord);
+      if (showLabel) {
+        const key = `place:${coord[0].toFixed(4)},${coord[1].toFixed(4)}`;
+        this._registerLabel(top, label, isCap ? 'cap' : 'city', coord, null, key);
+      }
     }
 
     for (const p of passes) {
       const pos = geoToWorld3D(dem, p.coord[0], p.coord[1], exaggeration, 0.02);
       const ud = { kind: 'pass', lng: p.coord[0], lat: p.coord[1], label: p.label };
       const top = this._pin(pos, 'pass', PIN_SCALE.pass, ud);
-      this._registerLabel(top, p.label, 'pass', p.coord);
+      const key = `pass:${p.coord[0].toFixed(4)},${p.coord[1].toFixed(4)}`;
+      this._registerLabel(top, p.label, 'pass', p.coord, null, key);
     }
   }
 
@@ -158,7 +193,7 @@ export class China3DOverlayManager {
       if (!isActive && Math.abs(m.year - app.year) > 35) continue;
       const pos = geoToWorld3D(dem, m.coord[0], m.coord[1], exaggeration, 0.02);
       const ud = { kind: 'milestone', milestone: m, dynasty, lng: m.coord[0], lat: m.coord[1] };
-      const halo = { color: PIN_COLORS.warn, size: isActive ? 2.0 : 1.4, phase: (m.year % 7) / 7 };
+      const halo = { color: PIN_COLORS.warn, size: isActive ? 2.0 : 1.4, phase: (((m.year % 7) + 7) % 7) / 7 };
       this._pin(pos, isActive ? 'milestone-active' : 'milestone', PIN_SCALE.milestone, ud, this.markerGroup, halo);
     }
   }
@@ -225,7 +260,7 @@ export class China3DOverlayManager {
       const ud = { kind: isPerson ? 'person-stop' : 'route-stop', stopIdx: st.idx, lng: st.coord[0], lat: st.coord[1] };
       const halo = isCur ? { color: PIN_COLORS.green, size: 1.9 } : null;
       const top = this._pin(pos, isCur ? 'stop-active' : 'stop', PIN_SCALE.stop, ud, this.journeyGroup, halo);
-      this._registerLabel(top, st.label, isCur ? 'route-active' : 'route', st.coord);
+      this._registerLabel(top, st.label, isCur ? 'route-active' : 'route', st.coord, null, `stop:${isPerson ? 'p' : 'r'}:${st.idx}`);
     }
   }
 
@@ -244,7 +279,7 @@ export class China3DOverlayManager {
         if (app.challenge && Array.isArray(app.challenge.pendingGuess)) {
           app._evaluateLocateClick(app.challenge.pendingGuess[0], app.challenge.pendingGuess[1]);
         }
-      });
+      }, 'quiz:confirm');
     } else if (q && q.answered && q.deck[q.index]) {
       const ansCoord = q.deck[q.index].settlement.coord;
       const ansGround = geoToWorld3D(dem, ansCoord[0], ansCoord[1], exaggeration, 0.02);
@@ -254,24 +289,43 @@ export class China3DOverlayManager {
         const nextBtn = document.getElementById('act-next-round');
         if (nextBtn && typeof nextBtn.onclick === 'function') nextBtn.onclick();
         else if (typeof app._advanceChallengeRound === 'function') app._advanceChallengeRound();
-      });
+      }, 'quiz:next');
     }
   }
 
-  _registerLabel(worldPos, text, variant, coord, onClick = null) {
+  _registerLabel(worldPos, text, variant, coord, onClick = null, key = '') {
     if (!this.labelLayerEl || !text) return;
-    const el = document.createElement(onClick ? 'button' : 'div');
-    if (onClick) el.type = 'button';
-    el.className = `c3d-label c3d-label-${variant}`;
-    el.textContent = text;
-    if (onClick) {
-      el.addEventListener('click', (ev) => {
-        ev.stopPropagation();
-        onClick();
-      });
+    const baseKey = key || `${variant}:${coord ? `${coord[0].toFixed(4)},${coord[1].toFixed(4)}` : text}`;
+    let nodeKey = baseKey;
+    if (this.activeLabelKeys.has(nodeKey)) nodeKey = `${baseKey}#${this.activeLabelKeys.size}`;
+    this.activeLabelKeys.add(nodeKey);
+
+    const isButton = Boolean(onClick);
+    let rec = this.labelNodes.get(nodeKey);
+    if (rec && rec.isButton !== isButton) {
+      rec.el.remove();
+      this.labelNodes.delete(nodeKey);
+      rec = null;
     }
-    this.labelLayerEl.appendChild(el);
-    this.labelItems.push({ el, worldPos: worldPos.clone(), variant, coord, interactive: Boolean(onClick) });
+    if (!rec) {
+      const el = document.createElement(isButton ? 'button' : 'div');
+      if (isButton) el.type = 'button';
+      el.style.display = 'none';
+      rec = { el, isButton, onClick: null };
+      if (isButton) {
+        el.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          if (typeof rec.onClick === 'function') rec.onClick();
+        });
+      }
+      this.labelLayerEl.appendChild(el);
+      this.labelNodes.set(nodeKey, rec);
+    }
+    rec.onClick = onClick;
+    const nextClass = `c3d-label c3d-label-${variant}`;
+    if (rec.el.className !== nextClass) rec.el.className = nextClass;
+    if (rec.el.textContent !== text) rec.el.textContent = text;
+    this.labelItems.push({ el: rec.el, worldPos: worldPos.clone(), variant, coord, interactive: isButton });
   }
 
   updateFrame(camera, width, height, elapsedSec) {
@@ -293,27 +347,28 @@ export class China3DOverlayManager {
       proj.y += 0.55;
       proj.project(camera);
       if (proj.z > 0.995 || proj.z < -0.995) {
-        item.el.style.display = 'none';
+        if (item.el.style.display !== 'none') item.el.style.display = 'none';
         continue;
       }
       const sx = (proj.x * 0.5 + 0.5) * width;
       const sy = (-proj.y * 0.5 + 0.5) * height;
       if (sx < 16 || sx > width - 16 || sy < 16 || sy > height - 16) {
-        item.el.style.display = 'none';
+        if (item.el.style.display !== 'none') item.el.style.display = 'none';
         continue;
       }
-      const priority = item.interactive || item.variant === 'cap' || item.variant === 'route-active';
+      const isPriority = item.interactive || item.variant === 'cap' || item.variant === 'route-active';
       const boxW = Math.min(180, item.el.textContent.length * 13 + 18);
       if (
-        !priority &&
+        !isPriority &&
         occupied.some((o) => Math.abs(o.x - sx) < (o.w + boxW) * 0.5 && Math.abs(o.y - sy) < 24)
       ) {
-        item.el.style.display = 'none';
+        if (item.el.style.display !== 'none') item.el.style.display = 'none';
         continue;
       }
       occupied.push({ x: sx, y: sy, w: boxW });
-      item.el.style.display = '';
-      item.el.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) translate(-50%, -100%)`;
+      const nextTransform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) translate(-50%, -100%)`;
+      if (item.el.style.transform !== nextTransform) item.el.style.transform = nextTransform;
+      if (item.el.style.display !== '') item.el.style.display = '';
     }
   }
 }

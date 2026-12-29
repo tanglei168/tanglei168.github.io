@@ -2,14 +2,14 @@
 // Mesozoic 3D Dinosaur Turntable, 3-Tier Academic Persons, Statutory Sovereign Islands, and Deep-Link state sync.
 
 import '../vendor/d3/d3.min.js';
-import { dinosaursForYear, findDinosaurById } from './world-dino-catalog.mjs?v=20261234';
-import { prewarmDinoAssets } from './world-dino-gltf.mjs?v=20261234';
-import { findWorldEra } from './world-eras-data.mjs?v=20261234';
-import { WorldDataService, normalizeWorldYear } from './world-data-service.mjs?v=20261234';
-import { World2DStage } from './world-2d-stage.mjs?v=20261234';
-import { World3DGlobe } from './world-3d-globe.mjs?v=20261234';
-import { WorldPanelsRenderer } from './world-panels.mjs?v=20261234';
-import { WorldGameplayController } from './world-gameplay.mjs?v=20261234';
+import { dinosaursForYear, findDinosaurById } from './world-dino-catalog.mjs?v=20261235';
+import { prewarmDinoAssets } from './world-dino-gltf.mjs?v=20261235';
+import { findWorldEra } from './world-eras-data.mjs?v=20261235';
+import { WorldDataService, normalizeWorldYear } from './world-data-service.mjs?v=20261235';
+import { World2DStage } from './world-2d-stage.mjs?v=20261235';
+import { World3DGlobe } from './world-3d-globe.mjs?v=20261235';
+import { WorldPanelsRenderer } from './world-panels.mjs?v=20261235';
+import { WorldGameplayController } from './world-gameplay.mjs?v=20261235';
 import {
   createWorldControllerHooks,
   handleWorldKeydown,
@@ -21,13 +21,13 @@ import {
   stepWorldMilestone,
   syncAutoplayBtnUi,
   syncWorldUrlState,
-} from './world-controller-hooks.mjs?v=20261234';
+} from './world-controller-hooks.mjs?v=20261235';
 import {
   bindWorldDomControls,
   buildWorldEraScrubber,
   syncWorldScrubberUi,
-} from './world-scrubber.mjs?v=20261234';
-import { locateOnWorldAtlas, queryWorldSearchCatalog } from './world-search-locate.mjs?v=20261234';
+} from './world-scrubber.mjs?v=20261235';
+import { locateOnWorldAtlas, queryWorldSearchCatalog } from './world-search-locate.mjs?v=20261235';
 
 const CARD_XFRAC = () => (typeof window !== 'undefined' && window.innerWidth > 960 ? 0.38 : 0.5);
 

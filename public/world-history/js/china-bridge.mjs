@@ -1,23 +1,14 @@
 // Bridge attaching China3DSandboxEngine and unified World-China hooks onto HistoricalAtlasController.
 
-import { China3DSandboxEngine } from './china-3d-engine.mjs?v=20261234';
+import { China3DSandboxEngine } from './china-3d-engine.mjs?v=20261235';
 
 export function installChinaBridge(onChinaStateChange) {
   let engine = null;
   let dimension = '2d';
-  let syncQueued = false;
-  let pendingGhostSnap = null;
 
   function queue3DSync(ghostSnap = null) {
-    if (ghostSnap) pendingGhostSnap = ghostSnap;
-    if (!engine || dimension !== '3d' || syncQueued) return;
-    syncQueued = true;
-    requestAnimationFrame(() => {
-      syncQueued = false;
-      const g = pendingGhostSnap;
-      pendingGhostSnap = null;
-      engine.syncFromAtlas(g);
-    });
+    if (!engine || dimension !== '3d') return;
+    engine.requestSync(ghostSnap);
   }
 
   function wrapProtoMethod(Proto, methodName, afterFn) {

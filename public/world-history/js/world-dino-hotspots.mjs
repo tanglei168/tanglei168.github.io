@@ -83,6 +83,7 @@ export class DinoHotspotController {
       this.anchorRelY.push(clamp((worldPt.y - minY) / spanY, 0, 1));
 
       const grp = svgEl('g', 'w-dino-leader-grp');
+      grp.style.display = 'none';
       const haloLine = svgEl('line', 'w-dino-leader-halo');
       const redLine = svgEl('line', 'w-dino-leader-line');
       const dot = svgEl('circle', 'w-dino-anchor-dot');
@@ -94,6 +95,7 @@ export class DinoHotspotController {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'w-dino-pin';
+      btn.style.display = 'none';
       btn.textContent = String(i + 1);
       btn.title = `${i + 1}. ${h.labelZh}`;
       btn.setAttribute('aria-label', `解剖特征 ${i + 1}：${h.labelZh}`);

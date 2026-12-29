@@ -3,15 +3,15 @@
 // - 90-Polity Academic Dossier Card (capital chain, institutions, narrative, primary quote & monographs)
 // - Tier-2 Person Profile & Tier-3 Contemporaneous East-West Dual Comparison Cards
 
-import { WORLD_DINOSAURS, dinosaursForYear } from './world-dino-catalog.mjs?v=20261234';
-import { prewarmDinoAssets } from './world-dino-gltf.mjs?v=20261234';
-import { DinoTurntableInspector } from './world-dino-turntable.mjs?v=20261234';
-import { evidenceTags } from './world-dino-teaching.mjs?v=20261234';
-import { getAcademicPolityProfile } from './world-eras-data.mjs?v=20261234';
-import { personsActiveNearYear } from './world-journeys-data.mjs?v=20261234';
-import { WORLD_CORRIDORS } from './world-passes-corridors.mjs?v=20261234';
-import { translatePolityName } from './world-polity-names.mjs?v=20261234';
-import { formatWorldYear } from './world-data-service.mjs?v=20261234';
+import { WORLD_DINOSAURS, dinosaursForYear } from './world-dino-catalog.mjs?v=20261235';
+import { prewarmDinoAssets } from './world-dino-gltf.mjs?v=20261235';
+import { DinoTurntableInspector } from './world-dino-turntable.mjs?v=20261235';
+import { evidenceTags } from './world-dino-teaching.mjs?v=20261235';
+import { getAcademicPolityProfile } from './world-eras-data.mjs?v=20261235';
+import { personsActiveNearYear } from './world-journeys-data.mjs?v=20261235';
+import { WORLD_CORRIDORS } from './world-passes-corridors.mjs?v=20261235';
+import { translatePolityName } from './world-polity-names.mjs?v=20261235';
+import { formatWorldYear } from './world-data-service.mjs?v=20261235';
 
 function el(tag, className = '', text = '') {
   const n = document.createElement(tag);
