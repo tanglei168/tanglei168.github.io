@@ -4,7 +4,7 @@
 
 import * as THREE from '../vendor/three/three.module.min.js';
 import { OrbitControls } from '../vendor/three/orbit-controls.js';
-import { buildDinosaurMesh, buildHumanScaleMesh } from './world-dino-meshes.mjs?v=20261244';
+import { buildDinosaurMesh, buildHumanScaleMesh } from './world-dino-meshes.mjs?v=20261245';
 import {
   applyHumanModelSync,
   buildCachedDinoModelSync,
@@ -15,7 +15,7 @@ import {
   loadDinoModel,
   prewarmDinoAssets,
   swapInHumanScaleModel,
-} from './world-dino-gltf.mjs?v=20261244';
+} from './world-dino-gltf.mjs?v=20261245';
 import {
   gradientTexture,
   blobTexture,
@@ -23,17 +23,10 @@ import {
   rebuildPedestal,
   sampleSpecimenProfile,
   DinoHotspotController,
-} from './world-dino-stage-ui.mjs?v=20261244';
-
-function makeChip(label, active, onClick, title = '') {
-  const btn = document.createElement('button');
-  btn.type = 'button';
-  btn.className = active ? 'w-dino-chip is-active' : 'w-dino-chip';
-  btn.textContent = label;
-  if (title) btn.title = title;
-  btn.addEventListener('click', onClick);
-  return btn;
-}
+  makeDinoChip,
+  toggleDinoCardFullscreen,
+  bindDinoFullscreenSync,
+} from './world-dino-stage-ui.mjs?v=20261245';
 
 export class DinoTurntableInspector {
   constructor() {
@@ -41,7 +34,7 @@ export class DinoTurntableInspector {
     this.currentDino = null;
     this.showHuman = true;
     this.showGrid = true;
-    this.autoRotate = true;
+    this.autoRotate = false;
     this.fossilMode = false;
     this.rafId = 0;
     this.loadSeq = 0;
@@ -59,6 +52,7 @@ export class DinoTurntableInspector {
 
     this._buildDom();
     this._initScene();
+    bindDinoFullscreenSync(() => this.resizeAndReframe());
   }
 
   _buildDom() {
@@ -87,33 +81,36 @@ export class DinoTurntableInspector {
     const btnWrap = document.createElement('div');
     btnWrap.className = 'w-dino-btns';
 
-    this.spinBtn = makeChip('360° 旋转', true, () => {
+    this.spinBtn = makeDinoChip('360° 旋转', false, () => {
       this.autoRotate = !this.autoRotate;
       this.controls.autoRotate = this.autoRotate;
       this.spinBtn.classList.toggle('is-active', this.autoRotate);
+      this.spinBtn.setAttribute('aria-pressed', this.autoRotate ? 'true' : 'false');
     });
-    this.humanBtn = makeChip('1.70m 人类参照', true, () => {
+    this.humanBtn = makeDinoChip('1.70m 人类参照', true, () => {
       this.showHuman = !this.showHuman;
       if (this.humanGroup) this.humanGroup.visible = this.showHuman;
       this.humanBtn.classList.toggle('is-active', this.showHuman);
     });
-    this.gridBtn = makeChip('1m 标尺网格', true, () => {
+    this.gridBtn = makeDinoChip('1m 标尺网格', true, () => {
       this.showGrid = !this.showGrid;
       if (this.gridGroup) this.gridGroup.visible = this.showGrid;
       this.gridBtn.classList.toggle('is-active', this.showGrid);
     }, '切换台面 1 米 / 5 米等比例标尺网格');
-    const resetBtn = makeChip('复位视角', false, () => this._frameSpecimen());
-    this.fossilBtn = makeChip('复原 / 化石', false, () => {
+    const resetBtn = makeDinoChip('复位视角', false, () => this._frameSpecimen());
+    this.fossilBtn = makeDinoChip('复原 / 化石', false, () => {
       this.fossilMode = !this.fossilMode;
       this._syncFossilBtn();
       this._presentCurrentDinosaur();
     }, '切换：复原模型 / 化石骨架');
     this.fossilBtn.style.display = 'none';
+    this.fsChip = makeDinoChip('全屏', false, () => this.toggleFullscreen(), '全屏检视 3D 恐龙模型');
+    this.fsChip.dataset.dinoFsChip = '1';
 
     this.creditEl = document.createElement('div');
     this.creditEl.className = 'w-dino-credit';
 
-    btnWrap.append(this.spinBtn, this.humanBtn, this.gridBtn, resetBtn, this.fossilBtn);
+    btnWrap.append(this.spinBtn, this.humanBtn, this.gridBtn, resetBtn, this.fossilBtn, this.fsChip);
     this.barEl.append(this.scaleBadge, btnWrap);
     this.stageEl.append(this.canvasEl, this.hotspots.pinsEl, this.barEl, this.creditEl, this.loadingEl);
     this.rootEl.append(this.stageEl, this.hotspots.calloutEl);
@@ -135,7 +132,7 @@ export class DinoTurntableInspector {
     this.controls = new OrbitControls(this.camera, this.canvasEl);
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.08;
-    this.controls.autoRotate = true;
+    this.controls.autoRotate = false;
     this.controls.autoRotateSpeed = 1.05;
     this.controls.maxPolarAngle = Math.PI * 0.47;
 
@@ -371,6 +368,8 @@ export class DinoTurntableInspector {
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
   }
+  resizeAndReframe() { this.resize(); this._frameSpecimen(); }
+  toggleFullscreen() { return toggleDinoCardFullscreen({ onResize: () => this.resizeAndReframe() }); }
 
   _startLoop() {
     if (this.rafId) return;

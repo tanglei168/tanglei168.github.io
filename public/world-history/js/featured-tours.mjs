@@ -1,6 +1,6 @@
 // Curated Featured Tours across World 2D/3D Globe & China 3D Topographic Sandbox + Cloud/Local Bookmarks.
 
-import { formatWorldYear } from './world-data-service.mjs?v=20261244';
+import { formatWorldYear } from './world-data-service.mjs?v=20261245';
 
 export const FEATURED_TOURS = Object.freeze([
   {
@@ -68,18 +68,20 @@ export const FEATURED_TOURS = Object.freeze([
   },
   {
     id: 'zheng-chenggong-taiwan',
-    title: '世界 2D/3D · 1662年郑成功驱荷收复中国台湾',
+    title: '中国 3D 沙盘 · 1662年郑成功驱荷收复中国台湾',
     sub: '厦门—澎湖—鹿耳门—赤嵌—热兰遮城受降复台全线',
-    scope: 'world',
-    dim: '2d',
-    person: 'zheng_chenggong',
+    scope: 'china',
+    dim: '3d',
+    year: 1662,
+    person: 'zhengchenggong',
   },
   {
     id: 'xuanzang-eurasia-3d',
-    title: '世界 3D 地球 · 玄奘万里西行求法',
+    title: '中国 3D 沙盘 · 玄奘万里西行求法',
     sub: '627—645 · 长安越葱岭至撒马尔罕、那烂陀寺与曲女城',
-    scope: 'world',
+    scope: 'china',
     dim: '3d',
+    year: 629,
     person: 'xuanzang',
   },
   {

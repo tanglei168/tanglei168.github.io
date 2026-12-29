@@ -1,6 +1,6 @@
 // East Asian Gobi Mesozoic Dinosaur Icons (4 Sketchfab CC-BY 4.0 Masterpieces, Late Cretaceous 75-70 Ma).
 
-import { withTeaching } from './world-dino-teaching.mjs?v=20261244';
+import { withTeaching } from './world-dino-teaching.mjs?v=20261245';
 
 export const EAST_ASIA_DINOSAURS = Object.freeze(
   [

@@ -209,5 +209,130 @@ export function sampleSpecimenProfile(THREE, root) {
   return { box, slices };
 }
 
-export { DinoHotspotController } from './world-dino-hotspots.mjs?v=20261244';
+export { DinoHotspotController } from './world-dino-hotspots.mjs?v=20261245';
+
+const SVG_URI = 'http://www.w3.org/2000/svg';
+const EXPAND_D = 'M2.5 6.2V2.5h3.7M9.8 2.5h3.7v3.7M13.5 9.8v3.7H9.8M6.2 13.5H2.5V9.8';
+const COLLAPSE_D = 'M6.2 2.5v3.7H2.5M13.5 6.2H9.8V2.5M9.8 13.5V9.8h3.7M2.5 9.8h3.7v3.7';
+const fsResizeRegistry = new WeakMap();
+
+export function makeDinoChip(label, active, onClick, title = '') {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = active ? 'w-dino-chip is-active' : 'w-dino-chip';
+  btn.textContent = label;
+  btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+  if (title) btn.title = title;
+  btn.addEventListener('click', onClick);
+  return btn;
+}
+
+function syncDinoFsBtn(btn, isFs) {
+  if (!btn) return;
+  btn.classList.toggle('is-active', isFs);
+  btn.setAttribute('aria-pressed', isFs ? 'true' : 'false');
+  const tip = isFs ? '退出恐龙 3D 全屏检视（Esc）' : '全屏检视 3D 恐龙模型';
+  btn.title = tip;
+  btn.setAttribute('aria-label', tip);
+  const pathEl = btn.children?.[0]?.children?.[0];
+  if (pathEl?.setAttribute) pathEl.setAttribute('d', isFs ? COLLAPSE_D : EXPAND_D);
+}
+
+function syncDinoFsControls(doc, isFs) {
+  syncDinoFsBtn(doc?.getElementById?.('w-dino-fs-btn'), isFs);
+  const chips = doc?.querySelectorAll?.('[data-dino-fs-chip]') || [];
+  for (const chip of chips) {
+    chip.classList.toggle('is-active', isFs);
+    chip.setAttribute('aria-pressed', isFs ? 'true' : 'false');
+    chip.textContent = isFs ? '退出全屏' : '全屏';
+    chip.title = isFs ? '退出全屏检视（Esc）' : '全屏检视 3D 恐龙模型';
+  }
+}
+
+export function createDinoFullscreenBtn(onToggle, doc = globalThis.document) {
+  const btn = doc.createElement('button');
+  btn.type = 'button';
+  btn.id = 'w-dino-fs-btn';
+  btn.className = 'wj-close w-dino-fs-btn';
+  const svg = doc.createElementNS(SVG_URI, 'svg');
+  svg.setAttribute('viewBox', '0 0 16 16');
+  svg.setAttribute('width', '14');
+  svg.setAttribute('height', '14');
+  svg.setAttribute('aria-hidden', 'true');
+  const path = doc.createElementNS(SVG_URI, 'path');
+  path.setAttribute('d', EXPAND_D);
+  path.setAttribute('fill', 'none');
+  path.setAttribute('stroke', 'currentColor');
+  path.setAttribute('stroke-width', '1.5');
+  path.setAttribute('stroke-linecap', 'round');
+  path.setAttribute('stroke-linejoin', 'round');
+  svg.appendChild(path);
+  btn.appendChild(svg);
+  btn.addEventListener('click', onToggle);
+  const isFs = isDinoCardFullscreen(doc);
+  syncDinoFsBtn(btn, isFs);
+  syncDinoFsControls(doc, isFs);
+  return btn;
+}
+
+export function isDinoCardFullscreen(doc = globalThis.document) {
+  return Boolean(doc?.getElementById?.('w-dino-card')?.classList?.contains('is-fullscreen'));
+}
+
+export function setDinoCardFullscreen(enable, opts = {}) {
+  const doc = opts.doc || globalThis.document;
+  const card = doc?.getElementById?.('w-dino-card');
+  if (!card) return false;
+  const next = Boolean(enable);
+  card.classList.toggle('is-fullscreen', next);
+  doc?.body?.classList?.toggle('is-dino-fullscreen', next);
+  syncDinoFsControls(doc, next);
+  const win = doc?.defaultView || globalThis.window;
+  const screenFits =
+    !win?.screen?.width ||
+    (win.screen.width >= (win.innerWidth || 0) && win.screen.height >= (win.innerHeight || 0));
+  const useNative = opts.nativeFullscreen ?? (!win?.navigator?.webdriver && screenFits);
+  if (next) {
+    if (useNative && typeof card.requestFullscreen === 'function' && doc.fullscreenElement !== card) {
+      Promise.resolve(card.requestFullscreen()).catch(() => null);
+    }
+  } else if (doc.fullscreenElement === card && typeof doc.exitFullscreen === 'function') {
+    Promise.resolve(doc.exitFullscreen()).catch(() => null);
+  }
+  const cb = opts.onResize || fsResizeRegistry.get(doc);
+  if (typeof cb === 'function') {
+    cb();
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => cb());
+  }
+  return next;
+}
+
+export function toggleDinoCardFullscreen(opts = {}) {
+  const doc = opts.doc || globalThis.document;
+  return setDinoCardFullscreen(!isDinoCardFullscreen(doc), opts);
+}
+
+export function bindDinoFullscreenSync(onResize, doc = globalThis.document) {
+  if (!doc || typeof doc.addEventListener !== 'function') return;
+  const hadListener = fsResizeRegistry.has(doc);
+  fsResizeRegistry.set(doc, onResize);
+  if (hadListener) return;
+  doc.addEventListener('fullscreenchange', () => {
+    const cb = fsResizeRegistry.get(doc);
+    if (!doc.fullscreenElement && isDinoCardFullscreen(doc)) {
+      const card = doc.getElementById?.('w-dino-card');
+      card?.classList.remove('is-fullscreen');
+      doc?.body?.classList?.remove('is-dino-fullscreen');
+      syncDinoFsControls(doc, false);
+    }
+    if (typeof cb === 'function') {
+      cb();
+      if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => cb());
+    }
+  });
+  const win = doc.defaultView || globalThis.window;
+  win?.addEventListener?.('resize', () => {
+    if (isDinoCardFullscreen(doc)) fsResizeRegistry.get(doc)?.();
+  });
+}
 

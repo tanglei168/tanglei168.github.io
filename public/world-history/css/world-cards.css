@@ -218,6 +218,45 @@
 .wj-story, .wc-clue { font-size: 12.5px; line-height: 1.65; color: var(--ink-2); margin: 6px 0; }
 .wj-quote { margin: 6px 0; padding: 6px 10px; border-left: 3px solid var(--brand); background: var(--bg-soft); font-size: 12px; color: var(--ink); }
 .wj-close, .w-mb-close { flex: none; border: 0; background: var(--bg-soft); color: var(--ink-2); width: 28px; height: 28px; border-radius: 999px; font-size: 15px; cursor: pointer; }
+.w-head-actions { display: inline-flex; align-items: center; gap: 6px; flex: none; }
+.w-dino-fs-btn { display: inline-flex; align-items: center; justify-content: center; transition: background 0.14s ease, color 0.14s ease; }
+.w-dino-fs-btn:hover { background: var(--brand-tint); color: var(--brand); }
+.w-dino-fs-btn.is-active { background: var(--brand-deep); color: #ffffff; }
+
+body.is-dino-fullscreen #world-workspace,
+#world-workspace:has(#w-dino-card.is-fullscreen) {
+  z-index: 130;
+}
+
+#w-dino-card.is-fullscreen {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: 100%;
+  height: 100%;
+  max-height: 100%;
+  margin: 0;
+  padding: 14px 20px 16px;
+  border-radius: 0;
+  border: 0;
+  background: #F6F3EB;
+  z-index: 160;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+#w-dino-card.is-fullscreen .w-dino-turntable-host { flex: 1 1 auto; min-height: 0; margin: 8px 0 6px; display: flex; flex-direction: column; }
+#w-dino-card.is-fullscreen .w-dino-widget { flex: 1 1 auto; min-height: 0; position: relative; }
+#w-dino-card.is-fullscreen .w-dino-stage { flex: 1 1 auto; height: auto; min-height: 0; background: #EFECE2; }
+#w-dino-card.is-fullscreen .w-dino-callout { position: absolute; top: 12px; left: 12px; width: min(420px, calc(100% - 24px)); z-index: 5; background: rgba(250, 246, 236, 0.96); box-shadow: var(--shadow); }
+#w-dino-card.is-fullscreen .w-dino-strip { flex: none; margin: 2px 0 0; overflow-x: auto; flex-wrap: nowrap; padding-bottom: 2px; }
+#w-dino-card.is-fullscreen .w-dino-strip .w-jump-pill { flex: none; }
+#w-dino-card.is-fullscreen .w-dino-evidence,
+#w-dino-card.is-fullscreen .w-dino-meta,
+#w-dino-card.is-fullscreen .w-dossier-narrative,
+#w-dino-card.is-fullscreen .w-dino-points,
+#w-dino-card.is-fullscreen .w-primary-quote,
+#w-dino-card.is-fullscreen .w-cite-list { display: none; }
 .wc-pill { padding: 3px 10px; border-radius: 999px; background: var(--brand); color: #ffffff; font-size: 11px; font-weight: 700; }
 .wc-prompt, .wc-rank { margin-top: 8px; font-size: 13.5px; font-weight: 700; }
 

@@ -1,6 +1,6 @@
 // Bridge attaching China3DSandboxEngine and unified World-China hooks onto HistoricalAtlasController.
 
-import { China3DSandboxEngine } from './china-3d-engine.mjs?v=20261244';
+import { China3DSandboxEngine } from './china-3d-engine.mjs?v=20261245';
 
 export function installChinaBridge(onChinaStateChange) {
   let engine = null;
@@ -106,6 +106,46 @@ export function installChinaBridge(onChinaStateChange) {
       Proto._restoreFromQuery = function bridgedRestoreQuery() {
         if (window.__WORLD_CULTURE_SCOPE && window.__WORLD_CULTURE_SCOPE !== 'china') return;
         origRestoreQuery.call(this);
+      };
+    }
+
+    if (typeof Proto._animateCameraTo === 'function') {
+      Proto._animateCameraTo = function bridgedAnimateCameraTo(targetCam) {
+        if (!targetCam) return;
+        if (this.flyRaf) cancelAnimationFrame(this.flyRaf);
+        const tw = Math.max(80, Number(targetCam.w) || 500);
+        const th = Math.max(60, Number(targetCam.h) || 350);
+        if (dimension === '3d') {
+          this.flyRaf = null;
+          this._cameraTarget = null;
+          this.camera = { x: targetCam.x, y: targetCam.y, w: tw, h: th, zoom: 1000 / tw };
+          if (this.activePerson) this._invalidateTypographyLayout?.();
+          this._applyCamera?.(true);
+          return;
+        }
+        this._cameraTarget = targetCam;
+        if (!this._cameraViewportRect && this.svg && typeof this.svg.getBoundingClientRect === 'function') {
+          this._cameraViewportRect = this._getUnscaledSvgRect?.();
+        }
+        const from = { ...this.camera, w: Math.max(80, Number(this.camera?.w) || 500), h: Math.max(60, Number(this.camera?.h) || 350) };
+        const t0 = performance.now();
+        const step = (now) => {
+          const k = Math.max(0, Math.min(1, (now - t0) / 650));
+          const ease = 1 - Math.pow(1 - k, 3);
+          const w = Math.max(80, from.w + (tw - from.w) * ease);
+          const h = Math.max(60, from.h + (th - from.h) * ease);
+          this.camera = { x: from.x + (targetCam.x - from.x) * ease, y: from.y + (targetCam.y - from.y) * ease, w, h, zoom: 1000 / w };
+          if (k < 1) {
+            this.flyRaf = requestAnimationFrame(step);
+            this._applyCamera?.(false);
+          } else {
+            this.flyRaf = null;
+            this._cameraTarget = null;
+            if (this.activePerson) this._invalidateTypographyLayout?.();
+            this._applyCamera?.(true);
+          }
+        };
+        this.flyRaf = requestAnimationFrame(step);
       };
     }
   }

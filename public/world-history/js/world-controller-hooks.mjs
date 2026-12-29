@@ -1,10 +1,11 @@
 // Stage, Panels, Gameplay callback factories and UI/Keyboard/Autoplay helpers for WorldAtlasController.
 
-import { WORLD_ERAS } from './world-eras-data.mjs?v=20261244';
-import { findJourneyByKey } from './world-journeys-data.mjs?v=20261244';
-import { formatWorldYear } from './world-data-service.mjs?v=20261244';
-import { getActiveMacroRange, getWorldPlayStepMs } from './world-scrubber.mjs?v=20261244';
-import { adjacentWorldMilestone, shiftStepWorldYear } from './world-timeline-zoom.mjs?v=20261244';
+import { WORLD_ERAS } from './world-eras-data.mjs?v=20261245';
+import { findJourneyByKey } from './world-journeys-data.mjs?v=20261245';
+import { formatWorldYear } from './world-data-service.mjs?v=20261245';
+import { getActiveMacroRange, getWorldPlayStepMs } from './world-scrubber.mjs?v=20261245';
+import { adjacentWorldMilestone, shiftStepWorldYear } from './world-timeline-zoom.mjs?v=20261245';
+import { isDinoCardFullscreen, setDinoCardFullscreen } from './world-dino-stage-ui.mjs?v=20261245';
 
 let gestureDismissTimer = null;
 let gestureDismissed = false;
@@ -242,6 +243,10 @@ export async function runToggleWorldAutoplay(ctrl) {
 
 export function handleWorldKeydown(ctrl, e) {
   if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
+  if (isDinoCardFullscreen()) {
+    if (e.key === 'Escape') setDinoCardFullscreen(false);
+    return;
+  }
   if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
     e.preventDefault();
     noteWorldUserGesture();

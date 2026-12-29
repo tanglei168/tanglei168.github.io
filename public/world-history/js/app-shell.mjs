@@ -1,12 +1,13 @@
 // Unified YaYa-forest Shell orchestrating World Global (2D + 3D Globe) & China Detail (2D + 3D Topographic Sandbox).
 
-import { installChinaBridge } from './china-bridge.mjs?v=20261244';
-import { WorldAtlasController } from './world-controller.mjs?v=20261244';
-import { formatWorldYear } from './world-data-service.mjs?v=20261244';
-import { mountBookmarksPopover, mountFeaturedToursPopover } from './featured-tours.mjs?v=20261244';
-import { mountChinaSearchDock, resolveInitialDimension } from './shell-layout.mjs?v=20261244';
-import { createShellLocaleController } from './shell-locale.mjs?v=20261244';
-import { bindCrossScopeOmniSearch } from './shell-omni-search.mjs?v=20261244';
+import { installChinaBridge } from './china-bridge.mjs?v=20261245';
+import { WorldAtlasController } from './world-controller.mjs?v=20261245';
+import { formatWorldYear } from './world-data-service.mjs?v=20261245';
+import { mountBookmarksPopover, mountFeaturedToursPopover } from './featured-tours.mjs?v=20261245';
+import { mountChinaSearchDock, resolveInitialDimension } from './shell-layout.mjs?v=20261245';
+import { createShellLocaleController } from './shell-locale.mjs?v=20261245';
+import { bindCrossScopeOmniSearch } from './shell-omni-search.mjs?v=20261245';
+import { isDinoCardFullscreen, setDinoCardFullscreen } from './world-dino-stage-ui.mjs?v=20261245';
 
 const POPOVER_IDS = ['uc-featured-popover', 'uc-bookmark-popover', 'uc-tools-popover', 'w-layers-popover'];
 
@@ -68,13 +69,18 @@ function syncShellButtons() {
 async function applyChinaOptions(opts = {}) {
   const app = window.atlasApp;
   if (!app) return;
-  if (typeof opts.year === 'number' && !Number.isNaN(opts.year)) {
-    app.jumpToYear(Math.max(-403, Math.min(2026, Math.round(opts.year))));
-  }
+  const clampedYear =
+    typeof opts.year === 'number' && !Number.isNaN(opts.year)
+      ? Math.max(-403, Math.min(2026, Math.round(opts.year)))
+      : null;
+  if (clampedYear !== null) app.jumpToYear(clampedYear);
   await chinaBridge.setDimension(activeDim);
   if (opts.person) {
     await app._ensureFullSnapshots();
     app.openPersonChronicle(opts.person, typeof opts.stop === 'number' ? opts.stop : -1);
+    if (opts.explicitYear && clampedYear !== null && typeof opts.stop !== 'number') {
+      app.jumpToYear(clampedYear);
+    }
   } else if (opts.place) {
     await app.locate({ year: opts.year ?? app.year, place: opts.place });
   } else if (Array.isArray(opts.coord)) {
@@ -116,11 +122,15 @@ async function switchScope(nextScope, opts = {}) {
   const target = nextScope === 'china' ? 'china' : 'world';
   const prevScope = activeScope;
   if (opts.dim === '2d' || opts.dim === '3d') activeDim = opts.dim;
-  if (prevScope === 'world' && worldCtrl) worldCtrl.stopAutoplay();
+  if (prevScope === 'world') {
+    if (isDinoCardFullscreen()) setDinoCardFullscreen(false);
+    if (worldCtrl) worldCtrl.stopAutoplay();
+  }
   if (prevScope === 'china' && window.atlasApp && window.atlasApp.isPlaying) {
     window.atlasApp.toggleAutoplay(false);
   }
 
+  const explicitYear = typeof opts.year === 'number' && !Number.isNaN(opts.year);
   let syncedYear = opts.year;
   if (syncedYear === undefined) {
     if (target === 'china' && worldCtrl) syncedYear = Math.max(-403, worldCtrl.year);
@@ -132,7 +142,7 @@ async function switchScope(nextScope, opts = {}) {
   syncShellButtons();
 
   if (target === 'china') {
-    await applyChinaOptions({ ...opts, year: syncedYear });
+    await applyChinaOptions({ ...opts, year: syncedYear, explicitYear });
   } else {
     await applyWorldOptions({ ...opts, year: syncedYear });
   }
@@ -316,7 +326,7 @@ function bindShellControls(bmCtrl) {
 
   window.addEventListener('keydown', (e) => {
     if (activeScope !== 'world' || !worldCtrl) return;
-    if (e.key === '/' && !['INPUT', 'TEXTAREA'].includes(e.target.tagName)) {
+    if (e.key === '/' && !isDinoCardFullscreen() && !['INPUT', 'TEXTAREA'].includes(e.target.tagName)) {
       e.preventDefault();
       document.getElementById('w-inp-search')?.focus();
       return;

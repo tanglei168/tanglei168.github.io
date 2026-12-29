@@ -3,15 +3,16 @@
 // - 90-Polity Academic Dossier Card (capital chain, institutions, narrative, primary quote & monographs)
 // - Tier-2 Person Profile & Tier-3 Contemporaneous East-West Dual Comparison Cards
 
-import { WORLD_DINOSAURS, dinosaursForYear } from './world-dino-catalog.mjs?v=20261244';
-import { prewarmDinoAssets } from './world-dino-gltf.mjs?v=20261244';
-import { DinoTurntableInspector } from './world-dino-turntable.mjs?v=20261244';
-import { evidenceTags } from './world-dino-teaching.mjs?v=20261244';
-import { getAcademicPolityProfile } from './world-eras-data.mjs?v=20261244';
-import { personsActiveNearYear } from './world-journeys-data.mjs?v=20261244';
-import { WORLD_CORRIDORS } from './world-passes-corridors.mjs?v=20261244';
-import { translatePolityName } from './world-polity-names.mjs?v=20261244';
-import { formatWorldYear } from './world-data-service.mjs?v=20261244';
+import { WORLD_DINOSAURS, dinosaursForYear } from './world-dino-catalog.mjs?v=20261245';
+import { prewarmDinoAssets } from './world-dino-gltf.mjs?v=20261245';
+import { DinoTurntableInspector } from './world-dino-turntable.mjs?v=20261245';
+import { createDinoFullscreenBtn, isDinoCardFullscreen, setDinoCardFullscreen } from './world-dino-stage-ui.mjs?v=20261245';
+import { evidenceTags } from './world-dino-teaching.mjs?v=20261245';
+import { getAcademicPolityProfile } from './world-eras-data.mjs?v=20261245';
+import { personsActiveNearYear } from './world-journeys-data.mjs?v=20261245';
+import { WORLD_CORRIDORS } from './world-passes-corridors.mjs?v=20261245';
+import { translatePolityName } from './world-polity-names.mjs?v=20261245';
+import { formatWorldYear } from './world-data-service.mjs?v=20261245';
 
 function el(tag, className = '', text = '') {
   const n = document.createElement(tag);
@@ -97,6 +98,30 @@ export function renderAcademicPolityDossier(polityBox, hit, snapYear, act) {
   polityBox.append(traceBtn);
 }
 
+function appendDinoDossierDetails(card, dino) {
+  const meta = el('div', 'w-dino-meta');
+  meta.append(
+    el('div', 'w-kv-line', `地质年代：${dino.periodZh} ｜ 食性类群：${dino.dietZh}`),
+    el('div', 'w-kv-line', `出土层位：${dino.localityZh}（${dino.formationZh}）`),
+    el('div', 'w-kv-line', `科学命名：${dino.discovererZh}`),
+    el(
+      'div',
+      'w-kv-line',
+      `古大陆坐标：${dino.paleoCoord[1].toFixed(1)}°, ${dino.paleoCoord[0].toFixed(1)}° ｜ 今发掘坐标：${dino.modernCoord[1].toFixed(2)}°, ${dino.modernCoord[0].toFixed(2)}°`,
+    ),
+  );
+  card.append(meta, el('p', 'w-dossier-narrative', dino.summaryZh));
+  const ul = el('ul', 'w-dino-points');
+  for (const pt of dino.anatomyHighlights || []) ul.append(el('li', '', pt));
+  card.append(ul);
+  if (dino.primarySource) card.append(el('blockquote', 'w-primary-quote', dino.primarySource));
+  if (Array.isArray(dino.citations)) {
+    const cBox = el('div', 'w-cite-list');
+    for (const c of dino.citations) cBox.append(el('div', 'w-cite-item', `· ${c}`));
+    card.append(cBox);
+  }
+}
+
 export function openDinosaurMuseumCard(dino, act) {
   const card = document.getElementById('w-dino-card');
   if (!card || !dino) return;
@@ -113,11 +138,14 @@ export function openDinosaurMuseumCard(dino, act) {
     ),
     el('div', 'w-dino-title', `${dino.nameZh}（${dino.latinName}）`),
   );
+  const actionsWrap = el('div', 'w-head-actions');
+  const fsBtn = createDinoFullscreenBtn(() => getTurntable().toggleFullscreen());
   const closeBtn = el('button', 'wj-close', '×');
   closeBtn.type = 'button';
   closeBtn.setAttribute('aria-label', '关闭恐龙3D检视台');
   closeBtn.onclick = () => closeDinosaurMuseumCard();
-  head.append(titleWrap, closeBtn);
+  actionsWrap.append(fsBtn, closeBtn);
+  head.append(titleWrap, actionsWrap);
   card.append(head);
 
   const stageHost = el('div', 'w-dino-turntable-host');
@@ -151,39 +179,16 @@ export function openDinosaurMuseumCard(dino, act) {
     strip.append(chip);
   }
   card.append(strip);
-
-  const meta = el('div', 'w-dino-meta');
-  meta.append(
-    el('div', 'w-kv-line', `地质年代：${dino.periodZh} ｜ 食性类群：${dino.dietZh}`),
-    el('div', 'w-kv-line', `出土层位：${dino.localityZh}（${dino.formationZh}）`),
-    el('div', 'w-kv-line', `科学命名：${dino.discovererZh}`),
-    el(
-      'div',
-      'w-kv-line',
-      `古大陆坐标：${dino.paleoCoord[1].toFixed(1)}°, ${dino.paleoCoord[0].toFixed(1)}° ｜ 今发掘坐标：${dino.modernCoord[1].toFixed(2)}°, ${dino.modernCoord[0].toFixed(2)}°`,
-    ),
-  );
-  card.append(meta, el('p', 'w-dossier-narrative', dino.summaryZh));
-
-  const ul = el('ul', 'w-dino-points');
-  for (const pt of dino.anatomyHighlights || []) {
-    ul.append(el('li', '', pt));
-  }
-  card.append(ul);
-
-  if (dino.primarySource) card.append(el('blockquote', 'w-primary-quote', dino.primarySource));
-  if (Array.isArray(dino.citations)) {
-    const cBox = el('div', 'w-cite-list');
-    for (const c of dino.citations) cBox.append(el('div', 'w-cite-item', `· ${c}`));
-    card.append(cBox);
-  }
+  appendDinoDossierDetails(card, dino);
 
   const tt = getTurntable();
   tt.mount(stageHost, dino);
-  requestAnimationFrame(() => tt.resize());
+  if (isDinoCardFullscreen()) setDinoCardFullscreen(true, { onResize: () => tt.resizeAndReframe() });
+  else requestAnimationFrame(() => tt.resize());
 }
 
 export function closeDinosaurMuseumCard() {
+  setDinoCardFullscreen(false);
   const card = document.getElementById('w-dino-card');
   if (card) card.classList.add('is-hidden');
   if (sharedTurntable) sharedTurntable.unmount();
