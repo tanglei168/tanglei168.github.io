@@ -1,11 +1,11 @@
 // Unified YaYa-forest Shell orchestrating World Global (2D + 3D Globe) & China Detail (2D + 3D Topographic Sandbox).
 
-import { installChinaBridge } from './china-bridge.mjs?v=20261236';
-import { WorldAtlasController } from './world-controller.mjs?v=20261236';
-import { formatWorldYear } from './world-data-service.mjs?v=20261236';
-import { mountBookmarksPopover, mountFeaturedToursPopover } from './featured-tours.mjs?v=20261236';
-import { mountChinaSearchDock } from './shell-layout.mjs?v=20261236';
-import { bindCrossScopeOmniSearch } from './shell-omni-search.mjs?v=20261236';
+import { installChinaBridge } from './china-bridge.mjs?v=20261237';
+import { WorldAtlasController } from './world-controller.mjs?v=20261237';
+import { formatWorldYear } from './world-data-service.mjs?v=20261237';
+import { mountBookmarksPopover, mountFeaturedToursPopover } from './featured-tours.mjs?v=20261237';
+import { mountChinaSearchDock, resolveInitialDimension } from './shell-layout.mjs?v=20261237';
+import { bindCrossScopeOmniSearch } from './shell-omni-search.mjs?v=20261237';
 
 const POPOVER_IDS = ['uc-featured-popover', 'uc-bookmark-popover', 'uc-tools-popover', 'w-layers-popover'];
 
@@ -18,7 +18,7 @@ function resolveInitialScope(q) {
 
 const bootParams = new URLSearchParams(location.search);
 let activeScope = resolveInitialScope(bootParams);
-let activeDim = bootParams.get('dim') === '3d' ? '3d' : '2d';
+let activeDim = resolveInitialDimension(bootParams);
 window.__WORLD_CULTURE_SCOPE = activeScope;
 
 const chinaBridge = installChinaBridge();
@@ -53,6 +53,8 @@ function syncShellButtons() {
   document.getElementById('uc-scope-china').classList.toggle('is-active', activeScope === 'china');
   document.getElementById('uc-dim-2d').classList.toggle('is-active', activeDim === '2d');
   document.getElementById('uc-dim-3d').classList.toggle('is-active', activeDim === '3d');
+  document.getElementById('world-svg')?.classList.toggle('is-3d-hidden', activeDim === '3d');
+  document.getElementById('svg-stage-wrap')?.classList.toggle('is-3d-hidden', activeDim === '3d');
   document.getElementById('uc-world-layers-sec')?.classList.toggle('is-hidden', activeScope !== 'world');
   document.getElementById('uc-china-layers-sec')?.classList.toggle('is-hidden', activeScope !== 'china');
   const lbl3d = document.getElementById('uc-dim-3d-label');
@@ -180,7 +182,7 @@ function openDeepLink(deepLink) {
     const u = new URL(deepLink, location.origin);
     const q = u.searchParams;
     const sc = resolveInitialScope(q);
-    const dm = q.get('dim') === '3d' ? '3d' : '2d';
+    const dm = resolveInitialDimension(q);
     const yr = q.has('year') ? Number(q.get('year')) : undefined;
     switchScope(sc, {
       dim: dm,
@@ -344,7 +346,7 @@ async function bootUnifiedShell() {
   const cnEng = chinaBridge.initEngine();
   await Promise.all([
     worldCtrl.boot(
-      activeScope === 'world' ? bootParams : new URLSearchParams('scope=world&year=1500')
+      activeScope === 'world' ? bootParams : new URLSearchParams(`scope=world&dim=${activeDim}&year=1500`)
     ),
     cnEng ? cnEng.ensureLoaded() : Promise.resolve(null),
     window.atlasApp && typeof window.atlasApp._ensureFullSnapshots === 'function'

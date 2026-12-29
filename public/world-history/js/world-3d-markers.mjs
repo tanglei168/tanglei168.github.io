@@ -2,17 +2,17 @@
 // capital/city pins, strait/pass diamonds, Chinese sovereign island beacons, milestones & journeys.
 
 import * as THREE from '../vendor/three/three.module.min.js';
-import { WORLD_CITIES, isCityVisibleAtYear, cityDisplayNameForYear } from './world-cities-data.mjs?v=20261236';
-import { WORLD_CORRIDORS, WORLD_PASSES } from './world-passes-corridors.mjs?v=20261236';
-import { CHINA_SOVEREIGN_ISLANDS } from './world-sovereign-islands.mjs?v=20261236';
-import { createPinKit, buildMapPin, buildHaloRing, standOnNormal, PIN_COLORS } from './map-pin-3d.mjs?v=20261236';
+import { WORLD_CITIES, isCityVisibleAtYear, cityDisplayNameForYear } from './world-cities-data.mjs?v=20261237';
+import { WORLD_CORRIDORS, WORLD_PASSES } from './world-passes-corridors.mjs?v=20261237';
+import { CHINA_SOVEREIGN_ISLANDS } from './world-sovereign-islands.mjs?v=20261237';
+import { createPinKit, buildMapPin, buildHaloRing, standOnNormal, PIN_COLORS } from './map-pin-3d.mjs?v=20261237';
 import {
   GlobeMarkerLayout,
   compactPolityMapLabel,
   makePillSprite,
   makeSerifHaloSprite,
-} from './world-3d-label-sprites.mjs?v=20261236';
-import { isCityActiveCapital } from './world-geo-utils.mjs?v=20261236';
+} from './world-3d-label-sprites.mjs?v=20261237';
+import { isCityActiveCapital } from './world-geo-utils.mjs?v=20261237';
 
 const DEG = Math.PI / 180;
 

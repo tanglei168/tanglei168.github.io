@@ -2,14 +2,14 @@
 // Mesozoic 3D Dinosaur Turntable, 3-Tier Academic Persons, Statutory Sovereign Islands, and Deep-Link state sync.
 
 import '../vendor/d3/d3.min.js';
-import { dinosaursForYear, findDinosaurById } from './world-dino-catalog.mjs?v=20261236';
-import { prewarmDinoAssets } from './world-dino-gltf.mjs?v=20261236';
-import { findWorldEra } from './world-eras-data.mjs?v=20261236';
-import { WorldDataService, normalizeWorldYear } from './world-data-service.mjs?v=20261236';
-import { World2DStage } from './world-2d-stage.mjs?v=20261236';
-import { World3DGlobe } from './world-3d-globe.mjs?v=20261236';
-import { WorldPanelsRenderer } from './world-panels.mjs?v=20261236';
-import { WorldGameplayController } from './world-gameplay.mjs?v=20261236';
+import { dinosaursForYear, findDinosaurById } from './world-dino-catalog.mjs?v=20261237';
+import { prewarmDinoAssets } from './world-dino-gltf.mjs?v=20261237';
+import { findWorldEra } from './world-eras-data.mjs?v=20261237';
+import { WorldDataService, normalizeWorldYear } from './world-data-service.mjs?v=20261237';
+import { World2DStage } from './world-2d-stage.mjs?v=20261237';
+import { World3DGlobe } from './world-3d-globe.mjs?v=20261237';
+import { WorldPanelsRenderer } from './world-panels.mjs?v=20261237';
+import { WorldGameplayController } from './world-gameplay.mjs?v=20261237';
 import {
   createWorldControllerHooks,
   handleWorldKeydown,
@@ -21,13 +21,13 @@ import {
   stepWorldMilestone,
   syncAutoplayBtnUi,
   syncWorldUrlState,
-} from './world-controller-hooks.mjs?v=20261236';
+} from './world-controller-hooks.mjs?v=20261237';
 import {
   bindWorldDomControls,
   buildWorldEraScrubber,
   syncWorldScrubberUi,
-} from './world-scrubber.mjs?v=20261236';
-import { locateOnWorldAtlas, queryWorldSearchCatalog } from './world-search-locate.mjs?v=20261236';
+} from './world-scrubber.mjs?v=20261237';
+import { locateOnWorldAtlas, queryWorldSearchCatalog } from './world-search-locate.mjs?v=20261237';
 
 const CARD_XFRAC = () => (typeof window !== 'undefined' && window.innerWidth > 960 ? 0.38 : 0.5);
 
@@ -90,7 +90,7 @@ export class WorldAtlasController {
     const q = initialParams || new URLSearchParams(location.search);
     const startYear = normalizeWorldYear(q.get('year'), 2026);
     await this.jumpToYear(startYear, false);
-    if (q.get('dim') === '3d') await this.setDimension('3d');
+    if (q.get('dim') !== '2d') await this.setDimension('3d', { initialBoot: true });
     else this.globe3d.ensureGlobeMesh().catch(() => {});
     this.data.startIdlePrefetch(startYear);
     this.applyQueryParams(q);
@@ -158,7 +158,7 @@ export class WorldAtlasController {
     }
   }
 
-  async setDimension(dim) {
+  async setDimension(dim, opts = {}) {
     const next = dim === '3d' ? '3d' : '2d';
     if (this.dimension === next) return next;
     const center =
@@ -167,7 +167,10 @@ export class WorldAtlasController {
         : { lng: this.globe3d.getCenterGeo()[0], lat: this.globe3d.getCenterGeo()[1], zoom: 1.8 };
     this.dimension = next;
     document.getElementById('world-svg').classList.toggle('is-3d-hidden', next === '3d');
-    await this.globe3d.setActive(next === '3d', center);
+    await this.globe3d.setActive(
+      next === '3d',
+      opts.initialBoot ? { ...center, initialBoot: true } : { lng: center.lng, lat: center.lat },
+    );
     if (next === '2d') {
       this.stage2d.flyToGeo(center.lng, center.lat, Math.max(1, Math.min(4, center.zoom || 1)));
     }
@@ -256,7 +259,9 @@ export class WorldAtlasController {
   focusPolity(feature) {
     if (!feature || !feature._rawName) return;
     this.focusedPolity = this.focusedPolity === feature._rawName ? null : feature._rawName;
-    if (this.focusedPolity) this.flyTo(feature._center[0], feature._center[1], 2.5);
+    if (this.focusedPolity) {
+      this.flyTo(feature._center[0], feature._center[1], this.dimension === '3d' ? null : 2.5);
+    }
     this._refreshStageAndPanels();
   }
 
@@ -265,7 +270,9 @@ export class WorldAtlasController {
     this.stopAutoplay();
     this.activeMilestone = m;
     this.jumpToYear(m.year).then(() => {
-      if (Array.isArray(m.coord)) this.flyTo(m.coord[0], m.coord[1], 2.8);
+      if (Array.isArray(m.coord)) {
+        this.flyTo(m.coord[0], m.coord[1], this.dimension === '3d' ? null : 2.8);
+      }
       this.panels.showMilestoneBalloon(m);
     });
   }
@@ -278,7 +285,7 @@ export class WorldAtlasController {
     if (!cor) return;
     const seg = cor.segments?.[0] || [];
     const mid = seg[Math.floor(seg.length * 0.5)] || null;
-    if (mid) this.flyTo(mid[0], mid[1], 2.1);
+    if (mid) this.flyTo(mid[0], mid[1], this.dimension === '3d' ? null : 2.1);
     const kindZh = cor.kind === 'road' ? '陆上历史商道与走廊' : '海上丝路与跨洋航道';
     const fromZh = cor.span[0] < 0 ? `前${Math.abs(cor.span[0])}年` : `${cor.span[0]}年`;
     this.panels.showMilestoneBalloon({
@@ -299,12 +306,12 @@ export class WorldAtlasController {
     return data;
   }
 
-  flyTo(lng, lat, zoom = 2.6, xFrac = 0.5, yFrac = 0.5) {
+  flyTo(lng, lat, zoom = null, xFrac = 0.5, yFrac = 0.5) {
     if (this.dimension === '3d') {
-      const lngShift = (0.5 - xFrac) * (40 / Math.max(1, zoom));
+      const lngShift = (0.5 - xFrac) * (40 / Math.max(1, zoom || 2.2));
       this.globe3d.flyToGeo(lng + lngShift, lat, zoom);
     } else {
-      this.stage2d.flyToGeo(lng, lat, zoom, xFrac, yFrac);
+      this.stage2d.flyToGeo(lng, lat, zoom ?? 2.6, xFrac, yFrac);
     }
   }
 

@@ -12,9 +12,9 @@ import {
   loadChinaDem,
   world3DToGeo,
   world3DToStage,
-} from './china-3d-dem.mjs?v=20261236';
-import { China3DTextureCompositor } from './china-3d-texture.mjs?v=20261236';
-import { China3DOverlayManager } from './china-3d-overlays.mjs?v=20261236';
+} from './china-3d-dem.mjs?v=20261237';
+import { China3DTextureCompositor } from './china-3d-texture.mjs?v=20261237';
+import { China3DOverlayManager } from './china-3d-overlays.mjs?v=20261237';
 
 export class China3DSandboxEngine {
   constructor(hostEl, atlasApp) {
@@ -39,33 +39,23 @@ export class China3DSandboxEngine {
     this.wrapEl = document.createElement('div');
     this.wrapEl.id = 'china-3d-stage';
     this.wrapEl.className = 'china-3d-stage is-hidden';
-
     this.canvasEl = document.createElement('canvas');
     this.canvasEl.id = 'china-3d-canvas';
     this.canvasEl.setAttribute('aria-label', '中国历史 3D 山河地形沙盘');
-
     this.labelLayerEl = document.createElement('div');
     this.labelLayerEl.className = 'china-3d-labels';
-
     this.hudEl = null;
     this.wrapEl.append(this.canvasEl, this.labelLayerEl);
     this.hostEl.appendChild(this.wrapEl);
   }
 
   _initThree() {
-    this.renderer = new THREE.WebGLRenderer({
-      canvas: this.canvasEl,
-      antialias: true,
-      alpha: false,
-      powerPreference: 'high-performance',
-    });
+    this.renderer = new THREE.WebGLRenderer({ canvas: this.canvasEl, antialias: true, alpha: false, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
-
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0xF6F3EB);
     this.scene.fog = new THREE.FogExp2(0xF6F3EB, 0.0042);
-
     this.camera = new THREE.PerspectiveCamera(42, 1.4, 0.5, 420);
     this.camera.position.set(0, 48, 48);
 
@@ -75,15 +65,8 @@ export class China3DSandboxEngine {
     this.controls.enablePan = true;
     this.controls.panSpeed = 1.15;
     this.controls.screenSpacePanning = false;
-    this.controls.mouseButtons = {
-      LEFT: THREE.MOUSE.PAN,
-      MIDDLE: THREE.MOUSE.DOLLY,
-      RIGHT: THREE.MOUSE.ROTATE,
-    };
-    this.controls.touches = {
-      ONE: THREE.TOUCH.PAN,
-      TWO: THREE.TOUCH.DOLLY_ROTATE,
-    };
+    this.controls.mouseButtons = { LEFT: THREE.MOUSE.PAN, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.ROTATE };
+    this.controls.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_ROTATE };
     this.controls.minDistance = 7;
     this.controls.maxDistance = 145;
     this.controls.minPolarAngle = 0.14;
@@ -109,12 +92,9 @@ export class China3DSandboxEngine {
     this.scene.add(plinth);
 
     this.compositor = new China3DTextureCompositor(this.renderer);
-    this.compositor.onReliefReady = () => {
-      if (this.active) this.syncFromAtlas();
-    };
+    this.compositor.onReliefReady = () => { if (this.active) this.syncFromAtlas(); };
     this.overlays = new China3DOverlayManager(this.scene, this.labelLayerEl);
     this.raycaster = new THREE.Raycaster();
-
     this._bindInteractions();
     this.resizeObserver = new ResizeObserver(() => this.resize());
     this.resizeObserver.observe(this.hostEl);
@@ -146,7 +126,9 @@ export class China3DSandboxEngine {
       await this.ensureLoaded();
       this.wrapEl.classList.remove('is-hidden');
       this.resize();
-      this._syncCameraFrom2D();
+      const preserveZoom = Boolean(this._cameraInitialized);
+      this._cameraInitialized = true;
+      this._syncCameraFrom2D(preserveZoom);
       this.syncFromAtlas();
       this._startLoop();
     } else {
@@ -196,9 +178,18 @@ export class China3DSandboxEngine {
     this.applyPreset('all', animate);
   }
 
-  flyToGeo(lng, lat, zoomHint = 2.4) {
+  flyToGeo(lng, lat, zoomHint = null) {
     if (!this.dem || !this.active) return;
     const target = geoToWorld3D(this.dem, lng, lat, this.exaggeration, 0);
+    if (zoomHint === null || zoomHint === undefined) {
+      const offset = this.camera.position.clone().sub(this.controls.target);
+      const minD = this.controls?.minDistance ?? 7;
+      const maxD = this.controls?.maxDistance ?? 145;
+      if (offset.length() > 1e-5) offset.setLength(Math.max(minD, Math.min(maxD, offset.length())));
+      else offset.set(0, 34, 32);
+      this._tweenCamera(target, target.clone().add(offset), 620);
+      return;
+    }
     const dist = Math.max(12, Math.min(82, 56 / Math.max(0.7, zoomHint)));
     this._tweenCamera(target, new THREE.Vector3(target.x, target.y + dist * 0.72, target.z + dist * 0.68), 620);
   }
@@ -226,9 +217,18 @@ export class China3DSandboxEngine {
     this._projectOverlaysNow();
   }
 
-  _syncCameraFrom2D() {
+  _syncCameraFrom2D(preserveZoom = false) {
     if (!this.app || !this.app.camera || !this.dem) return;
     const cam2d = this.app.camera;
+    if (preserveZoom) {
+      const [lng, lat] = this.app.projector.toGeo(cam2d.x + cam2d.w * 0.5, cam2d.y + cam2d.h * 0.5);
+      const target = geoToWorld3D(this.dem, lng, lat, this.exaggeration, 0);
+      const offset = this.camera.position.clone().sub(this.controls.target);
+      this.controls.target.copy(target);
+      this.camera.position.copy(target).add(offset);
+      this.controls.update();
+      return;
+    }
     const defCam = typeof this.app._getDefaultCamera === 'function' ? this.app._getDefaultCamera() : null;
     if (
       defCam &&
@@ -323,7 +323,7 @@ export class China3DSandboxEngine {
       } else if (d.kind === 'milestone' && d.milestone) {
         this.app.jumpToYear(d.milestone.year);
         this.app.openMilestoneBalloon(d.dynasty, d.milestone);
-        this.flyToGeo(d.lng, d.lat, 2.6);
+        this.flyToGeo(d.lng, d.lat, null);
       } else if (d.kind === 'person-stop') {
         this.app.selectPersonEvent(d.stopIdx, true);
       } else if (d.kind === 'route-stop') {

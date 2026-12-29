@@ -1,10 +1,10 @@
 // Stage, Panels, Gameplay callback factories and UI/Keyboard/Autoplay helpers for WorldAtlasController.
 
-import { WORLD_ERAS } from './world-eras-data.mjs?v=20261236';
-import { findJourneyByKey } from './world-journeys-data.mjs?v=20261236';
-import { formatWorldYear } from './world-data-service.mjs?v=20261236';
-import { getActiveMacroRange, getWorldPlayStepMs } from './world-scrubber.mjs?v=20261236';
-import { adjacentWorldMilestone, shiftStepWorldYear } from './world-timeline-zoom.mjs?v=20261236';
+import { WORLD_ERAS } from './world-eras-data.mjs?v=20261237';
+import { findJourneyByKey } from './world-journeys-data.mjs?v=20261237';
+import { formatWorldYear } from './world-data-service.mjs?v=20261237';
+import { getActiveMacroRange, getWorldPlayStepMs } from './world-scrubber.mjs?v=20261237';
+import { adjacentWorldMilestone, shiftStepWorldYear } from './world-timeline-zoom.mjs?v=20261237';
 
 let gestureDismissTimer = null;
 let gestureDismissed = false;
@@ -99,9 +99,12 @@ export function createWorldControllerHooks(ctrl) {
 
   const gameplayHooks = {
     getDimension: () => ctrl.dimension,
-    onJumpAndFocus: (yr, coord, zoom) => {
+    onJumpAndFocus: (yr, coord, zoom, opts = {}) => {
       ctrl.jumpToYear(yr).then(() => {
-        if (Array.isArray(coord)) ctrl.flyTo(coord[0], coord[1], zoom || 2.5, 0.38);
+        if (Array.isArray(coord)) {
+          const effZoom = opts.preserve3DZoom && ctrl.dimension === '3d' ? null : zoom || 2.5;
+          ctrl.flyTo(coord[0], coord[1], effZoom, 0.38);
+        }
       });
     },
     onCloseGenealogy: () => {
@@ -232,7 +235,7 @@ export function syncWorldUrlState(ctrl) {
   if (window.__WORLD_CULTURE_SCOPE !== 'world') return;
   const p = new URLSearchParams();
   p.set('scope', 'world');
-  if (ctrl.dimension === '3d') p.set('dim', '3d');
+  p.set('dim', ctrl.dimension);
   p.set('year', String(ctrl.year));
   if (ctrl.gameplay.journey && ctrl.gameplay.journey.kind === 'person') {
     p.set('person', ctrl.gameplay.journey.key);

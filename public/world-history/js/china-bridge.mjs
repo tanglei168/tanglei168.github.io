@@ -1,6 +1,6 @@
 // Bridge attaching China3DSandboxEngine and unified World-China hooks onto HistoricalAtlasController.
 
-import { China3DSandboxEngine } from './china-3d-engine.mjs?v=20261236';
+import { China3DSandboxEngine } from './china-3d-engine.mjs?v=20261237';
 
 export function installChinaBridge(onChinaStateChange) {
   let engine = null;
@@ -62,19 +62,19 @@ export function installChinaBridge(onChinaStateChange) {
       'presentChallengeRound',
       '_previewLocatePin',
       '_evaluateLocateClick',
-      'resetCamera',
     ]) {
       wrapProtoMethod(Proto, mName, function afterOverlayChange(args) {
         queue3DSync();
-        if (mName === 'resetCamera' && engine && dimension === '3d') {
-          engine.resetView(true);
-        }
-        if (mName === 'openGenealogyAt' && engine && dimension === '3d') {
+        if (mName === 'openGenealogyAt' && engine && dimension === '3d' && !args[3]?.fromYearSync) {
           engine.flyToGeo(args[0], args[1], 2.7);
         }
         if (mName === 'selectPersonEvent' && engine && dimension === '3d') {
           const ev = this.activePerson && this.activePerson.events?.[this.activePersonEventIdx];
-          if (ev && Array.isArray(ev.coord)) engine.flyToGeo(ev.coord[0], ev.coord[1], 2.5);
+          if (ev && Array.isArray(ev.coord)) engine.flyToGeo(ev.coord[0], ev.coord[1], null);
+        }
+        if (mName === 'selectCustomRouteStop' && engine && dimension === '3d') {
+          const st = this.activeCustomRoute?.[this.customRouteStopIdx];
+          if (st && Array.isArray(st.coord)) engine.flyToGeo(st.coord[0], st.coord[1], null);
         }
       });
     }
@@ -84,7 +84,7 @@ export function installChinaBridge(onChinaStateChange) {
     Proto._urlStateParams = function bridgedUrlParams() {
       const p = origUrlParams.call(this);
       p.set('scope', 'china');
-      if (dimension === '3d') p.set('dim', '3d');
+      p.set('dim', dimension);
       return p;
     };
 
@@ -123,6 +123,14 @@ export function installChinaBridge(onChinaStateChange) {
     ]) {
       const el = document.getElementById(id);
       if (el) el.addEventListener('change', () => queue3DSync());
+    }
+    for (const resetId of ['act-reset-camera', 'act-home']) {
+      const btn = document.getElementById(resetId);
+      if (btn) {
+        btn.addEventListener('click', () => {
+          if (engine && dimension === '3d') engine.resetView(true);
+        });
+      }
     }
   }
 

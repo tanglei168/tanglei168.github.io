@@ -11,7 +11,7 @@ import {
   paintWorldGlobeTexture,
   rebuildWorldGlobeOverlays,
   vec3ToLngLat,
-} from './world-3d-painter.mjs?v=20261236';
+} from './world-3d-painter.mjs?v=20261237';
 
 export class World3DGlobe {
   constructor(d3, hostEl, callbacks) {
@@ -60,7 +60,8 @@ export class World3DGlobe {
     this.scene.background = new THREE.Color(0xedf1f6);
 
     this.camera = new THREE.PerspectiveCamera(40, 1.5, 0.5, 160);
-    this.camera.position.set(-14, 11, 21);
+    this.camera.position.copy(lngLatToVec3(78, 24, 28));
+    this._cameraInitialized = false;
 
     this.controls = new OrbitControls(this.camera, this.canvasEl);
     this.controls.enableDamping = true;
@@ -175,7 +176,14 @@ export class World3DGlobe {
       await this.ensureGlobeMesh();
       this.wrapEl.classList.remove('is-hidden');
       this.resize();
-      if (centerHint) this.flyToGeo(centerHint.lng, centerHint.lat, centerHint.zoom || 1.5, true);
+      if (!this._cameraInitialized) {
+        this._cameraInitialized = true;
+        if (centerHint && !centerHint.initialBoot) {
+          this.flyToGeo(centerHint.lng, centerHint.lat, null, true);
+        }
+      } else if (centerHint) {
+        this.flyToGeo(centerHint.lng, centerHint.lat, null, true);
+      }
       if (this.lastState) this.render(this.lastState);
       this._startLoop();
     } else {
@@ -286,8 +294,14 @@ export class World3DGlobe {
     }
   }
 
-  flyToGeo(lng, lat, zoomHint = 2.0, instant = false) {
-    const dist = Math.max(13.5, Math.min(34, 30 / Math.max(0.9, zoomHint * 0.65)));
+  flyToGeo(lng, lat, zoomHint = null, instant = false) {
+    const curDist = this.camera.position.distanceTo(this.controls.target);
+    const minD = this.controls?.minDistance ?? 12.2;
+    const maxD = this.controls?.maxDistance ?? 42;
+    const dist =
+      zoomHint === null || zoomHint === undefined
+        ? Math.max(minD, Math.min(maxD, curDist || 28))
+        : Math.max(13.5, Math.min(34, 30 / Math.max(0.9, zoomHint * 0.65)));
     const endPos = lngLatToVec3(lng, lat, dist);
     if (instant) {
       this.controls.target.set(0, 0, 0);

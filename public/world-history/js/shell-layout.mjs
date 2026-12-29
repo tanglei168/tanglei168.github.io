@@ -6,7 +6,11 @@ import {
   createTimelineZoomState,
   panTimelineWindow,
   zoomTimelineWindow,
-} from './world-timeline-zoom.mjs?v=20261236';
+} from './world-timeline-zoom.mjs?v=20261237';
+
+export function resolveInitialDimension(q) {
+  return q && q.get('dim') === '2d' ? '2d' : '3d';
+}
 
 export function mountChinaSearchDock() {
   const wrap = document.querySelector('#china-workspace #scrubber-rail-wrap');

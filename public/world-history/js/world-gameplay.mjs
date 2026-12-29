@@ -1,9 +1,9 @@
 // Jiangshan-mode Gameplay for World Atlas: 72 Primary-Quoted Person Chronicles & Multi-Stop Routes (点人溯事)
 // composed with WorldQuizRunner (舆图寻址挑战).
 
-import { WORLD_JOURNEYS } from './world-journeys-data.mjs?v=20261236';
-import { formatWorldYear, greatCircleKm } from './world-data-service.mjs?v=20261236';
-import { WorldQuizRunner } from './world-quiz.mjs?v=20261236';
+import { WORLD_JOURNEYS } from './world-journeys-data.mjs?v=20261237';
+import { formatWorldYear, greatCircleKm } from './world-data-service.mjs?v=20261237';
+import { WorldQuizRunner } from './world-quiz.mjs?v=20261237';
 
 function el(tag, className = '', text = '') {
   const n = document.createElement(tag);
@@ -119,7 +119,7 @@ export class WorldGameplayController {
   selectStop(idx, moveCamera = true) {
     if (!this.journey) return;
     this.journey.activeIdx = Math.max(0, Math.min(this.journey.stops.length - 1, idx));
-    this._syncJourneyStop(moveCamera);
+    this._syncJourneyStop(moveCamera, true);
   }
 
   stepStop(delta) {
@@ -168,14 +168,15 @@ export class WorldGameplayController {
     this.hooks.onStateChanged();
   }
 
-  _syncJourneyStop(moveCamera) {
+  _syncJourneyStop(moveCamera, preserve3DZoom = false) {
     if (!this.journey) return;
     const st = this.journey.stops[this.journey.activeIdx];
     this._renderJourneyCard();
-    this.hooks.onJumpAndFocus(st.year, moveCamera ? st.coord : null, 2.7);
+    this.hooks.onJumpAndFocus(st.year, moveCamera ? st.coord : null, 2.7, { preserve3DZoom });
   }
 
   _renderJourneyCard() {
+    if (typeof document === 'undefined') return;
     const card = document.getElementById('w-journey-card');
     if (!card || !this.journey) return;
     card.classList.remove('is-hidden');
