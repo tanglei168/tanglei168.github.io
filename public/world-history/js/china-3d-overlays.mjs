@@ -3,15 +3,16 @@
 // 3D terrain-envelope person journey & custom poetry arcs, and 3D locate-quiz pins.
 
 import * as THREE from '../vendor/three/three.module.min.js';
-import { geoToWorld3D, stageToWorld3D } from './china-3d-dem.mjs?v=20261246';
-import { extractChinaTrajectorySpec, selectVisible3DSettlementsAndPasses } from './china-3d-topo.mjs?v=20261246';
-import { createPinKit, buildMapPin, buildHaloRing, animateHalo, PIN_COLORS } from './map-pin-3d.mjs?v=20261246';
+import { geoToWorld3D, stageToWorld3D } from './china-3d-dem.mjs?v=20261247';
+import { extractChinaTrajectorySpec, selectVisible3DSettlementsAndPasses } from './china-3d-topo.mjs?v=20261247';
+import { createPinKit, buildMapPin, buildHaloRing, animateHalo, PIN_COLORS } from './map-pin-3d.mjs?v=20261247';
 import {
   TRAJECTORY_STYLE,
   build3DTrajectoryLegMeshes,
   buildChina3DCorridorCurve,
   buildChina3DTrajectoryCurve,
-} from './trajectory-3d.mjs?v=20261246';
+} from './trajectory-3d.mjs?v=20261247';
+import { compute3DStopPlacements } from './world-journey-layout.mjs?v=20261247';
 
 const PIN_SCALE = Object.freeze({ capital: 3.4, city: 2.6, pass: 2.6, milestone: 2.8, stop: 2.8, trace: 3.4 });
 
@@ -236,9 +237,11 @@ export class China3DOverlayManager {
       }
     }
 
-    for (const st of spec.stops) {
+    const placements = compute3DStopPlacements(spec.stops, 0.12);
+    spec.stops.forEach((st, idx) => {
       const isCur = st.idx === spec.activeIdx;
-      const pos = geoToWorld3D(dem, st.coord[0], st.coord[1], exaggeration, 0.02);
+      const pCoord = placements[idx]?.coord || st.coord;
+      const pos = geoToWorld3D(dem, pCoord[0], pCoord[1], exaggeration, 0.02);
       const ud = { kind: spec.kind, stopIdx: st.idx, lng: st.coord[0], lat: st.coord[1] };
       const halo = isCur ? { color: PIN_COLORS.route, size: 1.9 } : null;
       const top = this._pin(pos, isCur ? 'stop-active' : 'stop', PIN_SCALE.stop, ud, this.journeyGroup, halo);
@@ -246,8 +249,8 @@ export class China3DOverlayManager {
       const rawSite = String(st.label || '').replace(/^\d+\.\s*/, '');
       const locSite = app?.locale === 'en' ? ev?.siteEn || this._tr(app, rawSite) : this._tr(app, rawSite);
       const stopText = locSite ? `${st.idx + 1}. ${locSite}` : String(st.idx + 1);
-      this._registerLabel(top, stopText, isCur ? 'route-active' : 'route', st.coord, null, `stop:${spec.isPerson ? 'p' : 'r'}:${st.idx}`);
-    }
+      this._registerLabel(top, stopText, isCur ? 'route-active' : 'route', pCoord, null, `stop:${spec.isPerson ? 'p' : 'r'}:${st.idx}`);
+    });
   }
 
   _buildPins(app, dem, exaggeration) {

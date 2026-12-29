@@ -2,19 +2,20 @@
 // capital/city pins, strait/pass diamonds, Chinese sovereign island beacons, milestones & journeys.
 
 import * as THREE from '../vendor/three/three.module.min.js';
-import { WORLD_CITIES, isCityVisibleAtYear } from './world-cities-data.mjs?v=20261246';
-import { dinosaursForYear } from './world-dino-catalog.mjs?v=20261246';
-import { WORLD_CORRIDORS, WORLD_PASSES } from './world-passes-corridors.mjs?v=20261246';
-import { CHINA_SOVEREIGN_ISLANDS } from './world-sovereign-islands.mjs?v=20261246';
-import { createPinKit, buildMapPin, buildHaloRing, standOnNormal, PIN_COLORS } from './map-pin-3d.mjs?v=20261246';
-import { GlobeMarkerLayout, makePillSprite, makeSerifHaloSprite } from './world-3d-label-sprites.mjs?v=20261246';
-import { evaluateFeatureFocusState, isCityActiveCapital } from './world-geo-utils.mjs?v=20261246';
-import { compactPolityLabelI18n, isWorldEn, polityDisplayName } from './world-i18n.mjs?v=20261246';
+import { WORLD_CITIES, isCityVisibleAtYear } from './world-cities-data.mjs?v=20261247';
+import { dinosaursForYear } from './world-dino-catalog.mjs?v=20261247';
+import { WORLD_CORRIDORS, WORLD_PASSES } from './world-passes-corridors.mjs?v=20261247';
+import { CHINA_SOVEREIGN_ISLANDS } from './world-sovereign-islands.mjs?v=20261247';
+import { createPinKit, buildMapPin, buildHaloRing, standOnNormal, PIN_COLORS } from './map-pin-3d.mjs?v=20261247';
+import { GlobeMarkerLayout, makePillSprite, makeSerifHaloSprite } from './world-3d-label-sprites.mjs?v=20261247';
+import { evaluateFeatureFocusState, isCityActiveCapital } from './world-geo-utils.mjs?v=20261247';
+import { compactPolityLabelI18n, isWorldEn, polityDisplayName } from './world-i18n.mjs?v=20261247';
 import {
   localizeCity, localizeCorridor, localizeDinosaur, localizeEra,
   localizeIsland, localizeJourney, localizePass, localizePersonProfile, localizeQuizItem,
-} from './world-i18n-entities.mjs?v=20261246';
-import { globeEnvelopeRadius } from './trajectory-3d.mjs?v=20261246';
+} from './world-i18n-entities.mjs?v=20261247';
+import { compute3DStopPlacements, resolveStopShortLabel } from './world-journey-layout.mjs?v=20261247';
+import { globeEnvelopeRadius } from './trajectory-3d.mjs?v=20261247';
 
 const DEG = Math.PI / 180;
 
@@ -303,16 +304,19 @@ export class GlobeMarkerBuilder {
     if (state.journey && Array.isArray(state.journey.stops)) {
       const locJ = localizeJourney(state.journey);
       const locStops = locJ?.stops || state.journey.stops;
+      const placements = compute3DStopPlacements(state.journey.stops, 0.42);
       state.journey.stops.forEach((st, idx) => {
         const isCur = idx === state.journey.activeIdx;
         const ls = locStops[idx] || st;
-        const place = ls.place || ls.siteZh || '';
-        const stopText = isCur && place ? `${idx + 1}. ${place}` : String(idx + 1);
-        this.pin(st.coord, isCur ? 'stop-active' : 'stop', { kind: 'journey-stop', idx }, {
+        const shortPlace = resolveStopShortLabel(ls, isWorldEn());
+        const stopText = isCur && shortPlace ? `${idx + 1}. ${shortPlace}` : String(idx + 1);
+        const pl = placements[idx] || { coord: st.coord, side: 'above' };
+        this.pin(pl.coord, isCur ? 'stop-active' : 'stop', { kind: 'journey-stop', idx }, {
           text: stopText,
+          side: pl.side,
           labelStyle: isCur ? 'stop-active' : 'stop',
-          priority: isCur ? 90 : 70,
-          force: isCur,
+          priority: isCur ? 96 : 84,
+          force: true,
           halo: isCur,
           haloColor: PIN_COLORS.route,
         });

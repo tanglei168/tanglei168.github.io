@@ -1,17 +1,17 @@
 // Stage, Panels, Gameplay callback factories, hover tooltip formatters, and locale refresh helpers.
 
-import { WORLD_ERAS, findWorldEra } from './world-eras-data.mjs?v=20261246';
-import { WORLD_JOURNEYS, findJourneyByKey } from './world-journeys-data.mjs?v=20261246';
-import { formatWorldYearI18n, isWorldEn, polityDisplayName, trUi } from './world-i18n.mjs?v=20261246';
+import { WORLD_ERAS, findWorldEra } from './world-eras-data.mjs?v=20261247';
+import { WORLD_JOURNEYS, findJourneyByKey } from './world-journeys-data.mjs?v=20261247';
+import { formatWorldYearI18n, isWorldEn, polityDisplayName, trUi } from './world-i18n.mjs?v=20261247';
 import {
   localizeCity, localizeCorridor, localizeDinosaur, localizeEra,
   localizeIsland, localizeJourney, localizePass,
-} from './world-i18n-entities.mjs?v=20261246';
+} from './world-i18n-entities.mjs?v=20261247';
 import {
   buildWorldEraScrubber, getActiveMacroRange, getWorldPlayStepMs, syncWorldScrubberUi,
-} from './world-scrubber.mjs?v=20261246';
-import { adjacentWorldMilestone, shiftStepWorldYear } from './world-timeline-zoom.mjs?v=20261246';
-import { isDinoCardFullscreen, setDinoCardFullscreen } from './world-dino-stage-ui.mjs?v=20261246';
+} from './world-scrubber.mjs?v=20261247';
+import { adjacentWorldMilestone, shiftStepWorldYear } from './world-timeline-zoom.mjs?v=20261247';
+import { isDinoCardFullscreen, setDinoCardFullscreen } from './world-dino-stage-ui.mjs?v=20261247';
 
 let gestureDismissTimer = null;
 let gestureDismissed = false;
@@ -273,7 +273,8 @@ export function createWorldControllerHooks(ctrl) {
         });
       },
       onCloseGenealogy: () => {
-        ctrl.activeTrace = null;
+        ctrl.activeTrace = null; ctrl.activeMilestone = null; ctrl.activeCorridor = null; ctrl.focusedPersonProfile = null;
+        ctrl.panels.hideMilestoneBalloon();
         ctrl.panels.closeGenealogyCard();
         ctrl.panels.closeDinosaurCard();
         ctrl.panels.closePersonCard();

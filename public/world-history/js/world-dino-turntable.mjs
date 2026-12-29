@@ -4,7 +4,7 @@
 
 import * as THREE from '../vendor/three/three.module.min.js';
 import { OrbitControls } from '../vendor/three/orbit-controls.js';
-import { buildDinosaurMesh, buildHumanScaleMesh } from './world-dino-meshes.mjs?v=20261246';
+import { buildDinosaurMesh, buildHumanScaleMesh } from './world-dino-meshes.mjs?v=20261247';
 import {
   applyHumanModelSync,
   buildCachedDinoModelSync,
@@ -15,7 +15,7 @@ import {
   loadDinoModel,
   prewarmDinoAssets,
   swapInHumanScaleModel,
-} from './world-dino-gltf.mjs?v=20261246';
+} from './world-dino-gltf.mjs?v=20261247';
 import {
   gradientTexture,
   blobTexture,
@@ -29,7 +29,7 @@ import {
   makeDinoChip,
   toggleDinoCardFullscreen,
   bindDinoFullscreenSync,
-} from './world-dino-stage-ui.mjs?v=20261246';
+} from './world-dino-stage-ui.mjs?v=20261247';
 
 export class DinoTurntableInspector {
   constructor() {

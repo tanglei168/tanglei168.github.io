@@ -7,8 +7,8 @@ import {
   getWorldLocale,
   isWorldEn,
   polityDisplayName,
-} from './world-i18n.mjs?v=20261246';
-import { getCuratedWorldSearchSuggestions } from './world-search-locate.mjs?v=20261246';
+} from './world-i18n.mjs?v=20261247';
+import { getCuratedWorldSearchSuggestions } from './world-search-locate.mjs?v=20261247';
 
 const CJK_RE = /[\u4e00-\u9fff]/;
 

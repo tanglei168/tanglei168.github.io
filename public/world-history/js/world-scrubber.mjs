@@ -1,10 +1,10 @@
 // 15-Era Piecewise Nonlinear Scrubber Dock with Mouse-Wheel Timeline Zoom (1x..12x),
 // Jiangshan 34px Solid Mineral Era Bands, Snapshot Phase Ticks, Event Dots & Floating Caret Bubble.
 
-import { WORLD_ERAS, findWorldEra, getLandmarkEvents } from './world-eras-data.mjs?v=20261246';
-import { normalizeWorldYear, resolveChinaSyncInfo } from './world-data-service.mjs?v=20261246';
-import { formatChinaSyncI18n, formatWorldYearI18n, isWorldEn, trUi } from './world-i18n.mjs?v=20261246';
-import { localizeEra, localizeMacroEpoch } from './world-i18n-entities.mjs?v=20261246';
+import { WORLD_ERAS, findWorldEra, getLandmarkEvents } from './world-eras-data.mjs?v=20261247';
+import { normalizeWorldYear, resolveChinaSyncInfo } from './world-data-service.mjs?v=20261247';
+import { formatChinaSyncI18n, formatWorldYearI18n, isWorldEn, trUi } from './world-i18n.mjs?v=20261247';
+import { localizeEra, localizeMacroEpoch } from './world-i18n-entities.mjs?v=20261247';
 import {
   computeEraBandDecorations,
   computeFloatingBubbleLayout,
@@ -15,8 +15,8 @@ import {
   panTimelineWindow,
   viewToGlobalFrac,
   zoomTimelineWindow,
-} from './world-timeline-zoom.mjs?v=20261246';
-import { bindWorldStageAndLayerButtons } from './world-stage-controls.mjs?v=20261246';
+} from './world-timeline-zoom.mjs?v=20261247';
+import { bindWorldStageAndLayerButtons } from './world-stage-controls.mjs?v=20261247';
 
 const PLAY_SPEEDS = [1, 2, 0.5, 0.25];
 

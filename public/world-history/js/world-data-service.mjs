@@ -2,27 +2,27 @@
 // synchronous memory cache + Cache Storage persistence + sliding-window & idle background prefetcher,
 // 100% Chinese/English lexicon & academic lore/persons hydration, spatial genealogy, and China sync.
 
-import { WORLD_CITIES } from './world-cities-data.mjs?v=20261246';
-import { WORLD_DINOSAURS } from './world-dino-catalog.mjs?v=20261246';
-import { WORLD_ERAS, getLandmarkEvents, setWorldLoreBundle } from './world-eras-data.mjs?v=20261246';
-import { continentDisplayName, isWorldEn, polityDisplayName, trUi } from './world-i18n.mjs?v=20261246';
+import { WORLD_CITIES } from './world-cities-data.mjs?v=20261247';
+import { WORLD_DINOSAURS } from './world-dino-catalog.mjs?v=20261247';
+import { WORLD_ERAS, getLandmarkEvents, setWorldLoreBundle } from './world-eras-data.mjs?v=20261247';
+import { continentDisplayName, isWorldEn, polityDisplayName, trUi } from './world-i18n.mjs?v=20261247';
 import {
   localizeCity, localizeDinosaur, localizeEra,
   localizeIsland, localizeLandmarkEvent, localizePass,
-} from './world-i18n-entities.mjs?v=20261246';
-import { setWorldPersonsBundle } from './world-journeys-data.mjs?v=20261246';
-import { WORLD_PASSES } from './world-passes-corridors.mjs?v=20261246';
+} from './world-i18n-entities.mjs?v=20261247';
+import { setWorldPersonsBundle } from './world-journeys-data.mjs?v=20261247';
+import { WORLD_PASSES } from './world-passes-corridors.mjs?v=20261247';
 import {
   POLITY_CONTINENT_OVERRIDES, POLITY_LABEL_ANCHORS, WORLD_CONTINENTS, WORLD_REGIONS,
   setPolityLexicon, setPolitySearchIndex, translatePolityName,
-} from './world-polity-names.mjs?v=20261246';
-import { CHINA_SOVEREIGN_ISLANDS } from './world-sovereign-islands.mjs?v=20261246';
+} from './world-polity-names.mjs?v=20261247';
+import { CHINA_SOVEREIGN_ISLANDS } from './world-sovereign-islands.mjs?v=20261247';
 import {
   continentForCoord, continentForFeature, evaluateFeatureFocusState, formatWorldYear,
   greatCircleKm, hasFeatureName, isCityActiveCapital, normalizeWorldYear, polityTint,
   regionForCoord, resolveChinaSyncInfo, unifyFeatureContinents,
-} from './world-geo-utils.mjs?v=20261246';
-import { adaptWorldFeaturesForYear } from './world-year-adapter.mjs?v=20261246';
+} from './world-geo-utils.mjs?v=20261247';
+import { adaptWorldFeaturesForYear } from './world-year-adapter.mjs?v=20261247';
 
 export {
   continentForCoord, continentForFeature, evaluateFeatureFocusState, formatWorldYear,
@@ -30,7 +30,7 @@ export {
   regionForCoord, resolveChinaSyncInfo, unifyFeatureContinents,
 };
 
-const SNAP_CACHE_NAME = 'shanhai-world-snapshots-v20261246';
+const SNAP_CACHE_NAME = 'shanhai-world-snapshots-v20261247';
 
 async function fetchSnapshotJson(url) {
   if (typeof window !== 'undefined' && 'caches' in window) {

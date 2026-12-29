@@ -1,7 +1,7 @@
 // Pure fallback-safe entity localizers for World Atlas historical & paleontological catalogs.
 // Preserves canonical lookup identifiers (key, id, zhName, targetKey) while overlaying localized fields.
 
-import { formatWorldYearI18n, getWorldEnBundle, isWorldEn, trUi } from './world-i18n.mjs?v=20261246';
+import { formatWorldYearI18n, getWorldEnBundle, isWorldEn, trUi } from './world-i18n.mjs?v=20261247';
 
 const CJK_RE = /[\u4e00-\u9fff]/;
 
@@ -105,10 +105,11 @@ export function localizeJourney(journey) {
     const ts = tr.stops?.[idx];
     if (!ts) return s;
     const place = ts.place || ts.site || ts.title || s.siteZh;
+    const label = ts.label || place;
     const modern = ts.modern || place;
     const story = ts.story || ts.note || ts.title || tr.bio || s.story;
     const quote = ts.quote && !CJK_RE.test(ts.quote) ? ts.quote : '';
-    return { ...s, place, siteZh: place, modern, modernZh: modern, title: ts.title || place, note: story, story, quote };
+    return { ...s, label, labelZh: label, place, siteZh: place, modern, modernZh: modern, title: ts.title || place, note: story, story, quote };
   });
   const nameEn = tr.nameEn || journey.nameEn || journey.nameZh;
   return {

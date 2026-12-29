@@ -3,27 +3,27 @@
 // - Right-Docked High-Density Chronicle Sidebar (2 quick icons for People/4Q + inline China Detail + Major Events)
 // - Delegates right-docked Genealogy Card & Milestone Callout Balloon to world-genealogy-ui.mjs
 
-import { dinosaursForYear } from './world-dino-catalog.mjs?v=20261246';
-import { findWorldEra } from './world-eras-data.mjs?v=20261246';
-import { personsActiveNearYear } from './world-journeys-data.mjs?v=20261246';
-import { WORLD_REGIONS } from './world-polity-names.mjs?v=20261246';
-import { resolveChinaSyncInfo } from './world-data-service.mjs?v=20261246';
+import { dinosaursForYear } from './world-dino-catalog.mjs?v=20261247';
+import { findWorldEra } from './world-eras-data.mjs?v=20261247';
+import { personsActiveNearYear } from './world-journeys-data.mjs?v=20261247';
+import { WORLD_REGIONS } from './world-polity-names.mjs?v=20261247';
+import { resolveChinaSyncInfo } from './world-data-service.mjs?v=20261247';
 import {
   continentDisplayName, formatChinaSyncI18n, formatWorldYearI18n,
   isWorldEn, polityDisplayName, trUi,
-} from './world-i18n.mjs?v=20261246';
+} from './world-i18n.mjs?v=20261247';
 import {
   localizeDinosaur, localizeDualComparison, localizeEra,
   localizeJourney, localizePersonProfile, localizeSnapshotNote,
-} from './world-i18n-entities.mjs?v=20261246';
-import { renderWorldGenealogyCard, renderWorldMilestoneBalloon } from './world-genealogy-ui.mjs?v=20261246';
+} from './world-i18n-entities.mjs?v=20261247';
+import { renderWorldGenealogyCard, renderWorldMilestoneBalloon } from './world-genealogy-ui.mjs?v=20261247';
 import {
   renderWorldLegendCard, resolveLegendOverviewNote, syncLegendMapHoverHighlight,
-} from './world-legend-card.mjs?v=20261246';
+} from './world-legend-card.mjs?v=20261247';
 import {
   closeDinosaurMuseumCard, closePersonOrDualCard, openDinosaurMuseumCard,
   openPersonOrDualCard, refreshOpenDetailCards, renderAcademicPolityDossier,
-} from './world-panels-cards.mjs?v=20261246';
+} from './world-panels-cards.mjs?v=20261247';
 
 function el(tag, className = '', text = '') {
   const n = document.createElement(tag);

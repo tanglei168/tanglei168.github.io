@@ -7,8 +7,8 @@ import {
   isWorldEn,
   polityDisplayName,
   trUi,
-} from './world-i18n.mjs?v=20261246';
-import { localizeCity, localizeEra, localizeIsland, localizePass } from './world-i18n-entities.mjs?v=20261246';
+} from './world-i18n.mjs?v=20261247';
+import { localizeCity, localizeEra, localizeIsland, localizePass } from './world-i18n-entities.mjs?v=20261247';
 
 const CJK_RE = /[\u4e00-\u9fff]/;
 

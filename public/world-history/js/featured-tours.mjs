@@ -1,7 +1,7 @@
 // Curated Featured Tours across World 2D/3D Globe & China 3D Topographic Sandbox + Cloud/Local Bookmarks.
 
-import { formatWorldYearI18n, isWorldEn, trUi } from './world-i18n.mjs?v=20261246';
-import { localizeFeaturedTour } from './world-i18n-entities.mjs?v=20261246';
+import { formatWorldYearI18n, isWorldEn, trUi } from './world-i18n.mjs?v=20261247';
+import { localizeFeaturedTour } from './world-i18n-entities.mjs?v=20261247';
 
 const CJK_RE = /[\u4e00-\u9fff]/;
 

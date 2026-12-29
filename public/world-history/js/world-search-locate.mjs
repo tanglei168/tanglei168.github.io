@@ -3,19 +3,19 @@
 // 20 Dual Comparisons, 179 CBDB/Pantheon Persons, 8 Statutory Chinese Sovereign Islands,
 // 45 Capitals/Prehistoric Sites, 14 Straits, 8 Trade Corridors, Era Milestones, and 3,054 Polities.
 
-import { WORLD_CITIES } from './world-cities-data.mjs?v=20261246';
-import { WORLD_DINOSAURS, searchDinosaurs } from './world-dino-catalog.mjs?v=20261246';
-import { WORLD_ERAS } from './world-eras-data.mjs?v=20261246';
-import { formatWorldYearI18n, isWorldEn, polityDisplayName } from './world-i18n.mjs?v=20261246';
+import { WORLD_CITIES } from './world-cities-data.mjs?v=20261247';
+import { WORLD_DINOSAURS, searchDinosaurs } from './world-dino-catalog.mjs?v=20261247';
+import { WORLD_ERAS } from './world-eras-data.mjs?v=20261247';
+import { formatWorldYearI18n, isWorldEn, polityDisplayName } from './world-i18n.mjs?v=20261247';
 import {
   localizeCity, localizeCorridor, localizeDinosaur, localizeDualComparison,
   localizeEra, localizeIsland, localizeJourney, localizePass, localizePersonProfile,
-} from './world-i18n-entities.mjs?v=20261246';
-import { WORLD_DUAL_COMPARISONS, WORLD_JOURNEYS, WORLD_PERSON_PROFILES } from './world-journeys-data.mjs?v=20261246';
-import { WORLD_CORRIDORS, WORLD_PASSES } from './world-passes-corridors.mjs?v=20261246';
-import { getPolitySearchIndex } from './world-polity-names.mjs?v=20261246';
-import { CHINA_SOVEREIGN_ISLANDS } from './world-sovereign-islands.mjs?v=20261246';
-import { normalizeWorldYear } from './world-data-service.mjs?v=20261246';
+} from './world-i18n-entities.mjs?v=20261247';
+import { WORLD_DUAL_COMPARISONS, WORLD_JOURNEYS, WORLD_PERSON_PROFILES } from './world-journeys-data.mjs?v=20261247';
+import { WORLD_CORRIDORS, WORLD_PASSES } from './world-passes-corridors.mjs?v=20261247';
+import { getPolitySearchIndex } from './world-polity-names.mjs?v=20261247';
+import { CHINA_SOVEREIGN_ISLANDS } from './world-sovereign-islands.mjs?v=20261247';
+import { normalizeWorldYear } from './world-data-service.mjs?v=20261247';
 
 export function parseWorldYearQuery(raw) {
   const s = String(raw || '').trim();

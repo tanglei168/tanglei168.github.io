@@ -2,7 +2,7 @@
 // for distortion-free, collision-resolved 3D Globe polity & corridor typography.
 
 import * as THREE from '../vendor/three/three.module.min.js';
-import { compactPolityLabelI18n } from './world-i18n.mjs?v=20261246';
+import { compactPolityLabelI18n } from './world-i18n.mjs?v=20261247';
 
 const CJK_RE = /[\u4e00-\u9fff]/;
 const SANS_STACK = '"Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", sans-serif';

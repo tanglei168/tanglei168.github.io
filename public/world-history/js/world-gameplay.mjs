@@ -1,9 +1,10 @@
 // Jiangshan-mode Gameplay for World Atlas: 72 Primary-Quoted Person Chronicles & Multi-Stop Routes (点人溯事)
 // composed with WorldQuizRunner (舆图寻址挑战).
 
-import { WORLD_JOURNEYS } from './world-journeys-data.mjs?v=20261246';
-import { formatWorldYear, greatCircleKm } from './world-data-service.mjs?v=20261246';
-import { WorldQuizRunner } from './world-quiz.mjs?v=20261246';
+import { WORLD_JOURNEYS } from './world-journeys-data.mjs?v=20261247';
+import { formatWorldYear, greatCircleKm } from './world-data-service.mjs?v=20261247';
+import { computeAdaptiveJourneyZoom, resolveStopShortLabel } from './world-journey-layout.mjs?v=20261247';
+import { WorldQuizRunner } from './world-quiz.mjs?v=20261247';
 
 function el(tag, className = '', text = '') {
   const n = document.createElement(tag);
@@ -62,6 +63,7 @@ export class WorldGameplayController {
     if (!profile) return null;
     this.stopQuiz();
     this.stopJourneyAutoplay();
+    this.hooks.onCloseGenealogy?.();
     const clampedIdx = Math.max(0, Math.min(profile.stops.length - 1, Number(stopIdx) || 0));
     let totalKm = 0;
     for (let i = 0; i < profile.stops.length - 1; i += 1) {
@@ -82,6 +84,7 @@ export class WorldGameplayController {
       stops: profile.stops,
       activeIdx: clampedIdx,
       totalKm: Math.round(totalKm),
+      focusZoom: computeAdaptiveJourneyZoom(profile.stops),
       playing: false,
     };
     this._syncJourneyStop(true);
@@ -92,6 +95,7 @@ export class WorldGameplayController {
     if (!Array.isArray(stops) || stops.length < 2) return null;
     this.stopQuiz();
     this.stopJourneyAutoplay();
+    this.hooks.onCloseGenealogy?.();
     let totalKm = 0;
     for (let i = 0; i < stops.length - 1; i += 1) {
       totalKm += greatCircleKm(stops[i].coord, stops[i + 1].coord);
@@ -110,6 +114,7 @@ export class WorldGameplayController {
       stops,
       activeIdx: 0,
       totalKm: Math.round(totalKm),
+      focusZoom: computeAdaptiveJourneyZoom(stops),
       playing: false,
     };
     this._syncJourneyStop(true);
@@ -172,7 +177,8 @@ export class WorldGameplayController {
     if (!this.journey) return;
     const st = this.journey.stops[this.journey.activeIdx];
     this._renderJourneyCard();
-    this.hooks.onJumpAndFocus(st.year, moveCamera ? st.coord : null, 2.7, { preserve3DZoom });
+    const zoom = this.journey.focusZoom || computeAdaptiveJourneyZoom(this.journey.stops);
+    this.hooks.onJumpAndFocus(st.year, moveCamera ? st.coord : null, zoom, { preserve3DZoom });
   }
 
   _renderJourneyCard() {
@@ -204,7 +210,7 @@ export class WorldGameplayController {
       const b = el(
         'button',
         `wj-stop-pill${idx === j.activeIdx ? ' is-active' : ''}`,
-        `${idx + 1}. ${item.siteZh.split('·')[0]}`,
+        `${idx + 1}. ${resolveStopShortLabel(item)}`,
       );
       b.type = 'button';
       b.onclick = () => this.selectStop(idx, true);

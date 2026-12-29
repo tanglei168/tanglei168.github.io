@@ -3,8 +3,8 @@
 // 2. 3D-to-2D projected numbered seal-red anatomy hotspot pins + localized teaching callout card.
 // 3. Fullscreen 3D inspector toggle + bilingual HUD, scale badge, fossil toggle & CC-BY/IVPP credits.
 
-import { DinoHotspotController as BaseDinoHotspotController } from './world-dino-hotspots.mjs?v=20261246';
-import { getWorldLocale, isWorldEn, trUi } from './world-i18n.mjs?v=20261246';
+import { DinoHotspotController as BaseDinoHotspotController } from './world-dino-hotspots.mjs?v=20261247';
+import { getWorldLocale, isWorldEn, trUi } from './world-i18n.mjs?v=20261247';
 
 const SLICE_COUNT = 24;
 const PLINTH_COLOR = 0xEAE5D9;

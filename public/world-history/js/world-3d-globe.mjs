@@ -11,8 +11,8 @@ import {
   paintWorldGlobeTexture,
   rebuildWorldGlobeOverlays,
   vec3ToLngLat,
-} from './world-3d-painter.mjs?v=20261246';
-import { isWorldEn } from './world-i18n.mjs?v=20261246';
+} from './world-3d-painter.mjs?v=20261247';
+import { isWorldEn } from './world-i18n.mjs?v=20261247';
 
 export class World3DGlobe {
   constructor(d3, hostEl, callbacks) {
@@ -303,7 +303,7 @@ export class World3DGlobe {
     const dist =
       zoomHint === null || zoomHint === undefined
         ? Math.max(minD, Math.min(maxD, curDist || 28))
-        : Math.max(13.5, Math.min(34, 30 / Math.max(0.9, zoomHint * 0.65)));
+        : Math.max(Math.max(minD, 12.4), Math.min(34, 30 / Math.max(0.9, zoomHint * 0.65)));
     const endPos = lngLatToVec3(lng, lat, dist);
     if (instant) {
       this.controls.target.set(0, 0, 0);

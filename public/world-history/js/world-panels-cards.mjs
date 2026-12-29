@@ -3,20 +3,20 @@
 // - 105-Polity Academic Dossier Card (capital chain, institutions, narrative, primary quote & monographs)
 // - Tier-2 Person Profile & Tier-3 Contemporaneous East-West Dual Comparison Cards
 
-import { WORLD_DINOSAURS } from './world-dino-catalog.mjs?v=20261246';
-import { prewarmDinoAssets } from './world-dino-gltf.mjs?v=20261246';
-import { DinoTurntableInspector } from './world-dino-turntable.mjs?v=20261246';
-import { createDinoFullscreenBtn, isDinoCardFullscreen, setDinoCardFullscreen } from './world-dino-stage-ui.mjs?v=20261246';
-import { evidenceTags } from './world-dino-teaching.mjs?v=20261246';
-import { getAcademicPolityProfile } from './world-eras-data.mjs?v=20261246';
-import { WORLD_CORRIDORS } from './world-passes-corridors.mjs?v=20261246';
-import { translatePolityName } from './world-polity-names.mjs?v=20261246';
-import { formatWorldYearI18n, isWorldEn, polityDisplayName, trUi } from './world-i18n.mjs?v=20261246';
+import { WORLD_DINOSAURS } from './world-dino-catalog.mjs?v=20261247';
+import { prewarmDinoAssets } from './world-dino-gltf.mjs?v=20261247';
+import { DinoTurntableInspector } from './world-dino-turntable.mjs?v=20261247';
+import { createDinoFullscreenBtn, isDinoCardFullscreen, setDinoCardFullscreen } from './world-dino-stage-ui.mjs?v=20261247';
+import { evidenceTags } from './world-dino-teaching.mjs?v=20261247';
+import { getAcademicPolityProfile } from './world-eras-data.mjs?v=20261247';
+import { WORLD_CORRIDORS } from './world-passes-corridors.mjs?v=20261247';
+import { translatePolityName } from './world-polity-names.mjs?v=20261247';
+import { formatWorldYearI18n, isWorldEn, polityDisplayName, trUi } from './world-i18n.mjs?v=20261247';
 import {
   localizeCorridor, localizeDinosaur, localizeDualComparison,
   localizePersonProfile, localizePolityProfile,
-} from './world-i18n-entities.mjs?v=20261246';
-export { renderEraQuickPopover } from './world-panels.mjs?v=20261246';
+} from './world-i18n-entities.mjs?v=20261247';
+export { renderEraQuickPopover } from './world-panels.mjs?v=20261247';
 
 function el(tag, className = '', text = '') {
   const n = document.createElement(tag);

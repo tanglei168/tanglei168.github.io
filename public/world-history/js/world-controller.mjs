@@ -2,23 +2,23 @@
 // Mesozoic 3D Dinosaur Turntable, 3-Tier Academic Persons, Statutory Sovereign Islands, and Deep-Link state sync.
 
 import '../vendor/d3/d3.min.js';
-import { dinosaursForYear, findDinosaurById } from './world-dino-catalog.mjs?v=20261246';
-import { prewarmDinoAssets } from './world-dino-gltf.mjs?v=20261246';
-import { findWorldEra } from './world-eras-data.mjs?v=20261246';
-import { WorldDataService, normalizeWorldYear } from './world-data-service.mjs?v=20261246';
-import { World2DStage } from './world-2d-stage.mjs?v=20261246';
-import { World3DGlobe } from './world-3d-globe.mjs?v=20261246';
-import { WorldPanelsRenderer } from './world-panels.mjs?v=20261246';
-import { WorldGameplayController } from './world-gameplay.mjs?v=20261246';
-import { localizeIsland } from './world-i18n-entities.mjs?v=20261246';
+import { dinosaursForYear, findDinosaurById } from './world-dino-catalog.mjs?v=20261247';
+import { prewarmDinoAssets } from './world-dino-gltf.mjs?v=20261247';
+import { findWorldEra } from './world-eras-data.mjs?v=20261247';
+import { WorldDataService, normalizeWorldYear } from './world-data-service.mjs?v=20261247';
+import { World2DStage } from './world-2d-stage.mjs?v=20261247';
+import { World3DGlobe } from './world-3d-globe.mjs?v=20261247';
+import { WorldPanelsRenderer } from './world-panels.mjs?v=20261247';
+import { WorldGameplayController } from './world-gameplay.mjs?v=20261247';
+import { localizeIsland } from './world-i18n-entities.mjs?v=20261247';
 import {
   createWorldControllerHooks, handleWorldKeydown, hideWorldTooltip, installGameplayLocaleBridge,
   noteWorldUserGesture, refreshWorldControllerLocale, runToggleWorldAutoplay,
   scheduleNextWorldPlayStep, selectWorldCorridor, showWorldTooltip, stepWorldMilestone,
   syncAutoplayBtnUi, syncWorldUrlState,
-} from './world-controller-hooks.mjs?v=20261246';
-import { bindWorldDomControls, buildWorldEraScrubber, syncWorldScrubberUi } from './world-scrubber.mjs?v=20261246';
-import { locateOnWorldAtlas, queryWorldSearchCatalog } from './world-search-locate.mjs?v=20261246';
+} from './world-controller-hooks.mjs?v=20261247';
+import { bindWorldDomControls, buildWorldEraScrubber, syncWorldScrubberUi } from './world-scrubber.mjs?v=20261247';
+import { locateOnWorldAtlas, queryWorldSearchCatalog } from './world-search-locate.mjs?v=20261247';
 
 const CARD_XFRAC = () => (typeof window !== 'undefined' && window.innerWidth > 960 ? 0.38 : 0.5);
 

@@ -1,17 +1,20 @@
 // D3 2D overlay renderers for World Atlas: interactive corridors & captions, straits, era-aware cities,
 // milestones, Mesozoic dinosaurs, statutory Chinese sovereign islands, journeys, pins, and Jiangshan-serif labels.
 
-import { WORLD_CITIES, isCityVisibleAtYear } from './world-cities-data.mjs?v=20261246';
-import { dinosaursForYear } from './world-dino-catalog.mjs?v=20261246';
-import { WORLD_CORRIDORS, WORLD_PASSES } from './world-passes-corridors.mjs?v=20261246';
-import { MODERN_COUNTRY_LABELS } from './world-polity-names.mjs?v=20261246';
-import { CHINA_SOVEREIGN_ISLANDS } from './world-sovereign-islands.mjs?v=20261246';
-import { evaluateFeatureFocusState, isCityActiveCapital } from './world-data-service.mjs?v=20261246';
-import { compactPolityLabelI18n, formatWorldYearI18n, isWorldEn, polityDisplayName } from './world-i18n.mjs?v=20261246';
+import { WORLD_CITIES, isCityVisibleAtYear } from './world-cities-data.mjs?v=20261247';
+import { dinosaursForYear } from './world-dino-catalog.mjs?v=20261247';
+import { WORLD_CORRIDORS, WORLD_PASSES } from './world-passes-corridors.mjs?v=20261247';
+import { MODERN_COUNTRY_LABELS } from './world-polity-names.mjs?v=20261247';
+import { CHINA_SOVEREIGN_ISLANDS } from './world-sovereign-islands.mjs?v=20261247';
+import { evaluateFeatureFocusState, isCityActiveCapital } from './world-data-service.mjs?v=20261247';
+import { compactPolityLabelI18n, formatWorldYearI18n, isWorldEn, polityDisplayName } from './world-i18n.mjs?v=20261247';
 import {
   localizeCity, localizeCorridor, localizeDinosaur, localizeEra,
   localizeIsland, localizeJourney, localizePass, localizePersonProfile, localizeQuizItem,
-} from './world-i18n-entities.mjs?v=20261246';
+} from './world-i18n-entities.mjs?v=20261247';
+import { apply2DStopSpiderfyDom, compute2DStopSpiderfy } from './world-journey-layout.mjs?v=20261247';
+
+export { compute2DStopSpiderfy };
 
 const CJK_RE = /[\u4e00-\u9fff]/;
 
@@ -217,17 +220,23 @@ export function render2DJourney(stage, journey) {
     .data(stops)
     .join('g')
     .attr('class', (_, idx) => `w2d-stop${idx === journey.activeIdx ? ' is-active' : ''}`)
+    .attr('data-stop-idx', (_, idx) => String(idx))
     .on('click', (ev, st) => {
       ev.stopPropagation();
       stage.cb.onSelectJourneyStop(stops.indexOf(st));
     });
-  sg.append('circle').attr('r', 8.5);
+  sg.append('line').attr('class', 'w2d-stop-leader').style('display', 'none');
+  sg.append('circle').attr('class', 'w2d-stop-anchor').attr('r', 2.4).style('display', 'none');
+  sg.append('circle').attr('class', 'w2d-stop-dot').attr('r', 8.5);
   sg.append('text').attr('dy', '0.35em').text((_, idx) => String(idx + 1));
   sg.append('title').text((st, idx) => {
     const ls = locStops[idx] || st;
     const place = ls.place || ls.siteZh || '';
     return place ? `${idx + 1}. ${place}` : String(idx + 1);
   });
+  if (typeof sg.filter === 'function') sg.filter((_, idx) => idx === journey.activeIdx).raise();
+  const curK = stage.svgEl && stage.d3?.zoomTransform ? stage.d3.zoomTransform(stage.svgEl).k : 1;
+  apply2DStopSpiderfyDom(stage.journeyGroup, stops, stage.projection, curK || 1);
 }
 
 export function render2DPins(stage, activeTrace, quiz, focusedPersonProfile = null) {
@@ -347,7 +356,7 @@ export function rescale2DZoomOverlays(stage, t) {
     .attr('transform', (d) => `translate(${stage.projection(d.coord)}) scale(${inv})`)
     .style('display', t.k >= 1.05 ? null : 'none');
   stage.milestoneGroup.selectAll('g').attr('transform', (m) => `translate(${stage.projection(m.coord)}) scale(${inv})`);
-  stage.journeyGroup.selectAll('g.w2d-stop').attr('transform', (s) => `translate(${stage.projection(s.coord)}) scale(${inv})`);
+  apply2DStopSpiderfyDom(stage.journeyGroup, stage.lastState?.journey?.stops || [], stage.projection, t.k);
   stage.journeyGroup
     .selectAll('g.w2d-journey-dir')
     .attr('transform', (d) => `translate(${d.cx.toFixed(1)},${d.cy.toFixed(1)}) scale(${inv}) rotate(${d.deg.toFixed(1)})`);

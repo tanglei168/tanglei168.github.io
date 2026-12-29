@@ -1,10 +1,10 @@
 // World Atlas runtime localization state, lazy zero-bloat English bundle loader,
 // BCE/CE/ka/Ma chronology formatters, K12 polity/continent display names, and UI dictionary.
 
-import { formatWorldYear, resolveChinaSyncInfo } from './world-geo-utils.mjs?v=20261246';
-import { CORE_WORLD_NAMES, getPolityLexicon, translatePolityName } from './world-polity-names.mjs?v=20261246';
+import { formatWorldYear, resolveChinaSyncInfo } from './world-geo-utils.mjs?v=20261247';
+import { CORE_WORLD_NAMES, getPolityLexicon, translatePolityName } from './world-polity-names.mjs?v=20261247';
 
-const DEFAULT_EN_URL = './data/world/world-i18n-en.json?v=20261246';
+const DEFAULT_EN_URL = './data/world/world-i18n-en.json?v=20261247';
 const HANT_SET = new Set(['zh-tw', 'zh-hk', 'zh-mo', 'zh-hant', 'hant', 'tw', 'hk', 'mo']);
 const CJK_RE = /[\u4e00-\u9fff]/;
 const STATIC_ZH_TO_EN = Object.freeze({

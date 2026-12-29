@@ -3,13 +3,13 @@
 // - Seven Continents (七大洲) classification & bidirectional hover/locate highlighting
 // - Second-click deselection on active polity or continent (zero `全部显示` button)
 
-import { dinosaursForYear } from './world-dino-catalog.mjs?v=20261246';
-import { findWorldEra, getSnapshotOverviewNote } from './world-eras-data.mjs?v=20261246';
-import { WORLD_CORRIDORS } from './world-passes-corridors.mjs?v=20261246';
-import { POLITY_CONTINENT_OVERRIDES, WORLD_CONTINENTS } from './world-polity-names.mjs?v=20261246';
-import { continentForFeature } from './world-geo-utils.mjs?v=20261246';
-import { continentDisplayName, formatWorldYearI18n, isWorldEn, polityDisplayName, trUi } from './world-i18n.mjs?v=20261246';
-import { localizeCorridor, localizeDinosaur, localizeEra, localizeSnapshotNote } from './world-i18n-entities.mjs?v=20261246';
+import { dinosaursForYear } from './world-dino-catalog.mjs?v=20261247';
+import { findWorldEra, getSnapshotOverviewNote } from './world-eras-data.mjs?v=20261247';
+import { WORLD_CORRIDORS } from './world-passes-corridors.mjs?v=20261247';
+import { POLITY_CONTINENT_OVERRIDES, WORLD_CONTINENTS } from './world-polity-names.mjs?v=20261247';
+import { continentForFeature } from './world-geo-utils.mjs?v=20261247';
+import { continentDisplayName, formatWorldYearI18n, isWorldEn, polityDisplayName, trUi } from './world-i18n.mjs?v=20261247';
+import { localizeCorridor, localizeDinosaur, localizeEra, localizeSnapshotNote } from './world-i18n-entities.mjs?v=20261247';
 
 const FORAGING_ZONE_RE = /(?:群体|采集|渔猎|狩猎|文化复合体|原住民|科伊桑人|萨米人|霍普韦尔文化)$/;
 const POTTERY_CULTURE_RE = /文化$/;

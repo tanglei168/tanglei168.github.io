@@ -1,9 +1,9 @@
 // 10-Round Blind-Pin World Locate Challenge (舆图寻址挑战) matching Jiangshan quiz mechanics.
 
-import { WORLD_QUIZ_BANK } from './world-passes-corridors.mjs?v=20261246';
-import { greatCircleKm } from './world-data-service.mjs?v=20261246';
-import { formatWorldYearI18n, isWorldEn, trUi } from './world-i18n.mjs?v=20261246';
-import { localizeQuizItem } from './world-i18n-entities.mjs?v=20261246';
+import { WORLD_QUIZ_BANK } from './world-passes-corridors.mjs?v=20261247';
+import { greatCircleKm } from './world-data-service.mjs?v=20261247';
+import { formatWorldYearI18n, isWorldEn, trUi } from './world-i18n.mjs?v=20261247';
+import { localizeQuizItem } from './world-i18n-entities.mjs?v=20261247';
 
 function el(tag, className = '', text = '') {
   const n = document.createElement(tag);
