@@ -3,6 +3,7 @@
 
 import * as THREE from '../vendor/three/three.module.min.js';
 import {
+  RELIEF_TEX_H,
   TEX_H,
   TEX_W,
   drawPolitySurfaceLabels,
@@ -11,8 +12,8 @@ import {
   strokeSegmentBatch,
   traceRing,
   traceShape,
-} from './china-3d-labels.mjs?v=20261235';
-import { classifyProvinceBoundaries, sortChinaPolitiesForRender } from './china-3d-topo.mjs?v=20261235';
+} from './china-3d-labels.mjs?v=20261236';
+import { classifyProvinceBoundaries, sortChinaPolitiesForRender } from './china-3d-topo.mjs?v=20261236';
 
 export { classifyProvinceBoundaries, sortChinaPolitiesForRender };
 
@@ -52,6 +53,7 @@ export class China3DTextureCompositor {
 
     const curDynasty = Array.isArray(app.dynasties) ? app.dynasties[app.dynastyIdx] : null;
     const isPrc = Boolean(curDynasty && curDynasty.key === 'prc');
+    const neighbors = app.snapshots && app.snapshots.neighbors;
 
     ctx.fillStyle = '#DCE5E8';
     ctx.fillRect(0, 0, TEX_W, TEX_H);
@@ -59,14 +61,32 @@ export class China3DTextureCompositor {
     if (showTerrain && this.reliefImg) {
       ctx.save();
       ctx.globalAlpha = 0.94;
-      ctx.drawImage(this.reliefImg, 0, 0, TEX_W, TEX_H);
+      // Match terrain_relief.webp exact ocean parchment RGB(230,223,209) across extended South China Sea
+      ctx.fillStyle = '#E6DFD1';
+      ctx.fillRect(0, 0, TEX_W, TEX_H);
+      ctx.drawImage(this.reliefImg, 0, 0, TEX_W, RELIEF_TEX_H);
+      if (
+        TEX_H > RELIEF_TEX_H &&
+        Array.isArray(neighbors) &&
+        typeof ctx.rect === 'function' &&
+        typeof ctx.clip === 'function'
+      ) {
+        ctx.beginPath();
+        ctx.rect(0, RELIEF_TEX_H, TEX_W, TEX_H - RELIEF_TEX_H);
+        ctx.clip();
+        ctx.fillStyle = '#EAE1D0';
+        for (const n of neighbors) {
+          if (!n.shape) continue;
+          traceShape(ctx, n.shape);
+          ctx.fill('evenodd');
+        }
+      }
       ctx.restore();
     } else {
       ctx.fillStyle = '#f3f1ea';
       ctx.fillRect(0, 0, TEX_W, TEX_H);
     }
 
-    const neighbors = app.snapshots && app.snapshots.neighbors;
     if (Array.isArray(neighbors)) {
       ctx.save();
       ctx.fillStyle = showTerrain ? 'rgba(243, 241, 234, 0.3)' : '#EFECE2';
@@ -128,6 +148,7 @@ export class China3DTextureCompositor {
   _drawPrcBenchmarkTerritory(ctx, app, showTerrain, showPolities, showAdminLines) {
     const topo = classifyProvinceBoundaries(app.provinces || []);
     if (topo.landProvinces.length === 0) return;
+    const showNationalBorder = showPolities || showAdminLines;
 
     if (showPolities) {
       ctx.save();
@@ -143,13 +164,19 @@ export class China3DTextureCompositor {
       ctx.restore();
     }
 
-    if (showAdminLines || showPolities) {
+    if (showNationalBorder) {
       ctx.save();
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.86)';
-      ctx.lineWidth = 4.2;
-      if (showPolities) strokeSegmentBatch(ctx, topo.outerSegments);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.88)';
+      ctx.lineWidth = 4.4;
+      strokeSegmentBatch(ctx, topo.outerSegments);
+      if (topo.maritimeDashRings.length > 0) {
+        ctx.lineWidth = 5.0;
+        ctx.beginPath();
+        for (const ring of topo.maritimeDashRings) traceRing(ctx, ring, true);
+        ctx.stroke();
+      }
       if (showAdminLines) {
         ctx.lineWidth = 2.8;
         strokeSegmentBatch(ctx, topo.interiorSegments);
@@ -167,17 +194,17 @@ export class China3DTextureCompositor {
       ctx.restore();
     }
 
-    if (showPolities) {
+    if (showNationalBorder) {
       ctx.save();
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
       ctx.strokeStyle = '#b23a2e';
-      ctx.lineWidth = 2.7;
+      ctx.lineWidth = 2.8;
       strokeSegmentBatch(ctx, topo.outerSegments);
       if (topo.maritimeDashRings.length > 0) {
         ctx.strokeStyle = '#b23a2e';
         ctx.fillStyle = '#b23a2e';
-        ctx.lineWidth = 2.6;
+        ctx.lineWidth = 3.0;
         ctx.beginPath();
         for (const ring of topo.maritimeDashRings) traceRing(ctx, ring, true);
         ctx.fill('evenodd');
@@ -305,11 +332,14 @@ export class China3DTextureCompositor {
     strokeSegmentBatch(ctx, topo.outerSegments);
 
     if (topo.maritimeDashRings.length > 0) {
-      ctx.strokeStyle = 'rgba(178, 58, 46, 0.82)';
-      ctx.fillStyle = 'rgba(178, 58, 46, 0.82)';
-      ctx.lineWidth = 1.5;
       ctx.beginPath();
       for (const ring of topo.maritimeDashRings) traceRing(ctx, ring, true);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.78)';
+      ctx.lineWidth = 3.4;
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(178, 58, 46, 0.9)';
+      ctx.fillStyle = 'rgba(178, 58, 46, 0.9)';
+      ctx.lineWidth = 2.0;
       ctx.fill('evenodd');
       ctx.stroke();
     }

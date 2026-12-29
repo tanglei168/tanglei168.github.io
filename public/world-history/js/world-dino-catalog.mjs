@@ -1,8 +1,8 @@
 // Academic Mesozoic Dinosaur Catalog (230 Ma - 66 Ma):
 // 5 Chinese National Treasures (IVPP /《中国古脊椎动物志》) + 7 Global Icons (PBDB).
 
-import { GLOBAL_DINOSAURS } from './world-dino-global.mjs?v=20261235';
-import { withTeaching } from './world-dino-teaching.mjs?v=20261235';
+import { GLOBAL_DINOSAURS } from './world-dino-global.mjs?v=20261236';
+import { withTeaching } from './world-dino-teaching.mjs?v=20261236';
 
 export const CHINA_TREASURE_DINOSAURS = Object.freeze(
   [

@@ -9,12 +9,14 @@ export const STAGE_RECT = Object.freeze({
   x: -80,
   y: -40,
   width: 1160,
-  height: 780,
+  height: 900,
   centerX: 500,
-  centerY: 350,
+  centerY: 410,
 });
 
-// 1 stage unit -> 0.1 3D world units => mesh is 116 x 78 units centered at (0, 0, 0)
+export const RELIEF_STAGE_HEIGHT = 780;
+
+// 1 stage unit -> 0.1 3D world units => mesh is 116 x 90 units centered at (0, 0, 0)
 export const WORLD_SCALE = 0.1;
 
 const PROJ_BOUNDS = Object.freeze({
@@ -39,7 +41,7 @@ const PAD_X = (PROJ_BOUNDS.width - SPAN_LNG * PROJ_SCALE) * 0.5;
 const PAD_Y = (PROJ_BOUNDS.height - SPAN_LAT * PROJ_SCALE) * 0.5;
 
 export const CHINA_3D_PRESETS = Object.freeze([
-  { id: 'all', label: '九州总览', lng: 106.5, lat: 34.2, dist: 64, pitchDeg: 44, azimuthDeg: 0 },
+  { id: 'all', label: '九州总览', lng: 105.0, lat: 26.8, dist: 102, pitchDeg: 34, azimuthDeg: 0 },
   { id: 'guanzhong', label: '关中四塞', lng: 109.4, lat: 34.4, dist: 20, pitchDeg: 54, azimuthDeg: -14 },
   { id: 'hexi', label: '河西走廊', lng: 98.8, lat: 39.3, dist: 23, pitchDeg: 56, azimuthDeg: 18 },
   { id: 'shudao', label: '蜀道剑门', lng: 105.5, lat: 31.5, dist: 21, pitchDeg: 55, azimuthDeg: -10 },
@@ -64,8 +66,8 @@ export function stageToGeo(sx, sy) {
 export async function loadChinaDem() {
   try {
     const [metaRes, binRes] = await Promise.all([
-      fetch('./data/china-dem-meta.json'),
-      fetch('./data/china-dem.bin'),
+      fetch('./data/china-dem-meta.json?v=20261236'),
+      fetch('./data/china-dem.bin?v=20261236'),
     ]);
     if (!metaRes.ok || !binRes.ok) {
       throw new Error('Failed to load China 3D DEM data');
@@ -76,7 +78,7 @@ export async function loadChinaDem() {
     return { cols: meta.cols, rows: meta.rows, grid, meta };
   } catch (_) {
     const cols = 348;
-    const rows = 234;
+    const rows = 270;
     return { cols, rows, grid: new Int16Array(cols * rows), meta: { cols, rows } };
   }
 }

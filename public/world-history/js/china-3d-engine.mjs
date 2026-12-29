@@ -12,9 +12,9 @@ import {
   loadChinaDem,
   world3DToGeo,
   world3DToStage,
-} from './china-3d-dem.mjs?v=20261235';
-import { China3DTextureCompositor } from './china-3d-texture.mjs?v=20261235';
-import { China3DOverlayManager } from './china-3d-overlays.mjs?v=20261235';
+} from './china-3d-dem.mjs?v=20261236';
+import { China3DTextureCompositor } from './china-3d-texture.mjs?v=20261236';
+import { China3DOverlayManager } from './china-3d-overlays.mjs?v=20261236';
 
 export class China3DSandboxEngine {
   constructor(hostEl, atlasApp) {
@@ -85,7 +85,7 @@ export class China3DSandboxEngine {
       TWO: THREE.TOUCH.DOLLY_ROTATE,
     };
     this.controls.minDistance = 7;
-    this.controls.maxDistance = 125;
+    this.controls.maxDistance = 145;
     this.controls.minPolarAngle = 0.14;
     this.controls.maxPolarAngle = 1.24;
 
@@ -167,7 +167,7 @@ export class China3DSandboxEngine {
     }
   }
 
-  applyPreset(presetId) {
+  applyPreset(presetId, animate = true) {
     const preset = CHINA_3D_PRESETS.find((p) => p.id === presetId) || CHINA_3D_PRESETS[0];
     this.hudEl?.querySelectorAll('[data-preset]').forEach((btn) => {
       btn.classList.toggle('is-active', btn.dataset.preset === preset.id);
@@ -182,15 +182,25 @@ export class China3DSandboxEngine {
       target.y + Math.cos(pitch) * preset.dist,
       target.z + Math.cos(azim) * horiz
     );
+    if (!animate) {
+      this.tween = null;
+      this.controls.target.copy(target);
+      this.camera.position.copy(camPos);
+      this.controls.update();
+      return;
+    }
     this._tweenCamera(target, camPos, 680);
+  }
+
+  resetView(animate = true) {
+    this.applyPreset('all', animate);
   }
 
   flyToGeo(lng, lat, zoomHint = 2.4) {
     if (!this.dem || !this.active) return;
     const target = geoToWorld3D(this.dem, lng, lat, this.exaggeration, 0);
-    const dist = Math.max(12, Math.min(68, 56 / Math.max(0.85, zoomHint)));
-    const camPos = new THREE.Vector3(target.x, target.y + dist * 0.72, target.z + dist * 0.68);
-    this._tweenCamera(target, camPos, 620);
+    const dist = Math.max(12, Math.min(82, 56 / Math.max(0.7, zoomHint)));
+    this._tweenCamera(target, new THREE.Vector3(target.x, target.y + dist * 0.72, target.z + dist * 0.68), 620);
   }
 
   requestSync(ghostSnap = null) {
@@ -201,12 +211,9 @@ export class China3DSandboxEngine {
 
   _projectOverlaysNow(now = performance.now()) {
     this.camera.updateMatrixWorld();
-    this.overlays.updateFrame(
-      this.camera,
-      this.canvasEl.clientWidth || 1000,
-      this.canvasEl.clientHeight || 700,
-      (now - this.clockStart) * 0.001
-    );
+    const w = this.canvasEl.clientWidth || 1000;
+    const h = this.canvasEl.clientHeight || 700;
+    this.overlays.updateFrame(this.camera, w, h, (now - this.clockStart) * 0.001);
   }
 
   syncFromAtlas(ghostSnap = null) {
@@ -222,12 +229,20 @@ export class China3DSandboxEngine {
   _syncCameraFrom2D() {
     if (!this.app || !this.app.camera || !this.dem) return;
     const cam2d = this.app.camera;
-    const cx = cam2d.x + cam2d.w * 0.5;
-    const cy = cam2d.y + cam2d.h * 0.5;
-    const [lng, lat] = this.app.projector.toGeo(cx, cy);
+    const defCam = typeof this.app._getDefaultCamera === 'function' ? this.app._getDefaultCamera() : null;
+    if (
+      defCam &&
+      !this.app.activeTrace &&
+      !this.app.activePerson &&
+      Math.abs(cam2d.w - defCam.w) <= 36 &&
+      Math.hypot(cam2d.x - defCam.x, cam2d.y - defCam.y) <= 36
+    ) {
+      this.resetView(false);
+      return;
+    }
+    const [lng, lat] = this.app.projector.toGeo(cam2d.x + cam2d.w * 0.5, cam2d.y + cam2d.h * 0.5);
     const target = geoToWorld3D(this.dem, lng, lat, this.exaggeration, 0);
-    const zoomFactor = 1000 / Math.max(120, cam2d.w);
-    const dist = Math.max(11, Math.min(72, 62 / zoomFactor));
+    const dist = Math.max(11, Math.min(112, 62 / (1000 / Math.max(120, cam2d.w))));
     this.controls.target.copy(target);
     this.camera.position.set(target.x, target.y + dist * 0.74, target.z + dist * 0.66);
     this.controls.update();
@@ -237,29 +252,14 @@ export class China3DSandboxEngine {
     if (!this.app || !this.app.camera) return;
     const t = this.controls.target;
     const [sx, sy] = world3DToStage(t.x, t.z);
-    const dist = this.camera.position.distanceTo(t);
-    const w = Math.max(140, Math.min(1160, (dist / 62) * 1000));
-    const aspect = this.app._getViewportAspect ? this.app._getViewportAspect() : 0.7;
-    const h = w * aspect;
+    const w = Math.max(140, Math.min(1280, (this.camera.position.distanceTo(t) / 62) * 1000));
+    const h = w * (this.app._getViewportAspect ? this.app._getViewportAspect() : 0.7);
     if (!Number.isFinite(sx) || !Number.isFinite(sy) || !Number.isFinite(w)) return;
-    this.app._animateCameraTo({
-      x: sx - w * 0.5,
-      y: sy - h * 0.5,
-      w,
-      h,
-      zoom: 1000 / w,
-    });
+    this.app._animateCameraTo({ x: sx - w * 0.5, y: sy - h * 0.5, w, h, zoom: 1000 / w });
   }
 
-  _tweenCamera(targetEnd, posEnd, durationMs = 600) {
-    this.tween = {
-      t0: performance.now(),
-      dur: durationMs,
-      targetStart: this.controls.target.clone(),
-      targetEnd,
-      posStart: this.camera.position.clone(),
-      posEnd,
-    };
+  _tweenCamera(targetEnd, posEnd, dur = 600) {
+    this.tween = { t0: performance.now(), dur, targetStart: this.controls.target.clone(), targetEnd, posStart: this.camera.position.clone(), posEnd };
   }
 
   _bindInteractions() {
@@ -365,7 +365,7 @@ export class China3DSandboxEngine {
       }
       this.controls.update();
       const clampedX = Math.max(-72, Math.min(72, this.controls.target.x));
-      const clampedZ = Math.max(-50, Math.min(50, this.controls.target.z));
+      const clampedZ = Math.max(-54, Math.min(58, this.controls.target.z));
       const dx = clampedX - this.controls.target.x;
       const dz = clampedZ - this.controls.target.z;
       if (dx !== 0 || dz !== 0) {

@@ -22,5 +22,5 @@ All spatial boundaries, paleocontinental reconstructions, prehistoric sites, 3,0
    - **Harvard / Academia Sinica / PKU `CBDB` (中国历代人物传记资料库)**, **MIT `Pantheon 1.0`**, Twenty-Four Histories (《二十四史》), and global primary texts (司马迁《史记》、玄奘《大唐西域记》、马欢《瀛涯胜览》、周达观《真腊风土记》、汪大渊《岛夷志略》、希罗多德《历史》、伊本·白图泰《游记》、达尔文《小猎犬号航海记》等).
 
 ## 2. Digital Elevation Models & Self-Hosted Engines
-- **3D DEM Rasters (`web/data/china-dem.bin`, `web/data/world-dem.bin`, `web/assets/world-relief.webp`)**: Public-domain USGS GMTED2010 + NOAA ETOPO1 (`china-dem.bin`: `348x234` Int16 meters aligned to China Mercator stage; `world-dem.bin`: `360x180` Int16 meters equirectangular).
+- **3D DEM Rasters (`web/data/china-dem.bin`, `web/data/world-dem.bin`, `web/assets/world-relief.webp`)**: Public-domain USGS GMTED2010 + NOAA ETOPO1 (`china-dem.bin`: `348x270` Int16 meters aligned to China Mercator stage including the full South China Sea 10-dash boundary to Zengmu Ansha; `world-dem.bin`: `360x180` Int16 meters equirectangular).
 - **Self-Hosted Rendering Libraries (`web/vendor/`)**: Three.js `0.170.0` + `OrbitControls` (`MIT`), D3 `7.9.0` (`ISC`). Zero external runtime CDNs.

@@ -1,16 +1,16 @@
 // Equirectangular globe texture painter and 3D spherical markers/arcs/dinosaurs builder for World3DGlobe.
 
 import * as THREE from '../vendor/three/three.module.min.js';
-import { dinosaursForYear } from './world-dino-catalog.mjs?v=20261235';
-import { buildDinosaurMesh } from './world-dino-meshes.mjs?v=20261235';
+import { dinosaursForYear } from './world-dino-catalog.mjs?v=20261236';
+import { buildDinosaurMesh } from './world-dino-meshes.mjs?v=20261236';
 import {
   buildCachedDinoModelSync,
   hasCachedDinoModel,
   hasDinoModel,
   loadDinoModel,
-} from './world-dino-gltf.mjs?v=20261235';
-import { WORLD_CORRIDORS } from './world-passes-corridors.mjs?v=20261235';
-import { GlobeMarkerBuilder } from './world-3d-markers.mjs?v=20261235';
+} from './world-dino-gltf.mjs?v=20261236';
+import { WORLD_CORRIDORS } from './world-passes-corridors.mjs?v=20261236';
+import { GlobeMarkerBuilder } from './world-3d-markers.mjs?v=20261236';
 
 export const GLOBE_R = 10;
 export const TEX_W = 2048;

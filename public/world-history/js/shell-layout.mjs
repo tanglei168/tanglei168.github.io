@@ -6,7 +6,7 @@ import {
   createTimelineZoomState,
   panTimelineWindow,
   zoomTimelineWindow,
-} from './world-timeline-zoom.mjs?v=20261235';
+} from './world-timeline-zoom.mjs?v=20261236';
 
 export function mountChinaSearchDock() {
   const wrap = document.querySelector('#china-workspace #scrubber-rail-wrap');

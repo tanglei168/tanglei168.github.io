@@ -1,13 +1,13 @@
 // D3 2D overlay renderers for World Atlas: interactive corridors & captions, straits, era-aware cities,
 // milestones, Mesozoic dinosaurs, statutory Chinese sovereign islands, journeys, pins, and Jiangshan-serif labels.
 
-import { WORLD_CITIES, cityDisplayNameForYear, isCityVisibleAtYear } from './world-cities-data.mjs?v=20261235';
-import { dinosaursForYear } from './world-dino-catalog.mjs?v=20261235';
-import { WORLD_CORRIDORS, WORLD_PASSES } from './world-passes-corridors.mjs?v=20261235';
-import { MODERN_COUNTRY_LABELS } from './world-polity-names.mjs?v=20261235';
-import { CHINA_SOVEREIGN_ISLANDS } from './world-sovereign-islands.mjs?v=20261235';
-import { formatWorldYear, isCityActiveCapital } from './world-data-service.mjs?v=20261235';
-import { compactPolityMapLabel } from './world-3d-label-sprites.mjs?v=20261235';
+import { WORLD_CITIES, cityDisplayNameForYear, isCityVisibleAtYear } from './world-cities-data.mjs?v=20261236';
+import { dinosaursForYear } from './world-dino-catalog.mjs?v=20261236';
+import { WORLD_CORRIDORS, WORLD_PASSES } from './world-passes-corridors.mjs?v=20261236';
+import { MODERN_COUNTRY_LABELS } from './world-polity-names.mjs?v=20261236';
+import { CHINA_SOVEREIGN_ISLANDS } from './world-sovereign-islands.mjs?v=20261236';
+import { formatWorldYear, isCityActiveCapital } from './world-data-service.mjs?v=20261236';
+import { compactPolityMapLabel } from './world-3d-label-sprites.mjs?v=20261236';
 
 export function render2DCorridorsAndPasses(stage, year, visible, inQuiz) {
   stage.corridorGroup.selectAll('*').remove();
