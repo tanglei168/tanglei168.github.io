@@ -209,5 +209,5 @@ export function sampleSpecimenProfile(THREE, root) {
   return { box, slices };
 }
 
-export { DinoHotspotController } from './world-dino-hotspots.mjs?v=20261240';
+export { DinoHotspotController } from './world-dino-hotspots.mjs?v=20261241';
 

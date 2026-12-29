@@ -3,11 +3,11 @@
 // - Seven Continents (七大洲) classification & bidirectional hover/locate highlighting
 // - Second-click deselection on active polity or continent (zero `全部显示` button)
 
-import { dinosaursForYear } from './world-dino-catalog.mjs?v=20261240';
-import { findWorldEra, getSnapshotOverviewNote } from './world-eras-data.mjs?v=20261240';
-import { POLITY_CONTINENT_OVERRIDES, WORLD_CONTINENTS } from './world-polity-names.mjs?v=20261240';
-import { continentForFeature, formatWorldYear } from './world-geo-utils.mjs?v=20261240';
-import { appendWorldLineLegend } from './world-panels-cards.mjs?v=20261240';
+import { dinosaursForYear } from './world-dino-catalog.mjs?v=20261241';
+import { findWorldEra, getSnapshotOverviewNote } from './world-eras-data.mjs?v=20261241';
+import { POLITY_CONTINENT_OVERRIDES, WORLD_CONTINENTS } from './world-polity-names.mjs?v=20261241';
+import { continentForFeature, formatWorldYear } from './world-geo-utils.mjs?v=20261241';
+import { appendWorldLineLegend } from './world-panels-cards.mjs?v=20261241';
 
 const FORAGING_ZONE_RE = /(?:群体|采集|渔猎|狩猎|文化复合体|原住民|科伊桑人|萨米人|霍普韦尔文化)$/;
 const POTTERY_CULTURE_RE = /文化$/;
@@ -88,7 +88,7 @@ export function groupPolitiesByContinent(features, opts = {}) {
     focusedPolity = null,
     expandedContinents = new Set(),
     pageByContinent = new Map(),
-    pageSize = 15,
+    pageSize = 10,
   } = opts;
 
   const agg = aggregatePolitiesByName(features, isPaleo);
@@ -119,8 +119,8 @@ export function groupPolitiesByContinent(features, opts = {}) {
   }
 
   const activeContinents = WORLD_CONTINENTS.filter((c) => (buckets.get(c.id)?.length || 0) > 0);
-  const foldedCap = activeContinents.length >= 6 ? 3 : activeContinents.length >= 5 ? 4 : 5;
-  let isExpandedLayout = agg.size >= 16 || activeContinents.length >= 5;
+  const foldedCap = activeContinents.length >= 5 ? 2 : activeContinents.length === 4 ? 3 : 4;
+  let isExpandedLayout = false;
   const groups = [];
 
   for (const cont of activeContinents) {
@@ -192,7 +192,7 @@ function appendPolityButton(container, item, focusedPolity, act) {
   btn.type = 'button';
   btn.dataset.polityRaw = item.raw;
   btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
-  btn.title = isActive ? '点击取消聚焦' : '悬停高亮疆域 · 点击聚焦定位（再次点击取消）';
+  btn.title = isActive ? `${item.zh} · 点击取消聚焦` : `${item.zh} · 悬停高亮疆域 · 点击聚焦定位`;
   const sw = el('span', 'wk-swatch');
   sw.style.background = item.tint;
   btn.append(sw, el('span', 'wk-name', item.zh));

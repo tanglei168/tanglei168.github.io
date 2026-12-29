@@ -11,7 +11,7 @@ import {
   paintWorldGlobeTexture,
   rebuildWorldGlobeOverlays,
   vec3ToLngLat,
-} from './world-3d-painter.mjs?v=20261240';
+} from './world-3d-painter.mjs?v=20261241';
 
 export class World3DGlobe {
   constructor(d3, hostEl, callbacks) {
@@ -71,7 +71,7 @@ export class World3DGlobe {
     this.controls.panSpeed = 0.85;
     this.controls.maxTargetRadius = GLOBE_R * 1.15;
     this.controls.minDistance = 12.2;
-    this.controls.maxDistance = 42;
+    this.controls.maxDistance = 44;
     this.controls.autoRotateSpeed = 0.65;
 
     this.scene.add(new THREE.AmbientLight(0xffffff, 0.95));
@@ -79,16 +79,8 @@ export class World3DGlobe {
     sun.position.set(-28, 22, 26);
     this.scene.add(sun);
 
-    const halo = new THREE.Mesh(
-      new THREE.SphereGeometry(GLOBE_R * 1.032, 64, 32),
-      new THREE.MeshBasicMaterial({
-        color: 0xc5daf0,
-        transparent: true,
-        opacity: 0.22,
-        side: THREE.BackSide,
-      })
-    );
-    this.scene.add(halo);
+    const haloMat = new THREE.MeshBasicMaterial({ color: 0xc5daf0, transparent: true, opacity: 0.22, side: THREE.BackSide });
+    this.scene.add(new THREE.Mesh(new THREE.SphereGeometry(GLOBE_R * 1.032, 64, 32), haloMat));
 
     this.texCanvas = document.createElement('canvas');
     this.texCanvas.width = TEX_W;
@@ -317,14 +309,12 @@ export class World3DGlobe {
       this.controls.update();
       return;
     }
-    this.tween = {
-      t0: performance.now(),
-      dur: 620,
-      start: this.camera.position.clone(),
-      end: endPos,
-      targetStart: this.controls.target.clone(),
-      targetEnd: new THREE.Vector3(0, 0, 0),
-    };
+    this.tween = { t0: performance.now(), dur: 620, start: this.camera.position.clone(), end: endPos, targetStart: this.controls.target.clone(), targetEnd: new THREE.Vector3(0, 0, 0) };
+  }
+
+  resetView() {
+    const endPos = lngLatToVec3(78, 24, this._defaultDist || 34);
+    this.tween = { t0: performance.now(), dur: 620, start: this.camera.position.clone(), end: endPos, targetStart: this.controls.target.clone(), targetEnd: new THREE.Vector3(0, 0, 0) };
   }
 
   zoomBy(factor) {
@@ -340,10 +330,28 @@ export class World3DGlobe {
     return vec3ToLngLat(this.camera.position.clone().sub(this.controls.target));
   }
 
+  _idealDefaultDistance(w, h) {
+    if (w < 860) return 29;
+    const targetR = Math.min(Math.max(360, w - 348), Math.max(320, h - 88)) * 0.485;
+    const tanTheta = (targetR / (h * 0.5)) * Math.tan(THREE.MathUtils.degToRad(this.camera.fov * 0.5));
+    const sinTheta = tanTheta / Math.sqrt(1 + tanTheta * tanTheta);
+    return Math.max(28, Math.min(39, GLOBE_R / Math.max(0.18, sinTheta)));
+  }
+
   resize() {
     const w = Math.max(320, this.hostEl.clientWidth || 960);
     const h = Math.max(240, this.hostEl.clientHeight || 600);
     this.camera.aspect = w / h;
+    this._defaultDist = this._idealDefaultDistance(w, h);
+    if (w >= 860) {
+      const shiftX = Math.round(Math.min(166, Math.max(124, w * 0.19)));
+      this.camera.setViewOffset(w, h, -shiftX, 0, w, h);
+    } else {
+      this.camera.clearViewOffset();
+    }
+    if (!this._cameraInitialized && this.camera.position.length() > 0) {
+      this.camera.position.setLength(this._defaultDist);
+    }
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(w, h, false);
   }

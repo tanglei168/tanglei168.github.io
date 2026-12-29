@@ -3,15 +3,15 @@
 // 3D terrain-envelope person journey & custom poetry arcs, and 3D locate-quiz pins.
 
 import * as THREE from '../vendor/three/three.module.min.js';
-import { geoToWorld3D, stageToWorld3D } from './china-3d-dem.mjs?v=20261240';
-import { extractChinaTrajectorySpec, selectVisible3DSettlementsAndPasses } from './china-3d-topo.mjs?v=20261240';
-import { createPinKit, buildMapPin, buildHaloRing, animateHalo, PIN_COLORS } from './map-pin-3d.mjs?v=20261240';
+import { geoToWorld3D, stageToWorld3D } from './china-3d-dem.mjs?v=20261241';
+import { extractChinaTrajectorySpec, selectVisible3DSettlementsAndPasses } from './china-3d-topo.mjs?v=20261241';
+import { createPinKit, buildMapPin, buildHaloRing, animateHalo, PIN_COLORS } from './map-pin-3d.mjs?v=20261241';
 import {
   TRAJECTORY_STYLE,
   build3DTrajectoryLegMeshes,
   buildChina3DCorridorCurve,
   buildChina3DTrajectoryCurve,
-} from './trajectory-3d.mjs?v=20261240';
+} from './trajectory-3d.mjs?v=20261241';
 
 const PIN_SCALE = Object.freeze({ capital: 3.4, city: 2.6, pass: 2.6, milestone: 2.8, stop: 2.8, trace: 3.4 });
 

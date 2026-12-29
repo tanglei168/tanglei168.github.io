@@ -6,7 +6,7 @@ import {
   createTimelineZoomState,
   panTimelineWindow,
   zoomTimelineWindow,
-} from './world-timeline-zoom.mjs?v=20261240';
+} from './world-timeline-zoom.mjs?v=20261241';
 
 export function resolveInitialDimension(q) {
   return q && q.get('dim') === '2d' ? '2d' : '3d';

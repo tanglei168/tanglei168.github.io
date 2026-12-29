@@ -1,23 +1,23 @@
 // Equirectangular globe texture painter and 3D spherical markers/arcs/dinosaurs builder for World3DGlobe.
 
 import * as THREE from '../vendor/three/three.module.min.js';
-import { dinosaursForYear } from './world-dino-catalog.mjs?v=20261240';
-import { buildDinosaurMesh } from './world-dino-meshes.mjs?v=20261240';
+import { dinosaursForYear } from './world-dino-catalog.mjs?v=20261241';
+import { buildDinosaurMesh } from './world-dino-meshes.mjs?v=20261241';
 import {
   buildCachedDinoModelSync,
   hasCachedDinoModel,
   hasDinoModel,
   loadDinoModel,
-} from './world-dino-gltf.mjs?v=20261240';
-import { WORLD_CORRIDORS } from './world-passes-corridors.mjs?v=20261240';
-import { GlobeMarkerBuilder } from './world-3d-markers.mjs?v=20261240';
-import { evaluateFeatureFocusState } from './world-geo-utils.mjs?v=20261240';
+} from './world-dino-gltf.mjs?v=20261241';
+import { WORLD_CORRIDORS } from './world-passes-corridors.mjs?v=20261241';
+import { GlobeMarkerBuilder } from './world-3d-markers.mjs?v=20261241';
+import { evaluateFeatureFocusState } from './world-geo-utils.mjs?v=20261241';
 import {
   TRAJECTORY_STYLE,
   build3DTrajectoryLegMeshes,
   buildWorld3DCorridorPoints,
   buildWorld3DTrajectoryCurve,
-} from './trajectory-3d.mjs?v=20261240';
+} from './trajectory-3d.mjs?v=20261241';
 
 export const GLOBE_R = 10;
 export const TEX_W = 2048;
