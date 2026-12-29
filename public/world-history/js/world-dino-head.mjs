@@ -2,7 +2,7 @@
 // nostrils and teeth rows. Rows (fractions of head length): skull [x, halfWidth, up, down, lift];
 // jaw [x, depth]. Head-local frame: origin at the occipital joint, +X toward the snout.
 
-import { loftGeometry, sampleKeys, paintGeometry, makeMesh } from './world-dino-geo-loft.mjs?v=20261237';
+import { loftGeometry, sampleKeys, paintGeometry, makeMesh } from './world-dino-geo-loft.mjs?v=20261238';
 
 export const HEAD_SHAPES = Object.freeze({
   theropod: {

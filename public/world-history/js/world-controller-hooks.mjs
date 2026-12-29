@@ -1,10 +1,10 @@
 // Stage, Panels, Gameplay callback factories and UI/Keyboard/Autoplay helpers for WorldAtlasController.
 
-import { WORLD_ERAS } from './world-eras-data.mjs?v=20261237';
-import { findJourneyByKey } from './world-journeys-data.mjs?v=20261237';
-import { formatWorldYear } from './world-data-service.mjs?v=20261237';
-import { getActiveMacroRange, getWorldPlayStepMs } from './world-scrubber.mjs?v=20261237';
-import { adjacentWorldMilestone, shiftStepWorldYear } from './world-timeline-zoom.mjs?v=20261237';
+import { WORLD_ERAS } from './world-eras-data.mjs?v=20261238';
+import { findJourneyByKey } from './world-journeys-data.mjs?v=20261238';
+import { formatWorldYear } from './world-data-service.mjs?v=20261238';
+import { getActiveMacroRange, getWorldPlayStepMs } from './world-scrubber.mjs?v=20261238';
+import { adjacentWorldMilestone, shiftStepWorldYear } from './world-timeline-zoom.mjs?v=20261238';
 
 let gestureDismissTimer = null;
 let gestureDismissed = false;
@@ -17,13 +17,36 @@ export function noteWorldUserGesture() {
   }, 2000);
 }
 
-export function createWorldControllerHooks(ctrl) {
+function buildStageCallbacks(ctrl) {
   const stageCallbacks = {
     onUserGesture: () => noteWorldUserGesture(),
     onSelectPolity: (f) => ctrl.focusPolity(f),
-    onHoverPolity: (ev, f) =>
-      ctrl._showTooltip(ev, `${f._zhName}（${formatWorldYear(ctrl.year)}）`),
-    onLeavePolity: () => ctrl._hideTooltip(),
+    onHoverPolity: (ev, f) => {
+      ctrl._showTooltip(ev, `${f._zhName}（${formatWorldYear(ctrl.year)}）`);
+      if (ctrl.suppressedHoverPolity) {
+        if (f._rawName === ctrl.suppressedHoverPolity) return;
+        ctrl.suppressedHoverPolity = null;
+      }
+      if (ctrl.hoverMapPolity !== f._rawName) {
+        ctrl.hoverMapPolity = f._rawName;
+        ctrl._refreshStageOnly();
+        ctrl.panels.syncMapHover(f._rawName, f._continent);
+      }
+    },
+    onHoverGlobeGeo: ([lng, lat], ev) => {
+      const hit = ctrl.data.findFeatureAt(ctrl.features, lng, lat);
+      if (hit && hit._rawName) stageCallbacks.onHoverPolity(ev, hit);
+      else stageCallbacks.onLeavePolity();
+    },
+    onLeavePolity: () => {
+      ctrl._hideTooltip();
+      ctrl.suppressedHoverPolity = null;
+      if (ctrl.hoverMapPolity !== null) {
+        ctrl.hoverMapPolity = null;
+        ctrl._refreshStageOnly();
+        ctrl.panels.syncMapHover(null, null);
+      }
+    },
     onSelectCity: (c) => ctrl.openGenealogy(c.coord[0], c.coord[1], c.nameZh),
     onSelectPass: (p) => ctrl.openGenealogy(p.coord[0], p.coord[1], p.nameZh),
     onHoverCorridor: (ev, cor) => ctrl._showTooltip(ev, `${cor.title}（点击查看路线详情）`),
@@ -40,33 +63,63 @@ export function createWorldControllerHooks(ctrl) {
     onQuizGuess: (coord) => ctrl.gameplay.previewQuizGuess(coord),
     onBackgroundClick: () => ctrl.panels.hideMilestoneBalloon(),
   };
+  return stageCallbacks;
+}
 
-  const panelActions = {
+function buildPanelActions(ctrl) {
+  return {
     clearFocus: () => {
       ctrl.focusedPolity = null;
+      ctrl.focusedContinent = null;
       ctrl.focusedRegion = null;
+      ctrl.hoverLegendPolity = null;
+      ctrl.hoverMapPolity = null;
+      ctrl.hoverContinent = null;
+      ctrl.suppressedHoverPolity = null;
+      ctrl.suppressedHoverContinent = null;
       ctrl._refreshStageAndPanels();
     },
     clearPersonPin: () => {
       ctrl.focusedPersonProfile = null;
       ctrl._refreshStageOnly();
     },
+    toggleContinent: (contId) => ctrl.toggleContinent(contId),
     toggleRegion: (regId) => {
       ctrl.focusedRegion = ctrl.focusedRegion === regId ? null : regId;
       ctrl.focusedPolity = null;
+      ctrl.focusedContinent = null;
       const reg = ctrl.data.regionMap.get(regId);
-      if (ctrl.focusedRegion && reg) ctrl.flyTo(reg.center[0], reg.center[1], reg.zoom);
+      if (ctrl.focusedRegion && reg) ctrl.flyTo(reg.center[0], reg.center[1], ctrl.dimension === '3d' ? null : reg.zoom);
       else if (ctrl.dimension === '2d') ctrl.stage2d.resetView();
       ctrl._refreshStageAndPanels();
     },
     hoverPolityLegend: (rawName) => {
+      if (rawName === null) {
+        ctrl.suppressedHoverPolity = null;
+      } else if (ctrl.suppressedHoverPolity) {
+        if (rawName === ctrl.suppressedHoverPolity) return;
+        ctrl.suppressedHoverPolity = null;
+      }
+      if (ctrl.hoverLegendPolity === rawName) return;
       ctrl.hoverLegendPolity = rawName;
+      ctrl._refreshStageOnly();
+    },
+    hoverContinentLegend: (contId) => {
+      if (contId === null) {
+        ctrl.suppressedHoverContinent = null;
+      } else if (ctrl.suppressedHoverContinent) {
+        if (contId === ctrl.suppressedHoverContinent) return;
+        ctrl.suppressedHoverContinent = null;
+      }
+      if (ctrl.hoverContinent === contId) return;
+      ctrl.hoverContinent = contId;
       ctrl._refreshStageOnly();
     },
     focusPolity: (f) => ctrl.focusPolity(f),
     focusRegionCamera: (r) => {
       ctrl.focusedRegion = r.id;
-      ctrl.flyTo(r.center[0], r.center[1], r.zoom);
+      ctrl.focusedContinent = null;
+      ctrl.flyTo(r.center[0], r.center[1], ctrl.dimension === '3d' ? null : r.zoom);
       ctrl._refreshStageAndPanels();
     },
     openDinosaur: (dino) => ctrl.openDinosaur(dino),
@@ -96,7 +149,11 @@ export function createWorldControllerHooks(ctrl) {
         coord,
       }),
   };
+}
 
+export function createWorldControllerHooks(ctrl) {
+  const stageCallbacks = buildStageCallbacks(ctrl);
+  const panelActions = buildPanelActions(ctrl);
   const gameplayHooks = {
     getDimension: () => ctrl.dimension,
     onJumpAndFocus: (yr, coord, zoom, opts = {}) => {
@@ -116,7 +173,6 @@ export function createWorldControllerHooks(ctrl) {
     onOpenChinaPerson: (cnKey) => ctrl.shellHooks.switchScope('china', { person: cnKey }),
     onStateChanged: () => ctrl._refreshStageAndPanels(),
   };
-
   return { stageCallbacks, panelActions, gameplayHooks };
 }
 

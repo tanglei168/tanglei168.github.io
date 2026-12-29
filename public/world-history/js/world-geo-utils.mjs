@@ -61,6 +61,93 @@ export function regionForCoord([lon, lat]) {
   return 'westAsia';
 }
 
+export function continentForCoord(coord) {
+  if (!Array.isArray(coord) || coord.length < 2) return 'asia';
+  const [lon, lat] = coord;
+  if (lat <= -60) return 'antarctica';
+  const isWestPapua = lon >= 131 && lon < 141 && lat <= 1 && lat >= -10.5;
+  const isEastPolynesia = lon < -104 && lon >= -125 && lat <= -18 && lat >= -32;
+  if (
+    isWestPapua ||
+    isEastPolynesia ||
+    (lon >= 112 && lat <= -10.5) ||
+    (lon >= 141 && lat < 15) ||
+    (lon >= 155 && lat < 45) ||
+    (lon < -125 && lat < 24)
+  ) {
+    return 'oceania';
+  }
+  if (lon < -26) {
+    if (lon < -77.2) return lat >= 7.2 ? 'northAmerica' : 'southAmerica';
+    return lat >= 12.2 ? 'northAmerica' : 'southAmerica';
+  }
+  const isRedSeaWest = lat < 30.2 && lon < 32.6 + (30.2 - lat) * 0.62;
+  if (
+    lon >= -26 &&
+    ((lon <= 11.6 && lat < 35.8) ||
+      (lon >= -2 && lon <= 11.6 && lat < 37.4) ||
+      (lon > 11.6 && lon <= 34.2 && lat < 33.0) ||
+      (lon <= 52.5 && isRedSeaWest) ||
+      (lat < 12.2 && lon <= 52.5) ||
+      (lat < 0 && lon < 65))
+  ) {
+    return 'africa';
+  }
+  const isAnatoliaOrLevant = lon >= 26.4 && lat < 41.0;
+  const isSouthCaucasusOrSteppe = (lon >= 40.0 && lat < 43.6) || (lon >= 50.5 && lat < 51.5);
+  if (lon >= -26 && lon < 60 && lat >= 34.8 && !isAnatoliaOrLevant && !isSouthCaucasusOrSteppe) {
+    return 'europe';
+  }
+  return 'asia';
+}
+
+export function continentForFeature(feature, overrides = null) {
+  if (!feature) return 'asia';
+  const zh = feature._zhName || '';
+  if (overrides && zh && overrides[zh]) return overrides[zh];
+  return continentForCoord(feature._center);
+}
+
+export function unifyFeatureContinents(features, overrides = null) {
+  if (!Array.isArray(features) || features.length === 0) return features;
+  const primaryByRaw = new Map();
+  for (const f of features) {
+    if (!f || !f._rawName) continue;
+    const area = f._area || 0;
+    const prev = primaryByRaw.get(f._rawName);
+    if (!prev || area > prev.area) {
+      primaryByRaw.set(f._rawName, {
+        area,
+        continent: continentForFeature(f, overrides),
+      });
+    }
+  }
+  for (const f of features) {
+    if (!f || !f._rawName) continue;
+    const hit = primaryByRaw.get(f._rawName);
+    if (hit) f._continent = hit.continent;
+  }
+  return features;
+}
+
+export function evaluateFeatureFocusState(feature, state = {}, isPaleo = false) {
+  const { focusedPolity = null, focusedContinent = null, focusedRegion = null } = state || {};
+  if (focusedPolity) {
+    const isFocused = Boolean(feature?._rawName && feature._rawName === focusedPolity);
+    return { hasFocus: true, isFocused, isDim: !isFocused };
+  }
+  if (!isPaleo && focusedContinent) {
+    const contId = feature?._continent || continentForCoord(feature?._center);
+    const isFocused = Boolean(feature?._rawName && contId === focusedContinent);
+    return { hasFocus: true, isFocused, isDim: !isFocused };
+  }
+  if (!isPaleo && focusedRegion) {
+    const isFocused = Boolean(feature?._rawName && feature._region === focusedRegion);
+    return { hasFocus: true, isFocused, isDim: !isFocused };
+  }
+  return { hasFocus: false, isFocused: false, isDim: false };
+}
+
 export function polityTint(rawName, isPaleo = false) {
   const key = String(rawName || '');
   if (!isPaleo && (key === "People's Republic of China" || key === 'China')) return '#e4b2a6';

@@ -9,7 +9,8 @@ import {
   render2DJourney,
   render2DPins,
   rescale2DZoomOverlays,
-} from './world-2d-overlays.mjs?v=20261237';
+} from './world-2d-overlays.mjs?v=20261238';
+import { evaluateFeatureFocusState } from './world-geo-utils.mjs?v=20261238';
 
 const TEN_DASH_SINCE = 1945;
 
@@ -161,6 +162,8 @@ export class World2DStage {
     this.modernLabelGroup.style('display', !isPaleo && layers.modernNames && !inQuiz ? null : 'none');
 
     this.polityGroup.style('display', layers.polities ? null : 'none');
+    const hasAnyFocus = Boolean(focusedPolity || (!isPaleo && (state.focusedContinent || focusedRegion)));
+    this.polityGroup.classed('has-polity-focus', hasAnyFocus);
     const paths = this.polityGroup
       .selectAll('path')
       .data(layers.polities ? features : [], (_, idx) => idx)
@@ -179,15 +182,8 @@ export class World2DStage {
       )
       .attr('fill', (f) => (f._rawName ? f._tint : 'rgba(238, 234, 224, 0.45)'))
       .attr('d', this.geoPath)
-      .classed('is-focused', (f) => Boolean(focusedPolity && f._rawName === focusedPolity))
-      .classed(
-        'is-dim',
-        (f) =>
-          Boolean(
-            (focusedPolity && f._rawName !== focusedPolity) ||
-              (focusedRegion && !isPaleo && f._region !== focusedRegion),
-          ),
-      );
+      .classed('is-focused', (f) => evaluateFeatureFocusState(f, state, isPaleo).isFocused)
+      .classed('is-dim', (f) => evaluateFeatureFocusState(f, state, isPaleo).isDim);
 
     paths
       .on('click', (event, f) => {

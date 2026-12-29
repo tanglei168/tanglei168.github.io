@@ -1,7 +1,7 @@
 // Jiangshan-mode Right-Docked Coordinate Genealogy Card ("点地溯源 · 古今政区与原典沿革")
 // & On-Map Milestone Callout Balloon with Clickable Place Chips.
 
-import { formatWorldYear } from './world-data-service.mjs?v=20261237';
+import { formatWorldYear } from './world-data-service.mjs?v=20261238';
 
 function el(tag, className = '', text = '') {
   const n = document.createElement(tag);

@@ -2,8 +2,8 @@
 // Eliminates discrete-snapshot step lag across regime transitions (especially the strict K12 redline:
 // targetYear >= 1949 MUST ALWAYS render statutory People's Republic of China and NEVER Republic of China).
 
-import { POLITY_LABEL_ANCHORS } from './world-polity-names.mjs?v=20261237';
-import { polityTint, regionForCoord } from './world-geo-utils.mjs?v=20261237';
+import { POLITY_CONTINENT_OVERRIDES, POLITY_LABEL_ANCHORS } from './world-polity-names.mjs?v=20261238';
+import { continentForFeature, polityTint, regionForCoord } from './world-geo-utils.mjs?v=20261238';
 
 const CHINA_LEGACY_RAW_RE =
   /^(?:Republic of China|People's Republic of China|China|Qing Empire|Taiwan \(Japanese-occupied.*\))$/i;
@@ -54,7 +54,8 @@ const HISTORICAL_DYNASTY_OVERRIDES = [
 ];
 
 function cloneWithPolity(feat, toRaw, toZh) {
-  return {
+  const center = POLITY_LABEL_ANCHORS[toZh] || feat._center;
+  const next = {
     ...feat,
     properties: {
       ...(feat.properties || {}),
@@ -63,9 +64,11 @@ function cloneWithPolity(feat, toRaw, toZh) {
     },
     _rawName: toRaw,
     _zhName: toZh,
-    _center: POLITY_LABEL_ANCHORS[toZh] || feat._center,
+    _center: center,
     _tint: polityTint(toRaw, false),
   };
+  next._continent = continentForFeature(next, POLITY_CONTINENT_OVERRIDES);
+  return next;
 }
 
 function buildStatutoryPrcFeature(d3, chinaModernFeature, fallbackChinaFeat) {
@@ -102,6 +105,7 @@ function buildStatutoryPrcFeature(d3, chinaModernFeature, fallbackChinaFeat) {
   f._center = POLITY_LABEL_ANCHORS[zhName] || (d3?.geoCentroid ? d3.geoCentroid(f) : [104.2, 35.8]);
   f._bounds = d3?.geoBounds ? d3.geoBounds(f) : [[73.4, 3.8], [135.1, 53.6]];
   f._region = regionForCoord(f._center);
+  f._continent = continentForFeature(f, POLITY_CONTINENT_OVERRIDES);
   f._borderPrecision = 3;
   f._tint = polityTint(rawName, false);
   return f;

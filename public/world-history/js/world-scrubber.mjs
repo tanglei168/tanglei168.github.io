@@ -1,12 +1,12 @@
 // 15-Era Piecewise Nonlinear Scrubber Dock with Mouse-Wheel Timeline Zoom (1x..12x),
 // Milestone Tick Dots, Dynamic Year Ruler, 4 Macro-Epoch Lenses, and RAF-Throttled Scrubbing.
 
-import { WORLD_ERAS, findWorldEra } from './world-eras-data.mjs?v=20261237';
+import { WORLD_ERAS, findWorldEra } from './world-eras-data.mjs?v=20261238';
 import {
   formatWorldYear,
   normalizeWorldYear,
   resolveChinaSyncInfo,
-} from './world-data-service.mjs?v=20261237';
+} from './world-data-service.mjs?v=20261238';
 import {
   collectMilestoneDots,
   computeTimelineRulerTicks,
@@ -16,7 +16,7 @@ import {
   panTimelineWindow,
   viewToGlobalFrac,
   zoomTimelineWindow,
-} from './world-timeline-zoom.mjs?v=20261237';
+} from './world-timeline-zoom.mjs?v=20261238';
 
 const PLAY_SPEEDS = [1, 2, 0.5, 0.25];
 
@@ -309,6 +309,7 @@ export function bindWorldDomControls(ctrl) {
 
   document.getElementById('w-act-reset').onclick = () => {
     ctrl.focusedPolity = null;
+    ctrl.focusedContinent = null;
     ctrl.focusedRegion = null;
     ctrl.focusedPersonProfile = null;
     ctrl.activeTrace = null;

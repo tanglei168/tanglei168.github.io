@@ -52,19 +52,20 @@
 
 .w2d-polity:hover {
   fill-opacity: 0.86;
-  stroke: #244F75;
-  stroke-width: 1.25;
+  stroke: #b23a2e;
+  stroke-width: 1.45;
 }
 
 .w2d-polity.is-focused {
-  fill-opacity: 0.88;
-  stroke: #244F75;
-  stroke-width: 1.75;
+  fill-opacity: 0.86;
+  stroke: #b23a2e;
+  stroke-width: 2.1;
+  stroke-dasharray: none;
 }
 
 .w2d-polity.is-dim {
-  fill-opacity: 0.16;
-  stroke-opacity: 0.22;
+  fill-opacity: 0.1;
+  stroke-opacity: 0.2;
 }
 
 .w2d-polity.is-fuzzy-border {
@@ -262,7 +263,10 @@
   stroke-linejoin: round;
   paint-order: stroke;
   pointer-events: none;
+  transition: opacity 0.14s ease;
 }
+.w2d-label.is-focused { fill: #7c1d13; opacity: 1; }
+.w2d-label.is-dim { opacity: 0.18; }
 
 .w2d-modern-label {
   font-weight: 500;

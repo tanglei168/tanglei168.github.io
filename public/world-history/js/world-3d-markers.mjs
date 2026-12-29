@@ -2,17 +2,17 @@
 // capital/city pins, strait/pass diamonds, Chinese sovereign island beacons, milestones & journeys.
 
 import * as THREE from '../vendor/three/three.module.min.js';
-import { WORLD_CITIES, isCityVisibleAtYear, cityDisplayNameForYear } from './world-cities-data.mjs?v=20261237';
-import { WORLD_CORRIDORS, WORLD_PASSES } from './world-passes-corridors.mjs?v=20261237';
-import { CHINA_SOVEREIGN_ISLANDS } from './world-sovereign-islands.mjs?v=20261237';
-import { createPinKit, buildMapPin, buildHaloRing, standOnNormal, PIN_COLORS } from './map-pin-3d.mjs?v=20261237';
+import { WORLD_CITIES, isCityVisibleAtYear, cityDisplayNameForYear } from './world-cities-data.mjs?v=20261238';
+import { WORLD_CORRIDORS, WORLD_PASSES } from './world-passes-corridors.mjs?v=20261238';
+import { CHINA_SOVEREIGN_ISLANDS } from './world-sovereign-islands.mjs?v=20261238';
+import { createPinKit, buildMapPin, buildHaloRing, standOnNormal, PIN_COLORS } from './map-pin-3d.mjs?v=20261238';
 import {
   GlobeMarkerLayout,
   compactPolityMapLabel,
   makePillSprite,
   makeSerifHaloSprite,
-} from './world-3d-label-sprites.mjs?v=20261237';
-import { isCityActiveCapital } from './world-geo-utils.mjs?v=20261237';
+} from './world-3d-label-sprites.mjs?v=20261238';
+import { evaluateFeatureFocusState, isCityActiveCapital } from './world-geo-utils.mjs?v=20261238';
 
 const DEG = Math.PI / 180;
 
@@ -132,7 +132,8 @@ export class GlobeMarkerBuilder {
     const byRaw = new Map();
     for (const f of state.features || []) {
       if (!f._rawName || !Array.isArray(f._center)) continue;
-      if (!isPaleo && state.focusedRegion && f._region !== state.focusedRegion) continue;
+      const focus = evaluateFeatureFocusState(f, state, isPaleo);
+      if (focus.hasFocus && focus.isDim) continue;
       const cur = byRaw.get(f._rawName);
       if (!cur) {
         byRaw.set(f._rawName, {
@@ -152,26 +153,27 @@ export class GlobeMarkerBuilder {
     }
 
     const items = [...byRaw.values()]
-      .filter((it) => it.totalArea >= 0.0018 || state.focusedPolity === it.feature._rawName)
+      .filter((it) => it.totalArea >= 0.0018 || evaluateFeatureFocusState(it.feature, state, isPaleo).isFocused)
       .sort((a, b) => b.totalArea - a.totalArea)
       .slice(0, 72);
 
     for (const it of items) {
       const f = it.feature;
-      const isFoc = Boolean(state.focusedPolity && state.focusedPolity === f._rawName);
+      const isSingleFoc = Boolean(state.focusedPolity && state.focusedPolity === f._rawName);
+      const isContFoc = Boolean(!isSingleFoc && evaluateFeatureFocusState(f, state, isPaleo).isFocused);
       const isTribalZone = /群体|文化$/.test(f._zhName);
       const area = it.totalArea;
-      const tier = isTribalZone ? 'minor' : area >= 0.018 || isFoc ? 'empire' : area >= 0.006 ? 'kingdom' : 'minor';
-      const minZoom = isFoc ? 0 : isTribalZone ? 1.08 : area >= 0.018 ? 0.5 : area >= 0.006 ? 0.72 : 1.35;
-      const basePri = isFoc ? 88 : area >= 0.018 ? 55 : area >= 0.006 ? 43 : 25;
-      const priority = isTribalZone && !isFoc ? Math.max(16, basePri - 22) : basePri;
+      const tier = isTribalZone && !isSingleFoc ? 'minor' : area >= 0.018 || isSingleFoc ? 'empire' : area >= 0.006 || isContFoc ? 'kingdom' : 'minor';
+      const minZoom = isSingleFoc ? 0 : isContFoc ? 0.45 : isTribalZone ? 1.08 : area >= 0.018 ? 0.5 : area >= 0.006 ? 0.72 : 1.35;
+      const basePri = isSingleFoc ? 92 : isContFoc ? 64 : area >= 0.018 ? 55 : area >= 0.006 ? 43 : 25;
+      const priority = isTribalZone && !isSingleFoc ? Math.max(16, basePri - 22) : basePri;
       const labelZh = compactPolityMapLabel(f._zhName);
       this.surfaceText(
         it.center,
         labelZh,
         tier,
         { kind: 'polity-label', feature: f },
-        { priority, minZoom, minFacing: 0.34, force: isFoc },
+        { priority, minZoom, minFacing: 0.34, force: isSingleFoc },
       );
     }
   }

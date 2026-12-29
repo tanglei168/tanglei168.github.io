@@ -1,16 +1,17 @@
 // Equirectangular globe texture painter and 3D spherical markers/arcs/dinosaurs builder for World3DGlobe.
 
 import * as THREE from '../vendor/three/three.module.min.js';
-import { dinosaursForYear } from './world-dino-catalog.mjs?v=20261237';
-import { buildDinosaurMesh } from './world-dino-meshes.mjs?v=20261237';
+import { dinosaursForYear } from './world-dino-catalog.mjs?v=20261238';
+import { buildDinosaurMesh } from './world-dino-meshes.mjs?v=20261238';
 import {
   buildCachedDinoModelSync,
   hasCachedDinoModel,
   hasDinoModel,
   loadDinoModel,
-} from './world-dino-gltf.mjs?v=20261237';
-import { WORLD_CORRIDORS } from './world-passes-corridors.mjs?v=20261237';
-import { GlobeMarkerBuilder } from './world-3d-markers.mjs?v=20261237';
+} from './world-dino-gltf.mjs?v=20261238';
+import { WORLD_CORRIDORS } from './world-passes-corridors.mjs?v=20261238';
+import { GlobeMarkerBuilder } from './world-3d-markers.mjs?v=20261238';
+import { evaluateFeatureFocusState } from './world-geo-utils.mjs?v=20261238';
 
 export const GLOBE_R = 10;
 export const TEX_W = 2048;
@@ -98,20 +99,19 @@ export function paintWorldGlobeTexture(globe, state) {
 
   if (state.layers.polities) {
     for (const f of state.features) {
-      const isDim =
-        (state.focusedPolity && f._rawName !== state.focusedPolity) ||
-        (state.focusedRegion && !isPaleo && f._region !== state.focusedRegion);
-      const isFoc = Boolean(state.focusedPolity && f._rawName === state.focusedPolity);
+      const focus = evaluateFeatureFocusState(f, state, isPaleo);
+      const isDim = focus.isDim;
+      const isFoc = focus.isFocused;
       ctx.save();
       ctx.beginPath();
       globe.texPath(f);
       ctx.fillStyle = f._rawName ? f._tint : 'rgba(236, 232, 222, 0.35)';
-      ctx.globalAlpha = isDim ? 0.18 : isFoc ? 0.82 : isPaleo ? 0.88 : state.layers.terrain ? 0.54 : 0.72;
+      ctx.globalAlpha = isDim ? 0.14 : isFoc ? 0.85 : isPaleo ? 0.88 : state.layers.terrain ? 0.54 : 0.72;
       ctx.fill();
-      ctx.globalAlpha = isDim ? 0.22 : 0.84;
+      ctx.globalAlpha = isDim ? 0.18 : isFoc ? 0.96 : 0.84;
       if (!isPaleo && f._borderPrecision <= 1 && !isFoc) ctx.setLineDash([4, 3]);
-      ctx.strokeStyle = isFoc ? '#244F75' : isPaleo ? 'rgba(74, 70, 56, 0.58)' : 'rgba(80, 84, 72, 0.46)';
-      ctx.lineWidth = isFoc ? 1.85 : 0.72;
+      ctx.strokeStyle = isFoc ? '#b23a2e' : isPaleo ? 'rgba(74, 70, 56, 0.58)' : 'rgba(80, 84, 72, 0.46)';
+      ctx.lineWidth = isFoc ? 2.1 : 0.72;
       ctx.stroke();
       ctx.restore();
     }

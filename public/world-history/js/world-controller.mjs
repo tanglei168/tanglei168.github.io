@@ -2,32 +2,21 @@
 // Mesozoic 3D Dinosaur Turntable, 3-Tier Academic Persons, Statutory Sovereign Islands, and Deep-Link state sync.
 
 import '../vendor/d3/d3.min.js';
-import { dinosaursForYear, findDinosaurById } from './world-dino-catalog.mjs?v=20261237';
-import { prewarmDinoAssets } from './world-dino-gltf.mjs?v=20261237';
-import { findWorldEra } from './world-eras-data.mjs?v=20261237';
-import { WorldDataService, normalizeWorldYear } from './world-data-service.mjs?v=20261237';
-import { World2DStage } from './world-2d-stage.mjs?v=20261237';
-import { World3DGlobe } from './world-3d-globe.mjs?v=20261237';
-import { WorldPanelsRenderer } from './world-panels.mjs?v=20261237';
-import { WorldGameplayController } from './world-gameplay.mjs?v=20261237';
+import { dinosaursForYear, findDinosaurById } from './world-dino-catalog.mjs?v=20261238';
+import { prewarmDinoAssets } from './world-dino-gltf.mjs?v=20261238';
+import { findWorldEra } from './world-eras-data.mjs?v=20261238';
+import { WorldDataService, normalizeWorldYear } from './world-data-service.mjs?v=20261238';
+import { World2DStage } from './world-2d-stage.mjs?v=20261238';
+import { World3DGlobe } from './world-3d-globe.mjs?v=20261238';
+import { WorldPanelsRenderer } from './world-panels.mjs?v=20261238';
+import { WorldGameplayController } from './world-gameplay.mjs?v=20261238';
 import {
-  createWorldControllerHooks,
-  handleWorldKeydown,
-  hideWorldTooltip,
-  noteWorldUserGesture,
-  runToggleWorldAutoplay,
-  scheduleNextWorldPlayStep,
-  showWorldTooltip,
-  stepWorldMilestone,
-  syncAutoplayBtnUi,
-  syncWorldUrlState,
-} from './world-controller-hooks.mjs?v=20261237';
-import {
-  bindWorldDomControls,
-  buildWorldEraScrubber,
-  syncWorldScrubberUi,
-} from './world-scrubber.mjs?v=20261237';
-import { locateOnWorldAtlas, queryWorldSearchCatalog } from './world-search-locate.mjs?v=20261237';
+  createWorldControllerHooks, handleWorldKeydown, hideWorldTooltip, noteWorldUserGesture,
+  runToggleWorldAutoplay, scheduleNextWorldPlayStep, showWorldTooltip, stepWorldMilestone,
+  syncAutoplayBtnUi, syncWorldUrlState,
+} from './world-controller-hooks.mjs?v=20261238';
+import { bindWorldDomControls, buildWorldEraScrubber, syncWorldScrubberUi } from './world-scrubber.mjs?v=20261238';
+import { locateOnWorldAtlas, queryWorldSearchCatalog } from './world-search-locate.mjs?v=20261238';
 
 const CARD_XFRAC = () => (typeof window !== 'undefined' && window.innerWidth > 960 ? 0.38 : 0.5);
 
@@ -42,7 +31,13 @@ export class WorldAtlasController {
     this.features = [];
     this.ghostFeatures = null;
     this.focusedPolity = null;
+    this.focusedContinent = null;
     this.focusedRegion = null;
+    this.hoverLegendPolity = null;
+    this.hoverMapPolity = null;
+    this.hoverContinent = null;
+    this.suppressedHoverPolity = null;
+    this.suppressedHoverContinent = null;
     this.focusedPersonProfile = null;
     this.activeMilestone = null;
     this.activeTrace = null;
@@ -52,18 +47,10 @@ export class WorldAtlasController {
     this.playSessionId = 0;
     this.loadingTimer = null;
     this.reqVersion = 0;
-
     this.layers = {
-      polities: true,
-      labels: true,
-      cities: true,
-      corridors: true,
-      milestones: true,
-      terrain: true,
-      modernBorders: false,
-      modernNames: false,
+      polities: true, labels: true, cities: true, corridors: true,
+      milestones: true, terrain: true, modernBorders: false, modernNames: false,
     };
-
     this._initModules();
   }
 
@@ -258,9 +245,33 @@ export class WorldAtlasController {
 
   focusPolity(feature) {
     if (!feature || !feature._rawName) return;
-    this.focusedPolity = this.focusedPolity === feature._rawName ? null : feature._rawName;
-    if (this.focusedPolity) {
+    const isSame = this.focusedPolity === feature._rawName;
+    this.focusedPolity = isSame ? null : feature._rawName;
+    if (isSame) {
+      this.hoverLegendPolity = null;
+      this.hoverMapPolity = null;
+      this.suppressedHoverPolity = feature._rawName;
+      this.panels.syncMapHover(null, null);
+    } else {
+      this.suppressedHoverPolity = null;
+      this.focusedContinent = null;
       this.flyTo(feature._center[0], feature._center[1], this.dimension === '3d' ? null : 2.5);
+    }
+    this._refreshStageAndPanels();
+  }
+
+  toggleContinent(contId) {
+    if (!contId) return;
+    const isSame = this.focusedContinent === contId;
+    this.focusedContinent = isSame ? null : contId;
+    this.focusedPolity = null;
+    this.hoverContinent = null;
+    this.suppressedHoverContinent = isSame ? contId : null;
+    const cont = this.data.continentMap.get(contId);
+    if (this.focusedContinent && cont) {
+      this.flyTo(cont.center[0], cont.center[1], this.dimension === '3d' ? null : cont.zoom);
+    } else if (this.dimension === '2d') {
+      this.stage2d.resetView();
     }
     this._refreshStageAndPanels();
   }
@@ -277,9 +288,7 @@ export class WorldAtlasController {
     });
   }
 
-  stepMilestone(dir) {
-    stepWorldMilestone(this, dir);
-  }
+  stepMilestone(dir) { stepWorldMilestone(this, dir); }
 
   selectCorridor(cor) {
     if (!cor) return;
@@ -289,10 +298,7 @@ export class WorldAtlasController {
     const kindZh = cor.kind === 'road' ? '陆上历史商道与走廊' : '海上丝路与跨洋航道';
     const fromZh = cor.span[0] < 0 ? `前${Math.abs(cor.span[0])}年` : `${cor.span[0]}年`;
     this.panels.showMilestoneBalloon({
-      year: this.year,
-      site: `${kindZh}（${fromZh}—${cor.span[1]}年）`,
-      headline: cor.title,
-      note: cor.summary,
+      year: this.year, site: `${kindZh}（${fromZh}—${cor.span[1]}年）`, headline: cor.title, note: cor.summary,
     });
   }
 
@@ -315,15 +321,11 @@ export class WorldAtlasController {
     }
   }
 
-  async locate(opts) {
-    return locateOnWorldAtlas(this, opts);
-  }
-
-  searchCatalog(query) {
-    return queryWorldSearchCatalog(this, query);
-  }
+  async locate(opts) { return locateOnWorldAtlas(this, opts); }
+  searchCatalog(query) { return queryWorldSearchCatalog(this, query); }
 
   _currentRenderState() {
+    const hoverPol = this.hoverLegendPolity || this.hoverMapPolity;
     return {
       year: this.year,
       snapYear: this.snapshot ? this.snapshot.year : this.year,
@@ -331,7 +333,8 @@ export class WorldAtlasController {
       features: this.features,
       ghostFeatures: this.ghostFeatures,
       layers: this.layers,
-      focusedPolity: this.hoverLegendPolity || this.focusedPolity,
+      focusedPolity: hoverPol || this.focusedPolity,
+      focusedContinent: hoverPol ? null : this.hoverContinent || this.focusedContinent,
       focusedRegion: this.focusedRegion,
       focusedPersonProfile: this.focusedPersonProfile,
       activeMilestone: this.activeMilestone,
@@ -352,13 +355,8 @@ export class WorldAtlasController {
     this.stage2d.render(st);
     this.globe3d.render(st, opts);
     this.panels.renderLegend(
-      this.features,
-      this.focusedPolity,
-      this.focusedRegion,
-      this.year,
-      this.layers,
-      Boolean(this.ghostFeatures?.length),
-      this.data.manifest?.snapshots || [],
+      this.features, this.focusedPolity, this.focusedContinent, this.year,
+      this.layers, Boolean(this.ghostFeatures?.length), this.data.manifest?.snapshots || [],
     );
     this.panels.renderChroniclePane(st);
   }

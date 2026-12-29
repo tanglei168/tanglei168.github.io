@@ -11,7 +11,7 @@ import {
   paintWorldGlobeTexture,
   rebuildWorldGlobeOverlays,
   vec3ToLngLat,
-} from './world-3d-painter.mjs?v=20261237';
+} from './world-3d-painter.mjs?v=20261238';
 
 export class World3DGlobe {
   constructor(d3, hostEl, callbacks) {
@@ -253,6 +253,14 @@ export class World3DGlobe {
         this.cb.onHoverPolity?.(e, d.feature, this.lastState?.snapYear ?? 2010);
         return;
       }
+    } else if (this.globeMesh && this.cb.onHoverGlobeGeo) {
+      const gHits = this.raycaster.intersectObject(this.globeMesh, false);
+      if (gHits.length > 0) {
+        this.canvasEl.style.cursor = 'pointer';
+        this.cb.onHoverGlobeGeo(vec3ToLngLat(gHits[0].point), e);
+        return;
+      }
+      this.canvasEl.style.cursor = 'grab';
     } else {
       this.canvasEl.style.cursor = 'grab';
     }
