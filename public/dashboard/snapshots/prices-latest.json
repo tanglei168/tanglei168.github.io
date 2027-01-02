@@ -1,5 +1,5 @@
 {
-  "last_updated": "2027-01-02T02:21:18.734257+08:00",
+  "last_updated": "2027-01-02T15:58:58.548025+08:00",
   "cn": [
     {
       "ticker": "9988.HK",
@@ -10,13 +10,13 @@
       "price": 81.05,
       "change_pct": -0.67,
       "pe_ttm": 12.370821,
-      "pe_forward": 9.113591,
+      "pe_forward": 9.07748,
       "market_cap": 1621175566336,
       "week52_high": 174.2,
       "week52_low": 79.5,
       "from_high_pct": -53.47,
       "currency": "HKD",
-      "fetched_at": "2027-01-02T02:21:19.166754+08:00",
+      "fetched_at": "2027-01-02T15:58:59.047953+08:00",
       "status": "ok"
     },
     {
@@ -34,7 +34,7 @@
       "week52_low": 41.06,
       "from_high_pct": -54.19,
       "currency": "HKD",
-      "fetched_at": "2027-01-02T02:21:19.432382+08:00",
+      "fetched_at": "2027-01-02T15:58:59.313664+08:00",
       "status": "ok"
     },
     {
@@ -45,14 +45,14 @@
       "thesis": "折价持股海光",
       "price": 82.52,
       "change_pct": 2.76,
-      "pe_ttm": 41.26,
+      "pe_ttm": 39.864735,
       "pe_forward": 32.74603,
       "market_cap": 120666546176,
       "week52_high": 113.0,
       "week52_low": 66.11,
       "from_high_pct": -26.97,
       "currency": "CNY",
-      "fetched_at": "2027-01-02T02:21:19.727832+08:00",
+      "fetched_at": "2027-01-02T15:58:59.594595+08:00",
       "status": "ok"
     },
     {
@@ -63,14 +63,14 @@
       "thesis": "设备平台龙头",
       "price": 518.6,
       "change_pct": 2.15,
-      "pe_ttm": 64.02469,
+      "pe_ttm": 65.06901,
       "pe_forward": 36.220062,
       "market_cap": 377567805440,
       "week52_high": 968.0,
       "week52_low": 422.25,
       "from_high_pct": -46.43,
       "currency": "CNY",
-      "fetched_at": "2027-01-02T02:21:20.026024+08:00",
+      "fetched_at": "2027-01-02T15:58:59.880543+08:00",
       "status": "ok"
     },
     {
@@ -81,14 +81,14 @@
       "thesis": "毛利率 71%",
       "price": 138.55,
       "change_pct": 2.36,
-      "pe_ttm": 43.161995,
-      "pe_forward": 31.933678,
+      "pe_ttm": 43.296875,
+      "pe_forward": 32.2333,
       "market_cap": 169105539072,
       "week52_high": 332.9,
       "week52_low": 117.8,
       "from_high_pct": -58.38,
       "currency": "CNY",
-      "fetched_at": "2027-01-02T02:21:20.321080+08:00",
+      "fetched_at": "2027-01-02T15:59:00.169689+08:00",
       "status": "ok"
     },
     {
@@ -106,7 +106,7 @@
       "week52_low": 35.89,
       "from_high_pct": -55.18,
       "currency": "CNY",
-      "fetched_at": "2027-01-02T02:21:20.601057+08:00",
+      "fetched_at": "2027-01-02T15:59:00.456381+08:00",
       "status": "ok"
     },
     {
@@ -124,7 +124,7 @@
       "week52_low": 359.0,
       "from_high_pct": -74.25,
       "currency": "CNY",
-      "fetched_at": "2027-01-02T02:21:20.884329+08:00",
+      "fetched_at": "2027-01-02T15:59:00.771804+08:00",
       "status": "ok"
     },
     {
@@ -142,7 +142,7 @@
       "week52_low": 36.78,
       "from_high_pct": -55.79,
       "currency": "CNY",
-      "fetched_at": "2027-01-02T02:21:21.206861+08:00",
+      "fetched_at": "2027-01-02T15:59:01.059641+08:00",
       "status": "ok"
     },
     {
@@ -160,7 +160,7 @@
       "week52_low": 333.0,
       "from_high_pct": -45.38,
       "currency": "HKD",
-      "fetched_at": "2027-01-02T02:21:21.492598+08:00",
+      "fetched_at": "2027-01-02T15:59:01.384703+08:00",
       "status": "ok"
     },
     {
@@ -178,7 +178,7 @@
       "week52_low": 153.33,
       "from_high_pct": -51.36,
       "currency": "CNY",
-      "fetched_at": "2027-01-02T02:21:21.820312+08:00",
+      "fetched_at": "2027-01-02T15:59:01.663668+08:00",
       "status": "ok"
     },
     {
@@ -189,14 +189,14 @@
       "thesis": "PE 348x 仅小仓位",
       "price": 837.7,
       "change_pct": -0.24,
-      "pe_ttm": 127.310036,
+      "pe_ttm": 127.69817,
       "pe_forward": 41.34279,
       "market_cap": 526791016448,
       "week52_high": 1620.0,
       "week52_low": 649.66,
       "from_high_pct": -48.29,
       "currency": "CNY",
-      "fetched_at": "2027-01-02T02:21:22.129984+08:00",
+      "fetched_at": "2027-01-02T15:59:01.928389+08:00",
       "status": "ok"
     },
     {
@@ -214,7 +214,7 @@
       "week52_low": 18.54,
       "from_high_pct": -46.5,
       "currency": "CNY",
-      "fetched_at": "2027-01-02T02:21:22.426447+08:00",
+      "fetched_at": "2027-01-02T15:59:02.262897+08:00",
       "status": "ok"
     }
   ],
@@ -234,7 +234,7 @@
       "week52_low": 118.25,
       "from_high_pct": -44.59,
       "currency": "USD",
-      "fetched_at": "2027-01-02T02:21:22.730118+08:00",
+      "fetched_at": "2027-01-02T15:59:02.683143+08:00",
       "status": "ok"
     },
     {
@@ -245,14 +245,14 @@
       "thesis": "估值最低 + Cloud +63%",
       "price": 281.25,
       "change_pct": -0.28,
-      "pe_ttm": 14.70204,
+      "pe_ttm": 14.686685,
       "pe_forward": 18.184593,
       "market_cap": 3457687486464,
       "week52_high": 408.61,
       "week52_low": 259.0,
       "from_high_pct": -31.17,
       "currency": "USD",
-      "fetched_at": "2027-01-02T02:21:23.002286+08:00",
+      "fetched_at": "2027-01-02T15:59:03.003470+08:00",
       "status": "ok"
     },
     {
@@ -264,13 +264,13 @@
       "price": 457.31,
       "change_pct": -1.05,
       "pe_ttm": 23.867954,
-      "pe_forward": 18.838133,
+      "pe_forward": 18.875416,
       "market_cap": 3396072898560,
       "week52_high": 559.15,
       "week52_low": 349.2,
       "from_high_pct": -18.21,
       "currency": "USD",
-      "fetched_at": "2027-01-02T02:21:23.302987+08:00",
+      "fetched_at": "2027-01-02T15:59:03.442426+08:00",
       "status": "ok"
     },
     {
@@ -288,7 +288,7 @@
       "week52_low": 311.7,
       "from_high_pct": -30.44,
       "currency": "USD",
-      "fetched_at": "2027-01-02T02:21:23.615457+08:00",
+      "fetched_at": "2027-01-02T15:59:03.878803+08:00",
       "status": "ok"
     },
     {
@@ -300,13 +300,13 @@
       "price": 703.13,
       "change_pct": -0.29,
       "pe_ttm": 23.989424,
-      "pe_forward": 19.774183,
+      "pe_forward": 19.774527,
       "market_cap": 1797369888768,
       "week52_high": 779.82,
       "week52_low": 520.26,
       "from_high_pct": -9.83,
       "currency": "USD",
-      "fetched_at": "2027-01-02T02:21:23.889935+08:00",
+      "fetched_at": "2027-01-02T15:59:04.160965+08:00",
       "status": "ok"
     },
     {
@@ -318,13 +318,13 @@
       "price": 386.85,
       "change_pct": -1.74,
       "pe_ttm": 41.552094,
-      "pe_forward": 12.566418,
+      "pe_forward": 12.55658,
       "market_cap": 1850681327616,
       "week52_high": 495.0,
       "week52_low": 278.0,
       "from_high_pct": -21.85,
       "currency": "USD",
-      "fetched_at": "2027-01-02T02:21:24.270909+08:00",
+      "fetched_at": "2027-01-02T15:59:04.475787+08:00",
       "status": "ok"
     },
     {
@@ -336,13 +336,13 @@
       "price": 466.37,
       "change_pct": -1.41,
       "pe_ttm": 99.65171,
-      "pe_forward": 26.437248,
+      "pe_forward": 26.395159,
       "market_cap": 771872915456,
       "week52_high": 658.52,
       "week52_low": 188.22,
       "from_high_pct": -29.18,
       "currency": "USD",
-      "fetched_at": "2027-01-02T02:21:24.540872+08:00",
+      "fetched_at": "2027-01-02T15:59:04.750164+08:00",
       "status": "ok"
     }
   ]
